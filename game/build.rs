@@ -2,6 +2,8 @@
 //! Only the small, typed tables are used during play. No runtime JSON lookup.
 #[path = "tools/manifest.rs"]
 mod manifest;
+#[path = "src/releases.rs"]
+mod releases;
 
 use manifest::{Atlas, Clip, Regions, Role};
 use std::{env, fmt::Write, fs, path::Path};
@@ -35,6 +37,8 @@ fn embed(file: &str) -> String {
 }
 
 fn main() {
+    println!("cargo:rerun-if-changed=releases.json");
+    releases::catalogue();
     println!("cargo:rerun-if-changed=assets");
     println!("cargo:rerun-if-changed=levels");
     println!("cargo:rerun-if-changed=tools/manifest.rs");

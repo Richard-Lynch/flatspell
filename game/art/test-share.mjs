@@ -44,7 +44,22 @@ try {
     try { await event; } finally { await page.keyboard.up(key); }
   }
   await canvas.screenshot({path:resolve('logs/public-title.png')});
-  await press('Enter','playing=Bedroom');
+  // The installed catalogue must match the version reached through the same URL.
+  const history = JSON.parse(await readFile(new URL('../releases.json',import.meta.url),'utf8'));
+  async function click(x,y,marker) {
+    const rect = await canvas.boundingBox();
+    const event = page.waitForEvent('console', {predicate:msg=>msg.text().includes('FLATSPELL '+marker), timeout:20_000});
+    await page.mouse.move(rect.x + x * rect.width/480, rect.y + (270-y) * rect.height/270);
+    await page.mouse.down();
+    try { await event; } finally { await page.mouse.up(); }
+  }
+  const latest = `release=${history.length} version=${history.at(-1).version}`;
+  await click(397,13,latest);
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await canvas.screenshot({path:resolve('logs/public-notes.png')});
+  await press('Escape','menu=Title');
+  console.log('Shared game matched',latest);
+  await click(365,201,'playing=Bedroom');
   await press('KeyD','move');
   await press('KeyQ','active=Iulia');
   await press('KeyP','paused=true');

@@ -17,7 +17,9 @@ requests outside that origin. Chrome renders WebGL 2 through SwiftShader
 at a viewport size of 1200 × 675. This exercises the browser graphics path
 even on a machine without a GPU. It does not benchmark hardware performance.
 
-1. Check the title, visit Controls, switch from Kitchen to Lounge with the pointer
+1. Check the title and browse every release. Measure the labels and notes with
+   the bundled semibold font. Check Back and Escape restore the release notes
+   button and leave both saves untouched. Visit Controls, switch from Kitchen to Lounge with the pointer
    and return to the title without creating a save. Use Space to start, check
    that it did not trigger a cast, and confirm a live WebGL 2 context.
 2. Send D, W, S, Space, Q, E and P to move, jump, duck, cast, switch to Iulia, aim up and pause.
@@ -30,6 +32,8 @@ even on a machine without a GPU. It does not benchmark hardware performance.
    Check for the lounge, Buddy joining, kitchen and victory
    in order. Each room must have at least 100 distinct sampled colours after
    quantisation, and more than 10% of samples must change substantially between rooms.
+5. Reload at 480 × 270 with the saved campaign and backup. Open Release notes,
+   check the compact frame, return to the title and compare both slots byte for byte.
 
 ## Diagnosing failures
 

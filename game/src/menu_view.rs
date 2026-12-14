@@ -23,6 +23,10 @@ pub fn paint(f: &mut Frame, art: &Art, s: &Session, page: Page) {
     let clock = (tick % 3600) as f32 / 60.;
     if page == Page::Title {
         title(f, art, s, clock);
+        let notes = crate::releases::catalogue();
+        let last = notes.len() - 1;
+        f.tile(art, prop::PILL, 83., 13., 128., 17.);
+        f.text(notes[last].label(last), 83., 13.5, 8.6, MINT);
     } else {
         f.rect(Vec2::ZERO, vec2(480., 270.), INK.with_alpha(0.73));
         match page {
@@ -167,6 +171,23 @@ pub fn paint(f: &mut Frame, art: &Art, s: &Session, page: Page) {
                     );
                 }
             }
+            Page::Notes => {
+                let releases = crate::releases::catalogue();
+                let item = &releases[m.release];
+                panel(f, art, "Release notes", 230., 380., 224.);
+                f.text(item.label(m.release), 240., 206., 10.2, MINT);
+                f.text(&item.title, 240., 181., 15., CREAM);
+                let top = 127. + 9.5 * (item.lines.len() - 1) as f32;
+                for (i, line) in item.lines.iter().enumerate() {
+                    f.text(line, 240., top - 19. * i as f32, 10.5, CREAM);
+                }
+                let position = if m.release + 1 == releases.len() {
+                    "Latest".to_owned()
+                } else {
+                    format!("{} of {}", m.release + 1, releases.len())
+                };
+                f.text(position, 240., 78., 9.4, LILAC);
+            }
             Page::Title => unreachable!(),
         }
     }
@@ -182,7 +203,7 @@ pub fn paint(f: &mut Frame, art: &Art, s: &Session, page: Page) {
         (true, Page::Title) => "D-pad   Move       A   Select",
         (true, _) => "D-pad   Move       A   Select       B   Back",
         (false, Page::Title) => "W  S   Move       Enter   Select",
-        (false, Page::Rooms | Page::Confirm(_)) => {
+        (false, Page::Rooms | Page::Notes | Page::Confirm(_)) => {
             "A  D   Move       Enter   Select       Esc   Back"
         }
         (false, _) => "W  S   Move       Enter   Select       Esc   Back",

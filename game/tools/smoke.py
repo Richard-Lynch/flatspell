@@ -40,7 +40,7 @@ def native():
     if before_replay.count("FLATSPELL active=") != 1 or "FLATSPELL active=Iulia" not in before_replay:
         sys.exit("Expected one Q swap to Iulia before replay")
     for label in [
-        "title", "controls", "rooms", "practice", "files", "confirm", "bedroom", "swap", "stats", "paused", "jump", "sofa", "buddy", "lounge", "kitchen",
+        "title", "notes", "controls", "rooms", "practice", "files", "confirm", "bedroom", "swap", "stats", "paused", "jump", "sofa", "buddy", "lounge", "kitchen",
         "die", "missile", "upcast", "slide", "slam", "spring", "chest", "treasure", "door", "won",
     ]:
         frame = LOGS / f"native-{label}.png"

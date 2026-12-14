@@ -10,6 +10,7 @@ mod menu;
 mod menu_view;
 #[cfg(not(target_arch = "wasm32"))]
 mod native_save;
+mod releases;
 #[path = "../tests/route/mod.rs"]
 mod route;
 mod slot;

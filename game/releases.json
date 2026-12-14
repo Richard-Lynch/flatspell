@@ -1,0 +1,55 @@
+[
+  {
+    "version": "0.1.0",
+    "title": "Tiny flatmates",
+    "lines": [
+      "Jump across the bedroom, lounge and kitchen.",
+      "Lob a D20 or fire a magic missile.",
+      "Find three stars in each room and wake Brush Buddy."
+    ]
+  },
+  {
+    "version": "0.1.0",
+    "title": "A place to come back to",
+    "lines": [
+      "Continue your run or practise a room on its own.",
+      "Pause to check the controls or retry a room.",
+      "Back up a save or take it between Mac and browser."
+    ]
+  },
+  {
+    "version": "0.1.0",
+    "title": "Pass the lead",
+    "lines": [
+      "Press Q to switch, even in midair.",
+      "Hold it and the new leader stays in front.",
+      "On a controller, use the top face button."
+    ]
+  },
+  {
+    "version": "0.1.1",
+    "title": "A star in the tabs",
+    "lines": [
+      "Look for the little gold star in your browser tabs.",
+      "It marks both the game and the art book."
+    ]
+  },
+  {
+    "version": "0.1.2",
+    "title": "Share a playthrough",
+    "lines": [
+      "Play in a browser with a temporary game link.",
+      "Reload for the latest release while the link is live.",
+      "Export your save before switching to a new link."
+    ]
+  },
+  {
+    "version": "0.1.3",
+    "title": "What’s new?",
+    "lines": [
+      "Check your version on the title screen.",
+      "Pick Release notes to browse every update.",
+      "Use Older and Newer, then Back to return."
+    ]
+  }
+]

@@ -14,6 +14,7 @@ pub enum Page {
     Rooms,
     Controls,
     Files,
+    Notes,
     Confirm(Action),
 }
 
@@ -33,6 +34,9 @@ pub enum Action {
     Import,
     Export,
     Replay,
+    Notes,
+    Older,
+    Newer,
     Back,
     Confirm,
 }
@@ -54,6 +58,9 @@ impl Action {
             Self::Import => "Import file",
             Self::Export => "Export file",
             Self::Replay => "Watch replay",
+            Self::Notes => "Release notes",
+            Self::Older => "Older",
+            Self::Newer => "Newer",
             Self::Back => "Back",
             Self::Confirm => "Confirm",
         }
@@ -72,6 +79,7 @@ pub struct Menu {
     previous: usize,
     cursor: Option<Vec2>,
     pub tilted: bool,
+    pub release: usize,
 }
 
 pub struct Button {
@@ -144,6 +152,16 @@ impl Menu {
                     26.,
                     30.,
                 );
+                items.push(Button::new(Notes, 397., 13., 128., 18.));
+            }
+            Page::Notes => {
+                if self.release + 1 < crate::releases::catalogue().len() {
+                    items.push(Button::new(Newer, 130., 51., 98., 22.));
+                }
+                items.push(Button::new(Back, 240., 51., 98., 22.));
+                if self.release > 0 {
+                    items.push(Button::new(Older, 350., 51., 98., 22.));
+                }
             }
             Page::Pause => column(
                 &[Resume, Retry, Rooms, Controls, Title],
@@ -360,6 +378,20 @@ impl Session {
                     self.play(game, true);
                 }
             }
+            Notes => {
+                self.menu.release = crate::releases::catalogue().len() - 1;
+                self.menu.open(Page::Notes);
+                self.show_release(Older);
+            }
+            Older | Newer => {
+                let last = crate::releases::catalogue().len() - 1;
+                self.menu.release = if action == Older {
+                    self.menu.release.saturating_sub(1)
+                } else {
+                    (self.menu.release + 1).min(last)
+                };
+                self.show_release(action);
+            }
             Controls => self.menu.open(Page::Controls),
             Files => self.menu.open(Page::Files),
             Export => slot.transfer_out(),
@@ -396,6 +428,22 @@ impl Session {
         }
     }
 
+    // Keep repeated selections on the same direction. At either end,
+    // focus Back and preserve the original title selection for Escape / B.
+    fn show_release(&mut self, direction: Action) {
+        let buttons = self.menu.buttons();
+        self.menu.focus = buttons
+            .iter()
+            .position(|b| b.action == direction)
+            .or_else(|| buttons.iter().position(|b| b.action == Action::Back))
+            .unwrap();
+        info!(
+            "FLATSPELL release={} version={}",
+            self.menu.release + 1,
+            crate::releases::catalogue()[self.menu.release].version
+        );
+    }
+
     pub fn menu_input(
         &mut self,
         keys: &ButtonInput<KeyCode>,
@@ -415,6 +463,76 @@ impl Session {
         }
         if let Some(action) = self.menu.navigate(keys, pad, point, click) {
             self.choose(action);
+        }
+    }
+}
+
+#[cfg(test)]
+mod history_tests {
+    use super::*;
+    use crate::releases::catalogue;
+
+    #[test]
+    fn notes_restore_title_focus_and_never_change_either_save() {
+        for saved in [true, false] {
+            let mut s = Session::title(true);
+            if saved {
+                s.menu.slot.current = Some(Game::new());
+                s.menu.slot.backup = Some(Game::new());
+            }
+            let slots = |s: &Session| {
+                let slot = &s.menu.slot;
+                [&slot.current, &slot.backup].map(|v| v.as_ref().map(|g| g.save_json().unwrap()))
+            };
+            let initial = slots(&s);
+            let index = s
+                .menu
+                .buttons()
+                .iter()
+                .position(|b| b.action == Action::Notes)
+                .unwrap();
+            s.menu.focus = index;
+            s.choose(Action::Notes);
+            for release in (0..catalogue().len()).rev() {
+                assert_eq!(s.menu.release, release);
+                assert_eq!(s.menu.page, Some(Page::Notes));
+                let buttons = s.menu.buttons();
+                assert_eq!(
+                    buttons.iter().any(|b| b.action == Action::Newer),
+                    release + 1 < catalogue().len()
+                );
+                assert_eq!(
+                    buttons.iter().any(|b| b.action == Action::Older),
+                    release > 0
+                );
+                assert_eq!(
+                    buttons[s.menu.focus].action,
+                    if release == 0 {
+                        Action::Back
+                    } else {
+                        Action::Older
+                    }
+                );
+                if release > 0 {
+                    s.choose(Action::Older);
+                }
+            }
+            if catalogue().len() > 1 {
+                let mut pad = Gamepad::default();
+                pad.digital_mut().press(GamepadButton::DPadLeft);
+                s.menu_input(&ButtonInput::default(), Some(&pad), None, false);
+                assert_eq!(s.menu.buttons()[s.menu.focus].action, Action::Newer);
+                pad.digital_mut().clear();
+                pad.digital_mut().press(GamepadButton::South);
+                s.menu_input(&ButtonInput::default(), Some(&pad), None, false);
+                assert_eq!(s.menu.release, 1);
+            }
+            let mut pad = Gamepad::default();
+            pad.digital_mut().press(GamepadButton::East);
+            s.menu_input(&ButtonInput::default(), Some(&pad), None, false);
+            assert_eq!(s.menu.page, Some(Page::Title));
+            assert_eq!(s.menu.focus, index);
+            assert_eq!(slots(&s), initial);
         }
     }
 }

@@ -35,6 +35,12 @@ Rust compiles to WebAssembly and Bevy renders to a WebGL 2 canvas. Use
 
 ![Title screen with both flatmates and Brush Buddy](docs/title.png)
 
+The lower left shows the package version and release number. Open **Release notes**
+to browse updates, newest first. Use **Older** or **Newer**, then **Back** to
+return to the same title selection. The notes are included in both games.
+
+![Release notes](docs/notes.png)
+
 Select **New game** or **Continue**. Use the mouse, arrow keys or WASD,
 or move the left stick. Confirm with Enter, Space or the bottom face button.
 Escape or the right face button goes back. Open **Choose room** on the title

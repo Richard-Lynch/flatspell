@@ -150,7 +150,10 @@ pub fn capture(
         230 => session.choose(Action::BackUp),
         242 => snap("files"),
         245 => session.choose(Action::Back),
-        250 => session.choose(Action::Replay),
+        250 => session.choose(Action::Notes),
+        260 => snap("notes"),
+        265 => session.choose(Action::Back),
+        270 => session.choose(Action::Replay),
         _ => {}
     }
     let g = &session.game;

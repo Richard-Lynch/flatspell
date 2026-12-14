@@ -46,6 +46,8 @@ frontmatter (a flat subset: `key: value` or `key: [a, b]`, one per line):
   change the template and take it with `make update`. Files headed `Seeded by template-core` (this
   one, README.md, REPO.md, the config overlays such as `python/ruff.toml`) were written once and
   are yours. Answers change through `make update ARGS="-d <question>=<value>"`.
+- For each feature PR bump the package version and append one player-facing entry to
+  `game/releases.json`. Follow [version and release notes](docs/workflow.md#version-and-release-notes).
 - Use Rust for game code, Python stdlib for host tools and JavaScript for the vector artwork
   and browser tests. Keep the game rules independent of the renderer.
 - Session output and scratch files go in `logs/`. Cache builds and exports in `data/`.

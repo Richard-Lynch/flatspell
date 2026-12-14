@@ -51,6 +51,29 @@ function measure(png, previous) {
   return { width, height, data, colours: colours.size, changed: changed / sampled };
 }
 
+// Match the game's semibold Fredoka at its raster size, then scale into
+// the 480 x 270 playfield. Length caps alone miss lines full of wide glyphs.
+async function checkNoteWidths(page, history) {
+  const font = (await readFile(new URL('../assets/Fredoka.ttf', import.meta.url))).toString('base64');
+  const overflow = await page.evaluate(async ({ font, history }) => {
+    const face = new FontFace('Notes', Uint8Array.from(atob(font), ch=>ch.charCodeAt(0)), { weight:'100 900' });
+    document.fonts.add(await face.load());
+    const context = document.createElement('canvas').getContext('2d');
+    context.font = '600 36px Notes';
+    const fits = (line, size, limit) => context.measureText(line).width * size/36 <= limit;
+    const problems = [];
+    if (fits('W'.repeat(54), 10.5, 336)) throw Error('Width guard did not detect oversized text');
+    for (const [index, item] of history.entries()) {
+      const tag = `v${item.version}  ·  Release ${index+1}`;
+      if (!fits(tag, 8.6, 112) || !fits(item.title, 15, 336)
+        || item.lines.some(line => !fits(line,10.5,336))) problems.push(tag);
+    }
+    document.fonts.delete(face);
+    return problems;
+  }, {font, history});
+  assert.deepEqual(overflow, [], 'Shorten the overflowing title label or release notes');
+}
+
 async function exercise(page, log) {
   const deadline = Date.now() + 360_000;
   const markers = [];
@@ -148,6 +171,23 @@ async function exercise(page, log) {
   await canvas.focus();
   const title = await capture('title');
   assert.equal(await current(), null, 'Empty title must not write to storage');
+  const history = JSON.parse(await readFile(new URL('../releases.json',import.meta.url),'utf8'));
+  await checkNoteWidths(page, history);
+  const label = n => `release=${n} version=${history[n-1].version}`;
+  await click(397,13,label(history.length));
+  await capture('notes',title);
+  await page.keyboard.press('F8');
+  for (let n=history.length-1;n>0;n--) {
+    await press('Enter',label(n));
+  }
+  await capture('notes-first',title);
+  assert(!markers.some(line=>line.includes('FLATSPELL replay')), 'F8 interrupted release notes');
+  if (history.length>1) await click(130,51,label(2));
+  await press('Escape','menu=Title');
+  await press('Enter',label(history.length));
+  await click(240,51,'menu=Title');
+  assert.equal(await current(),null);
+  assert.equal(await backup(),null);
   await click(365, 141, 'menu=Controls');
   await capture('controls', title);
   await press('Escape', 'menu=Title');
@@ -261,6 +301,22 @@ async function exercise(page, log) {
   await expect('won', kitchenStart);
   await capture('won');
   assert.equal(await current(), checkpoint, 'Replay overwrote the campaign');
+  // A fresh, compact title has Continue and both recovery slots occupied.
+  const small = markers.length;
+  await page.setViewportSize({width:480,height:270});
+  await page.reload({waitUntil:'domcontentloaded'});
+  await expect('ready', small, Date.now() + 30_000);
+  await canvas.focus();
+  await click(397,13,label(history.length));
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  const compact = await canvas.screenshot({path:join(logs,'web-notes-small.png')});
+  const frame = measure(compact);
+  assert.equal(frame.width,480);
+  assert.equal(frame.height,270);
+  assert(frame.colours>45,'Missing small notes frame');
+  await press('Escape','menu=Title');
+  assert.equal(await current(),checkpoint,'Release notes changed the campaign');
+  assert.equal(await backup(),restored,'Release notes changed the backup');
   if (error) throw error;
 }
 
@@ -281,7 +337,7 @@ try {
   });
   page = await browser.newPage({ viewport: { width: 1200, height: 675 }, serviceWorkers: 'block' });
   await exercise(page, log);
-  console.log('Chrome passed WebGL 2, menus, room switching, reload, backup, transfers, controls and three-room replay. See logs/web-*.png');
+  console.log('Chrome passed WebGL 2, release notes at both sizes, menus, room switching, reload, backup, transfers, controls and three-room replay. See logs/web-*.png');
 } catch (reason) {
   log(reason.stack || String(reason));
   console.error(transcript.slice(-30).join('\n'));

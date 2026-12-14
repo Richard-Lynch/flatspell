@@ -335,7 +335,9 @@ pub fn sample(
     }
     if keys.get_just_pressed().next().is_some() {
         session.using_pad = false;
-    } else if stick.abs() > 0.18 || pad.is_some_and(|p| p.get_just_pressed().next().is_some()) {
+    } else if pad.is_some_and(|p| {
+        p.left_stick().abs().max_element() > 0.18 || p.get_just_pressed().next().is_some()
+    }) {
         session.using_pad = true;
     }
 
@@ -345,7 +347,7 @@ pub fn sample(
     if keys.just_pressed(F4) {
         session.boxes = !session.boxes;
     }
-    if keys.just_pressed(F8) && !matches!(session.menu.page, Some(Page::Confirm(_))) {
+    if keys.just_pressed(F8) && !matches!(session.menu.page, Some(Page::Confirm(_) | Page::Notes)) {
         if session.replay {
             session.replay = false;
             session.buttons = default();
