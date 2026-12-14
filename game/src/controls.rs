@@ -324,6 +324,68 @@ mod tests {
     use super::*;
 
     #[test]
+    fn controller_drives_the_same_actions_including_pause_and_retry() {
+        use GamepadButton as Pad;
+        let mut app = App::new();
+        app.init_resource::<Session>()
+            .init_resource::<ButtonInput<KeyCode>>()
+            .add_systems(Update, (sample, advance).chain());
+        let mut device = Gamepad::default();
+        device.analog_mut().set(GamepadAxis::LeftStickX, 0.12);
+        let id = app.world_mut().spawn(device).id();
+        app.update();
+        {
+            let s = app.world().resource::<Session>();
+            assert_eq!(s.game.player.vx, 0.);
+            assert!(!s.using_pad);
+        }
+        {
+            let mut pad = app.world_mut().get_mut::<Gamepad>(id).unwrap();
+            pad.analog_mut().set(GamepadAxis::LeftStickX, 0.65);
+            for button in [Pad::South, Pad::North, Pad::West] {
+                pad.digital_mut().press(button);
+            }
+        }
+        app.update();
+        {
+            let s = app.world().resource::<Session>();
+            assert!(s.using_pad);
+            assert_eq!(s.game.active, 1);
+            assert!(s.game.player.vx > 0. && s.game.player.vy > 0. && s.game.player.attack > 0);
+        }
+        {
+            let mut pad = app.world_mut().get_mut::<Gamepad>(id).unwrap();
+            pad.digital_mut().reset_all();
+            pad.digital_mut().press(Pad::Start);
+        }
+        app.update();
+        let stopped = app.world().resource::<Session>();
+        assert!(stopped.paused);
+        assert_eq!(stopped.game.tick, 2);
+        {
+            let mut pad = app.world_mut().get_mut::<Gamepad>(id).unwrap();
+            pad.digital_mut().reset_all();
+            pad.digital_mut().press(Pad::Start);
+            pad.digital_mut().press(Pad::DPadLeft);
+        }
+        app.update();
+        let resumed = app.world().resource::<Session>();
+        assert!(!resumed.paused);
+        assert_eq!(resumed.buttons.held.axis, -1.);
+        assert_eq!(resumed.game.active, 1);
+        app.world_mut().resource_mut::<Session>().game.status = Status::Dead;
+        {
+            let mut pad = app.world_mut().get_mut::<Gamepad>(id).unwrap();
+            pad.digital_mut().reset_all();
+            pad.digital_mut().press(Pad::South);
+        }
+        app.update();
+        let s = app.world().resource::<Session>();
+        assert_eq!(s.game.status, Status::Playing);
+        assert!(s.game.player.grounded);
+    }
+
+    #[test]
     fn a_tap_survives_a_frame_without_a_tick_and_only_switches_once() {
         let mut s = Session::default();
         s.buttons.held.switch = true;

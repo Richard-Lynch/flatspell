@@ -100,7 +100,9 @@ See [gameplay](gameplay.md) to expose another value or change a default.
 
 The desktop test renders to a texture and advances four fixed ticks per
 frame. This lets it run without a visible window, so use `make run` for
-real frame times and gamepad testing. The automatic player only sends input.
+real frame times and physical gamepad testing. The Rust input test sends a
+simulated Bevy controller through the same control system, including stick
+dead zone, jump, cast, swap, pause, D-pad and retry. The automatic player only sends input.
 [Its route](../game/tests/route/mod.rs) is shared between F8 and both clients.
 Review the captures for composition, text and legibility after art changes.
 

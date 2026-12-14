@@ -32,8 +32,8 @@ sync: ## return to main and fast-forward it
 ci: ## show recent check results
 	gh run list --limit 8
 ci-watch: ## wait for an Actions run with RUN=number
-	gh run watch "$RUN" --exit-status --interval 30
+	gh run watch "$$RUN" --exit-status --interval 30
 ci-log: ## inspect failures with RUN=number
-	gh run view "$RUN" --log-failed
+	gh run view "$$RUN" --log-failed
 pr-view: ## review PR metadata, status and checks with PR=number
-	gh pr view "$PR" --json state,url,mergeable,mergeStateStatus,headRefOid,statusCheckRollup
+	gh pr view "$$PR" --json state,url,mergeable,mergeStateStatus,headRefOid,statusCheckRollup
