@@ -5,7 +5,7 @@ import { PNG } from 'pngjs';
 
 let start;
 for (const name of [
-  'title', 'controls', 'rooms', 'practice', 'confirm', 'files', 'bedroom', 'stats', 'paused', 'jump', 'sofa', 'buddy', 'lounge', 'kitchen',
+  'title', 'controls', 'rooms', 'practice', 'confirm', 'files', 'bedroom', 'swap', 'stats', 'paused', 'jump', 'sofa', 'buddy', 'lounge', 'kitchen',
   'die', 'missile', 'upcast', 'slide', 'slam', 'spring', 'chest', 'treasure', 'door', 'won',
 ]) {
   const path = new URL('../../logs/native-' + name + '.png', import.meta.url);

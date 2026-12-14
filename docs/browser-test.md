@@ -20,8 +20,8 @@ even on a machine without a GPU. It does not benchmark hardware performance.
 1. Check the title, visit Controls, switch from Kitchen to Lounge with the pointer
    and return to the title without creating a save. Use Space to start, check
    that it did not trigger a cast, and confirm a live WebGL 2 context.
-2. Send D, W, S, Space, J, E and P twice to move, jump, duck, cast, switch to Iulia, aim up, pause and resume.
-   Each key waits for a fresh acknowledgement in the game console.
+2. Send D, W, S, Space, Q, E and P to move, jump, duck, cast, switch to Iulia, aim up and pause.
+   Each key waits for a fresh acknowledgement in the game console. Hold Q through the swap and check that only one change of leader occurs.
 3. Reload the campaign, cancel New game, make a backup, export a JSON file and
    test malformed, oversized and invalid UTF-8 imports. Confirm import of a
    jump with a live missile from the [Rust fixture](../game/examples/exchange.rs).

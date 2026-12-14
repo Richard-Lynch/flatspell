@@ -50,7 +50,7 @@ to watch a full run, then again to take over. Both modes leave your save alone.
 | Jump | W or ↑ | South |
 | Crouch or slide while running | S or ↓ | Stick or D-pad down |
 | Cast a spell | Space, hold to repeat | West |
-| Switch leader | J | North |
+| Switch leader | Q | North |
 | Richie’s fiery slam | S in midair | Down in midair |
 | Iulia’s upward missile | E | East |
 | Pause or resume | Esc or P | Start |

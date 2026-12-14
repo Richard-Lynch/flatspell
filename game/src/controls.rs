@@ -421,7 +421,7 @@ pub fn sample(
         keys.pressed(Space) || held(Pad::West),
         cast_pressed,
     );
-    buttons.held.switch |= keys.just_pressed(KeyJ) || tap(Pad::North);
+    buttons.held.switch |= keys.just_pressed(KeyQ) || tap(Pad::North);
     buttons.held.crouch = allow(&mut buttons.guard.crouch, duck, down_pressed);
     buttons.held.upcast = allow(
         &mut buttons.guard.upcast,
@@ -729,7 +729,7 @@ mod tests {
         app.init_resource::<Session>()
             .init_resource::<ButtonInput<KeyCode>>()
             .add_systems(Update, sample);
-        for key in [KeyW, KeyA, KeyS, KeyJ, KeyE, Space] {
+        for key in [KeyW, KeyA, KeyS, KeyQ, KeyE, Space] {
             app.world_mut()
                 .resource_mut::<ButtonInput<KeyCode>>()
                 .press(key);
@@ -753,6 +753,54 @@ mod tests {
         let tap = s.buttons.take();
         assert!(tap.crouch && tap.upcast);
         assert!(!s.buttons.take().crouch && !s.buttons.take().upcast);
+    }
+
+    #[test]
+    fn q_switches_once_while_held_or_tapped_even_in_midair() {
+        use KeyCode::*;
+        let mut app = App::new();
+        app.insert_resource(title())
+            .init_resource::<ButtonInput<KeyCode>>()
+            .add_systems(Update, (sample, advance).chain());
+        let frame = |app: &mut App, down: &[KeyCode], up: &[KeyCode]| {
+            let mut keys = app.world_mut().resource_mut::<ButtonInput<KeyCode>>();
+            keys.clear();
+            for &key in down {
+                keys.press(key);
+            }
+            for &key in up {
+                keys.release(key);
+            }
+            app.update();
+        };
+        frame(&mut app, &[Enter], &[Enter]);
+        frame(&mut app, &[KeyJ, KeyD, KeyW, Space], &[KeyJ]);
+        let first = &app.world().resource::<Session>().game;
+        assert_eq!(first.active, 0);
+        assert!(!first.player.grounded && first.player.cooldown > 0);
+        let mut expected = first.clone();
+        for i in 0..8 {
+            frame(&mut app, if i == 0 { &[KeyQ] } else { &[] }, &[]);
+            expected.step(Input {
+                switch: i == 0,
+                axis: 1.,
+                jump_held: true,
+                attack: true,
+                ..default()
+            });
+            let actual = &app.world().resource::<Session>().game;
+            assert_eq!(actual.active, 1);
+            assert_eq!(actual.save_json().unwrap(), expected.save_json().unwrap());
+        }
+        frame(&mut app, &[KeyP], &[KeyQ, KeyP, KeyD, KeyW, Space]);
+        assert!(app.world().resource::<Session>().paused());
+        frame(&mut app, &[KeyQ], &[]);
+        frame(&mut app, &[Enter], &[Enter]);
+        frame(&mut app, &[], &[KeyQ]);
+        assert_eq!(app.world().resource::<Session>().game.active, 1);
+        frame(&mut app, &[KeyQ], &[KeyQ]);
+        frame(&mut app, &[], &[]);
+        assert_eq!(app.world().resource::<Session>().game.active, 0);
     }
 
     #[test]

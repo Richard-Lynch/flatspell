@@ -86,6 +86,10 @@ fn main() {
         ))
         .insert_resource(bevy::time::TimeUpdateStrategy::FixedTimesteps(4))
         .add_systems(Startup, smoke::target.after(stage::setup))
+        .add_systems(
+            PreUpdate,
+            smoke::swap_key.after(InputSystems).before(controls::sample),
+        )
         .add_systems(Last, smoke::capture);
     }
     app.run();

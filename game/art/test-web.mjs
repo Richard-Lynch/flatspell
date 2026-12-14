@@ -171,7 +171,16 @@ async function exercise(page, log) {
   await press('KeyW', 'jump');
   await press('KeyS', 'crouch');
   await press('Space', 'attack');
-  await press('KeyJ', 'active=Iulia');
+  const swap = markers.length;
+  await page.keyboard.down('KeyQ');
+  try {
+    await expect('active=Iulia', swap, Date.now() + 20_000);
+    await capture('swap');
+    const changes = markers.slice(swap).filter(m => m.includes('FLATSPELL active='));
+    assert.equal(changes.length, 1, 'A held Q should only switch once');
+  } finally {
+    await page.keyboard.up('KeyQ');
+  }
   await press('KeyE', 'upcast');
   await press('KeyP', 'paused=true');
   await capture('paused');

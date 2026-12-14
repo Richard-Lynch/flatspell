@@ -208,7 +208,7 @@ fn controls(f: &mut Frame, a: &Art, pad: bool, active: usize) {
         (166., ("S", "Down", "Duck / Slide")),
         (241., ("Space", "X", "Cast")),
         (310., special),
-        (372., ("J", "Y", "Swap")),
+        (372., ("Q", "Y", "Swap")),
         (435., ("P", "Start", "Pause")),
     ] {
         let key = if pad { button } else { key };
