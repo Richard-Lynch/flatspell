@@ -83,6 +83,8 @@
 
     // Keep browser APIs here. Rust owns save validation and confirmation.
     globalThis.flatspellSave = {
+      readAudio: () => localStorage.getItem('flatspell.audio.v1'),
+      writeAudio: text => localStorage.setItem('flatspell.audio.v1', text),
       load(backup, limit) {
         const text = localStorage.getItem(key(backup));
         if (text === null) return null;
@@ -157,6 +159,104 @@
         return result;
       },
     };
+
+    // Install before importing Wasm. A gesture can arrive before the score does.
+    globalThis.flatspellAudio = (() => {
+      const Context = globalThis.AudioContext ?? globalThis.webkitAudioContext;
+      let context, pcm, rate, volume, pauseTimer;
+      let playing = false, music = false, audible = false, failed = !Context;
+
+      function disable() {
+        failed = true;
+        pcm = null;
+        clearTimeout(pauseTimer);
+        context?.close().catch(() => {});
+      }
+
+      function startLoop() {
+        const buffer = context.createBuffer(1, pcm.length, rate);
+        buffer.copyToChannel(pcm, 0);
+        pcm = null;
+        const source = context.createBufferSource();
+        source.buffer = buffer;
+        source.loop = true;
+        const bus = context.createGain();
+        volume = bus.gain;
+        volume.value = 0;
+        source.connect(bus);
+        bus.connect(context.destination);
+        source.start();
+      }
+
+      function sync() {
+        if (!context || failed) return;
+        clearTimeout(pauseTimer);
+        const active = playing && !document.hidden;
+        try {
+          if (active && context.state !== 'running') {
+            // Retry on a fresh gesture if the browser still blocks output.
+            context.resume().catch(() => {});
+            return;
+          }
+          const on = active && music;
+          if (on && pcm && !volume) startLoop();
+          if (!volume) return;
+          if (audible !== on) {
+            const now = context.currentTime;
+            const level = volume.value;
+            volume.cancelScheduledValues(now);
+            volume.setValueAtTime(level, now);
+            volume.linearRampToValueAtTime(on ? 1 : 0, now + .04);
+            audible = on;
+          }
+          // Mute only the music bus. Pause freezes the audio clock after the
+          // fade so returning to play continues the original loop in place.
+          if (!active && context.state === 'running') {
+            pauseTimer = setTimeout(() => {
+              if (!failed && (!playing || document.hidden)) context.suspend().catch(() => {});
+            }, 55);
+          }
+        } catch {
+          disable();
+        }
+      }
+
+      function gesture(event) {
+        if (failed || !event.isTrusted || event.repeat || document.hidden) return;
+        if (event.type === 'pointerdown' && event.pointerType !== 'mouse') return;
+        if (navigator.userActivation && !navigator.userActivation.isActive) return;
+        try {
+          if (!context) {
+            context = new Context();
+            context.onstatechange = sync;
+          }
+          // Unlock synchronously, even on the title. No source starts there.
+          if (!volume && context.state !== 'running') context.resume().catch(() => {});
+          else if (playing) sync();
+        } catch {
+          disable();
+        }
+      }
+      for (const type of ['keydown', 'pointerdown', 'pointerup', 'touchend']) {
+        window.addEventListener(type, gesture, { capture: true, passive: true });
+      }
+      document.addEventListener('visibilitychange', sync);
+      window.addEventListener('pageshow', sync);
+
+      return {
+        preload(samples, sampleRate) {
+          if (failed) return;
+          pcm = new Float32Array(samples);
+          rate = sampleRate;
+          sync();
+        },
+        playback(inGame, enabled) {
+          playing = inGame;
+          music = enabled;
+          sync();
+        },
+      };
+    })();
 
     try {
       if (!document.createElement('canvas').getContext('webgl2')) throw Error('WebGL 2 unavailable');

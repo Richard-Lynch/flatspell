@@ -47,6 +47,8 @@ or move the left stick. Confirm with Enter, Space or the bottom face button.
 Escape or the right face button goes back. Open **Choose room** on the title
 or pause screen to practise a level without changing your campaign.
 
+**Controls** has separate music and effects switches. In a browser, press a key or click the game to enable audio. Hear [the original theme](docs/audio.md) with `make soundtrack`.
+
 **Save files** lets you back up, restore or transfer a run between the app
 and browser. See [saving and switching rooms](docs/saves.md). Press **F8**
 to watch a full run, then again to take over. Both modes leave your save alone.
@@ -61,6 +63,7 @@ to watch a full run, then again to take over. Both modes leave your save alone.
 | Richie’s fiery slam | S in midair | Down in midair |
 | Iulia’s upward missile | E | East |
 | Pause or resume | Esc or P | Start |
+| Music / effects | M / N | Controls menu |
 | Retry room | R | South after defeat |
 | Return to title after winning | Esc | East |
 

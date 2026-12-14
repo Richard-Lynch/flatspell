@@ -8,6 +8,7 @@ mod level;
 mod loot;
 pub use loot::{Chest, DROP_TICKS, DropNug, LOCKOUT_TICKS, MAGNET_TICKS, POWER_TICKS};
 mod movement;
+pub mod music;
 mod save;
 mod sim;
 pub use save::MAX_SAVE_BYTES;

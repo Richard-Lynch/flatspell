@@ -2766,10 +2766,11 @@ dependencies = [
 
 [[package]]
 name = "flatspell"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bevy",
  "bevy-inspector-egui",
+ "cpal",
  "serde",
  "serde_json",
  "wasm-bindgen",

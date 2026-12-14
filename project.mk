@@ -77,7 +77,13 @@ web: ## compile a static WebGL 2 site into data/site
 serve: web ## serve the web build on loopback (override PORT=...)
 	python3 game/tools/site.py serve $(PORT)
 
-HOST_TARGETS += lint-sim smoke-web syntax-web lock manifest
+HOST_TARGETS += lint-sim smoke-web syntax-web lock manifest soundtrack
+HOST_TARGETS += test-audio-device
+.PHONY: soundtrack test-audio-device
+test-audio-device: ## verify a full loop via the default audio device while sending silence
+	cd game && cargo test --locked --bin flatspell audio::native::tests::device_loop -- --ignored --exact --nocapture
+soundtrack: ## render the original looping score to a WAV under data/audio
+	cd game && cargo run --locked --no-default-features --example soundtrack
 manifest: ## compile and test the atlas manifest against every source image
 	cd game && cargo test --locked --no-default-features --target-dir ../data/sim --test manifest
 lock: ## resolve manifest edits without updating unrelated Rust packages

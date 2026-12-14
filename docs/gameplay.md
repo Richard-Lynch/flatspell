@@ -25,6 +25,7 @@ cooldown, so you can change lead even during a jump.
 | **Space** | Cast a die as Richie or a forward missile as Iulia. Hold to repeat |
 | **E** | Cast Iulia's missile straight up |
 | **Q** | Switch the leader once per press, including mid-jump |
+| **M** or **N** | Toggle [music or effects](audio.md) independently |
 | **R** | Retry the room. After winning, use the title screen to start another run |
 
 The [controls panel](controls.png) shows the current bindings. Tap Q to

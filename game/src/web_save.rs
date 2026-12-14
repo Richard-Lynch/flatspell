@@ -8,6 +8,12 @@ use wasm_bindgen::prelude::*;
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_namespace = flatspellSave)]
+    fn readAudio() -> Result<Option<String>, JsValue>;
+
+    #[wasm_bindgen(catch, js_namespace = flatspellSave)]
+    fn writeAudio(json: &str) -> Result<(), JsValue>;
+
+    #[wasm_bindgen(catch, js_namespace = flatspellSave)]
     fn load(backup: bool, limit: usize) -> Result<Option<String>, JsValue>;
 
     #[wasm_bindgen(catch, js_namespace = flatspellSave)]
@@ -24,6 +30,14 @@ extern "C" {
 
     #[wasm_bindgen(catch, js_namespace = flatspellSave)]
     fn take() -> Result<Option<String>, JsValue>;
+}
+
+pub fn read_audio() -> Option<String> {
+    readAudio().ok().flatten()
+}
+
+pub fn write_audio(json: &str) {
+    let _ = writeAudio(json);
 }
 
 pub fn read(backup: bool) -> Result<Option<String>, ()> {

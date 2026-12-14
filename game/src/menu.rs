@@ -27,6 +27,8 @@ pub enum Action {
     Title,
     Rooms,
     Practice(usize),
+    Music,
+    Effects,
     Controls,
     Files,
     BackUp,
@@ -52,6 +54,8 @@ impl Action {
             Self::Rooms => "Choose room",
             Self::Practice(_) => "Practice",
             Self::Controls => "Controls",
+            Self::Music => "Music",
+            Self::Effects => "Effects",
             Self::Files => "Save files",
             Self::BackUp => "Make backup",
             Self::Restore => "Restore backup",
@@ -173,7 +177,11 @@ impl Menu {
             ),
             Page::Dead => column(&[Retry, Rooms, Title], 240., 137., 149., 23., 28.),
             Page::Won => column(&[Title, Rooms, Replay], 240., 137., 149., 23., 28.),
-            Page::Controls => column(&[Back], 240., 50., 116., 22., 0.),
+            Page::Controls => {
+                for (action, x) in [(Music, 140.), (Back, 240.), (Effects, 340.)] {
+                    items.push(Button::new(action, x, 50., 96., 22.));
+                }
+            }
             Page::Files => {
                 let mut actions = Vec::new();
                 if saved {
@@ -392,7 +400,11 @@ impl Session {
                 };
                 self.show_release(action);
             }
-            Controls => self.menu.open(Page::Controls),
+            Controls => {
+                self.menu.open(Page::Controls);
+                self.menu.focus = 1;
+            }
+            Music | Effects => self.audio.toggle(action == Music),
             Files => self.menu.open(Page::Files),
             Export => slot.transfer_out(),
             Import => {

@@ -203,7 +203,7 @@ pub fn paint(f: &mut Frame, art: &Art, s: &Session, page: Page) {
         (true, Page::Title) => "D-pad   Move       A   Select",
         (true, _) => "D-pad   Move       A   Select       B   Back",
         (false, Page::Title) => "W  S   Move       Enter   Select",
-        (false, Page::Rooms | Page::Notes | Page::Confirm(_)) => {
+        (false, Page::Rooms | Page::Controls | Page::Notes | Page::Confirm(_)) => {
             "A  D   Move       Enter   Select       Esc   Back"
         }
         (false, _) => "W  S   Move       Enter   Select       Esc   Back",
@@ -254,6 +254,24 @@ fn button(f: &mut Frame, a: &Art, s: &Session, b: &Button, active: bool, t: f32)
     let Vec2 { x, y } = b.centre;
     let Vec2 { x: w, y: h } = b.size;
     let label = match b.action {
+        Action::Music if s.using_pad => {
+            if s.audio.music {
+                "Music on"
+            } else {
+                "Music off"
+            }
+        }
+        Action::Effects if s.using_pad => {
+            if s.audio.effects {
+                "Effects on"
+            } else {
+                "Effects off"
+            }
+        }
+        Action::Music if s.audio.music => "M   Music on",
+        Action::Music => "M   Music off",
+        Action::Effects if s.audio.effects => "N   Effects on",
+        Action::Effects => "N   Effects off",
         Action::Continue
             if s.menu
                 .slot
@@ -274,7 +292,12 @@ fn button(f: &mut Frame, a: &Art, s: &Session, b: &Button, active: bool, t: f32)
     };
     if active {
         selected(f, a, vec2(x, y), w, h);
-        let d = w * 0.5 - 16. + (t * 4.).sin() * 1.4;
+        let inset = if matches!(b.action, Action::Music | Action::Effects) {
+            8.
+        } else {
+            16.
+        };
+        let d = w * 0.5 - inset + (t * 4.).sin() * 1.4;
         for sign in [-1., 1.] {
             f.tile(a, prop::GEM, x + sign * d, y + 0.3, 10., 10.);
         }
@@ -285,7 +308,13 @@ fn button(f: &mut Frame, a: &Art, s: &Session, b: &Button, active: bool, t: f32)
         label,
         x,
         y + 0.6,
-        if h > 24. { 12.4 } else { 10.9 },
+        if matches!(b.action, Action::Music | Action::Effects) {
+            9.5
+        } else if h > 24. {
+            12.4
+        } else {
+            10.9
+        },
         if active { INK } else { CREAM },
     );
 }

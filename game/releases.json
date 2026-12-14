@@ -51,5 +51,15 @@
       "Pick Release notes to browse every update.",
       "Use Older and Newer, then Back to return."
     ]
+  },
+  {
+    "version": "0.1.4",
+    "title": "Half past midnight",
+    "lines": [
+      "A new tune follows you from room to room.",
+      "Press M to toggle music or N for effects.",
+      "Find both switches under Controls.",
+      "Pause to pick up the beat where you left it."
+    ]
   }
 ]
