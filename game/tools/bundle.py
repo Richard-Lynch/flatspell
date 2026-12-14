@@ -1,4 +1,7 @@
 """Package the release executable and the four-file browser distribution."""
+from base64 import b64encode
+from contextlib import contextmanager
+from hashlib import sha256
 import os
 import plistlib
 import shutil
@@ -59,17 +62,61 @@ def native():
     print(f"Native build in {BUNDLE}")
 
 
-def web():
-    with tempfile.TemporaryDirectory(dir=OUT) as scratch:
-        archive = Path(scratch) / ARCHIVE.name
+def verify_icon(html, icon):
+    if html.count(b"data:image/png;base64,") != 1:
+        raise ValueError("Missing or duplicate tab icon")
+    if icon is None:
+        return
+    # Compare the actual 32 px Finder entry, including its PNG encoding.
+    data = icon.read_bytes()
+    i = 8
+    while i + 8 <= len(data):
+        size = int.from_bytes(data[i+4:i+8], "big")
+        if size <= 8 or i + size > len(data):
+            break
+        if data[i:i+4] == b"icp5":
+            if b"data:image/png;base64," + b64encode(data[i+8:i+size]) + b'"' in html:
+                return
+            break
+        i += size
+    raise ValueError("Tab icon differs from the 32 px Finder icon")
+
+
+@contextmanager
+def web_archive(site, output, expected=None, icon=None):
+    """Finish writing and verifying the ZIP before switching the installed game."""
+    with tempfile.TemporaryDirectory(dir=output.parent) as scratch:
+        archive = Path(scratch) / output.name
         with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as z:
             for name in WEB:
-                z.write(ROOT / "data/site" / name, name)
+                z.write(site / name, name)
         with zipfile.ZipFile(archive) as z:
-            if z.testzip() or set(z.namelist()) != set(WEB) or not z.read("flatspell_bg.wasm").startswith(b"\0asm"):
-                sys.exit("Invalid browser bundle")
-        os.replace(archive, ARCHIVE)
-    print(f"WebAssembly site in {ARCHIVE}")
+            if set(z.namelist()) != set(WEB) or not z.read("flatspell_bg.wasm").startswith(b"\0asm"):
+                raise ValueError("Invalid browser bundle")
+            for name in WEB:
+                digest = expected[name] if expected else sha256((site / name).read_bytes()).hexdigest()
+                if sha256(z.read(name)).hexdigest() != digest:
+                    raise ValueError(f"Stale browser bundle member {name}")
+            verify_icon(z.read("index.html"), icon)
+        previous = Path(scratch) / "previous"
+        if output.is_symlink() or (output.exists() and not output.is_file()):
+            raise ValueError("Unexpected archive destination")
+        if output.exists():
+            os.link(output, previous)
+        os.replace(archive, output)
+        try:
+            yield
+        except BaseException:
+            if previous.exists():
+                os.replace(previous, output)
+            else:
+                output.unlink()
+            raise
+
+
+def web():
+    with web_archive(ROOT / "data/site", ARCHIVE):
+        print(f"WebAssembly site in {ARCHIVE}")
 
 
 if __name__ == "__main__":

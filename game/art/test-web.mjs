@@ -6,6 +6,7 @@ import { createServer } from 'node:http';
 import { extname, join, sep } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
+import { checkFavicon } from './check-favicon.mjs';
 import { chromium } from 'playwright-core';
 import { PNG } from 'pngjs';
 
@@ -142,6 +143,7 @@ async function exercise(page, log) {
   await page.routeWebSocket('**/*', socket => socket.close());
   await page.goto(origin, { waitUntil: 'domcontentloaded', timeout: 60_000 });
   await expect('ready');
+  await checkFavicon(page);
   await expect('room=Bedroom');
   await canvas.focus();
   const title = await capture('title');

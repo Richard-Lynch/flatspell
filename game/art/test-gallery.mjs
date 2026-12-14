@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+import { checkFavicon } from './check-favicon.mjs';
 import { chromium } from 'playwright-core';
 
 const url = new URL('../../data/art/index.html', import.meta.url);
@@ -16,6 +17,7 @@ try {
   page.on('pageerror', err => errors.push(err.message));
   page.on('requestfailed', req => errors.push(req.url()));
   await page.goto(url.href);
+  await checkFavicon(page);
   const pose = page.locator('#pose');
   const name = () => pose.getAttribute('alt');
   assert.equal(await name(), 'richie-run-1');

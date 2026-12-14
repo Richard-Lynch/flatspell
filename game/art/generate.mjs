@@ -8,6 +8,7 @@ import { Resvg } from '@resvg/resvg-js';
 import { PNG } from 'pngjs';
 import { actors } from './actors.mjs';
 import { outline } from './outline.mjs';
+import { withFavicon } from './star-icon.mjs';
 import { props } from './props.mjs';
 import { room } from './rooms.mjs';
 import { atlas, manifestText, pages, panels } from './layout.mjs';
@@ -102,7 +103,7 @@ function gallery() {
   generate(exportDir,names);
   inspectFrames(exportDir,true);
   const layout=readFileSync(new URL('./gallery.html',import.meta.url),'utf8');
-  writeFileSync(join(exportDir,'index.html'),layout.replace('/*MANIFEST*/',manifestText().trimEnd()));
+  writeFileSync(join(exportDir,'index.html'),withFavicon(layout.replace('/*MANIFEST*/',manifestText().trimEnd())));
   console.log('Open '+join(exportDir,'index.html'));
 }
 

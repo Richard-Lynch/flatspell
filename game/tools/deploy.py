@@ -179,13 +179,17 @@ def activate(data, applications, mac, release, verify=signature):
             require(web_files(staging) == release["web"], "Web build changed while copying")
             staging.rename(folder)
     require(web_files(folder) == release["web"], "Damaged Web deployment")
-    if mac:
-        with installed(bundle(data, True), applications, release["native"], verify):
+    from bundle import web_archive
+    icon = bundle(data, mac) / "Contents/Resources/Star.icns" if mac else None
+    archive = data / "dist/Flatspell-web.zip"
+    with web_archive(folder, archive, release["web"], icon):
+        if mac:
+            with installed(bundle(data, True), applications, release["native"], verify):
+                write_atomic(pointer, release)
+        else:
+            # The Linux package is already in its final location.
+            require(native_files(bundle(data, False), False) == release["native"], "Invalid Linux package")
             write_atomic(pointer, release)
-    else:
-        # The Linux package is already in its final location.
-        require(native_files(bundle(data, False), False) == release["native"], "Invalid Linux package")
-        write_atomic(pointer, release)
 
 
 def current(live):
@@ -333,9 +337,11 @@ def test():
             if mac:
                 plist = dict(CFBundleIdentifier=IDENTIFIER, CFBundleExecutable="Flatspell", CFBundlePackageType="APPL")
                 (app / "Contents/Info.plist").write_bytes(plistlib.dumps(plist))
+                (resources / "Star.icns").write_bytes(b"icns\x00\x00\x00\x13icp5\x00\x00\x00\x0bpng")
             site.mkdir()
             for name in TYPES:
                 (site / name).write_bytes(b"\0asm\x01\0\0\0" if name.endswith(".wasm") else name.encode())
+            (site / "index.html").write_bytes(b'<link href="data:image/png;base64,cG5n">')
             (site / "extra.txt").write_text("private")
             signatures = []
             verify = signatures.append  # The fixtures are inert text, never launched or signed.
@@ -346,6 +352,8 @@ def test():
             release = candidate(data, mac, first, tree, verify)
             activate(data, apps, mac, release, verify)
             info, folder = current(live)
+            archive = data / "dist/Flatspell-web.zip"
+            first_zip = archive.read_bytes()
             check.assertEqual(info, release)
             check.assertEqual({item.name for item in folder.iterdir()}, set(TYPES))
             if mac:
@@ -389,10 +397,12 @@ def test():
             with patch(__name__ + ".write_atomic", side_effect=OSError), check.assertRaises(OSError):
                 activate(data, apps, mac, updated, verify)
             check.assertEqual(current(live), (release, folder))
+            check.assertEqual(archive.read_bytes(), first_zip)
             if mac:
                 check.assertEqual(native_files(target, True, verify), release["native"])
             activate(data, apps, mac, updated, verify)
             check.assertEqual(current(live)[0], updated)
+            check.assertNotEqual(archive.read_bytes(), first_zip)
             request("/flatspell_bg.wasm", commit=second)
             if mac:
                 check.assertEqual(native_files(target, True, verify), updated["native"])

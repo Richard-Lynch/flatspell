@@ -31,6 +31,9 @@ On Linux, launch `data/dist/Flatspell/flatspell`. Packaging writes directly
 to this checkout-local path. The installer checks it in place and leaves
 the system applications directories alone.
 
+Both installation commands refresh the standalone four-file ZIP from the
+verified browser build. The tab icon is part of the launcher.
+
 ## Reuse passing tests
 
 `make test-app` and `make test-web` record the Git tree and file hashes under
