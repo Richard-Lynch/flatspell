@@ -1,7 +1,7 @@
 ---
 # Seeded by template-core: yours. Validated frontmatter (a flat YAML subset, one key per line).
 name: flatspell
-summary: "Two tiny flatmates cross an enchanted apartment in a Rust and Bevy platformer."
+summary: "Two tiny friends cross an enchanted apartment in a Rust and Bevy platformer."
 owner: "@Richard-Lynch"
 stacks: []
 entrypoints: [make]
@@ -9,7 +9,7 @@ entrypoints: [make]
 
 # flatspell
 
-Two tiny flatmates cross an enchanted apartment in a Rust and Bevy platformer.
+Two tiny friends cross an enchanted apartment in a Rust and Bevy platformer.
 
 `make` is the entrypoint: it lists every target. Navigate by REPO.md (this file), then a directory's
 PURPOSE.md, then a module's MODULE.md (AGENTS.md says more). The index and the required checks

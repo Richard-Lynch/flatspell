@@ -59,3 +59,21 @@ and `make probe-live` to [update and verify](deploy.md). If the merge changed
 the tree or any package differs, use `make deploy` instead. Post the results
 on the PR and check the issue state. Subsequent releases keep the original
 `stable` tag.
+
+## Version and release notes
+
+Each feature PR gets a manual patch bump unless a larger change is planned.
+Change the package version in [Cargo.toml](../game/Cargo.toml) and append
+an entry to [releases.json](../game/releases.json). Use a player-facing
+title of up to 32 characters and one to four lines of up to 54 characters.
+Then run `make lock` and check that only Flatspell’s version changed in
+`game/Cargo.lock`. The browser test measures the text in the game font.
+Keep the existing entries in order. Each entry’s position is its permanent
+release number. The first three shipped as 0.1.0 and have separate numbers.
+
+Both clients check the catalogue at compile time, and the last version must
+match the package. The Mac bundle uses that same version. Run `make preview`
+and inspect the title and notes captures before staging. Run `make verify`
+and `make test-app` on the final tree. Check the newest and oldest pages,
+the Back action, and unchanged progress in a browser after deployment.
+The save format and the fixed `stable` tag have independent lifecycles.

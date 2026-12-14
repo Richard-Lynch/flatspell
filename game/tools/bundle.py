@@ -2,6 +2,7 @@
 from base64 import b64encode
 from contextlib import contextmanager
 from hashlib import sha256
+import json
 import os
 import plistlib
 import shutil
@@ -23,6 +24,9 @@ ARCHIVE = OUT / "Flatspell-web.zip"
 
 def native():
     version = tomllib.loads((ROOT / "game/Cargo.toml").read_text())["package"]["version"]
+    history = json.loads((ROOT / "game/releases.json").read_text())
+    if not history or history[-1]["version"] != version:
+        sys.exit("Release notes disagree with Cargo.toml")
     with tempfile.TemporaryDirectory(dir=OUT) as scratch:
         folder = Path(scratch) / BUNDLE.name
         binary = folder / PROGRAM

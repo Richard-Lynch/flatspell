@@ -61,7 +61,7 @@ fn moment(s: &Session, taken: &mut HashSet<&'static str>) -> Option<&'static str
         });
     let door = s.door_seen.is_some_and(|at| g.tick - at >= 40)
         && (60.0..160.).contains(&(g.room.exit - p.x));
-    // Leave enough space between the opened chest and the trailing flatmate.
+    // Leave enough space between the opened chest and the trailing character.
     let chest = g
         .opened
         .iter()
@@ -150,7 +150,10 @@ pub fn capture(
         230 => session.choose(Action::BackUp),
         242 => snap("files"),
         245 => session.choose(Action::Back),
-        250 => session.choose(Action::Replay),
+        250 => session.choose(Action::Notes),
+        260 => snap("notes"),
+        265 => session.choose(Action::Back),
+        270 => session.choose(Action::Replay),
         _ => {}
     }
     let g = &session.game;
