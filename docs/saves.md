@@ -38,7 +38,10 @@ Use **Export file** before leaving if that happens.
    the JSON and check the room and loot shown before confirming. Cancel
    leaves your current run intact. A confirmed import or new game normally
    moves the replaced run to the backup slot, replacing the previous backup.
-   Export an older backup first if you want to keep both.
+   Export an older backup first if you want to keep both. If either slot
+   cannot be written, the menu reports the failure and keeps both runs.
+   Export your progress before freeing space or checking permissions.
+   Use one tab or game instance per save location.
 
 Saves belong to the device and browser origin. A different port, a new
 temporary share URL or a different browser profile has its own progress.
@@ -60,7 +63,9 @@ entity state before accepting a file. A change to a saved room's geometry,
 patrols or pickup layout can require a migration. Preserve an export and
 use the matching build to open it if necessary.
 
-The native writer replaces files atomically. `FLATSPELL_SAVE_DIR` selects
+The native writer replaces files atomically. During a swap it stages the
+previous run in `exchange.json` for recovery after an interruption.
+The browser rolls back a failed second write synchronously. `FLATSPELL_SAVE_DIR` selects
 an absolute test directory. `make test-app` uses an isolated folder,
 relaunches the actual package and checks the saved tick. `make test-web`
 uses a clean Chrome profile and verifies [both transfer directions](browser-test.md).

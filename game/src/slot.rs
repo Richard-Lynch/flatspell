@@ -73,11 +73,35 @@ impl Slot {
     /// Only a user-confirmed replacement can start a new campaign over
     /// existing progress. Keep the previous run until another replacement.
     pub fn replace(&mut self, game: &Game) -> bool {
-        if self.current.is_some() && !self.offline && !self.back_up() {
+        if self.current.is_none() && self.backup.is_none() && self.offline {
+            // No accessible progress at risk. Keep first-time play available
+            // when the browser has disabled storage.
+            self.damaged = false;
+            self.remember(game);
+            return true;
+        }
+        if let Some(previous) = self.current.as_ref() {
+            let result = (|| {
+                let old = previous.save_json().map_err(|_| ())?;
+                let new = game.save_json().map_err(|_| ())?;
+                if self.persistent {
+                    device::exchange(&old, &new)?;
+                }
+                Ok::<_, ()>(())
+            })();
+            if result.is_err() {
+                self.notice = "Swap failed. Export your run and retry.";
+                return false;
+            }
+            self.backup = self.current.take();
+        } else if self.write(game, false).is_err() {
+            self.notice = "Save failed. Backup unchanged.";
             return false;
         }
+        self.current = Some(game.clone());
+        self.offline = false;
         self.damaged = false;
-        self.remember(game);
+        self.notice = "";
         true
     }
 
@@ -168,6 +192,19 @@ mod tests {
         let unreadable = Slot::load(Err(()), Err(()));
         assert!(unreadable.damaged && unreadable.offline);
     }
+    #[test]
+    fn offline_does_not_bypass_recovery() {
+        let mut slot = Slot::default();
+        slot.remember(&Game::new());
+        slot.offline = true;
+        slot.backup = Game::practice(1);
+        let backup = slot.backup.clone().unwrap();
+        assert!(slot.replace(&backup));
+        assert_eq!(slot.backup.unwrap().room_index, 0);
+        assert_eq!(slot.current.unwrap().room_index, 1);
+        assert!(!slot.offline);
+    }
+
     #[test]
     fn recovery_slot_survives_periodic_saves_and_exchanges_on_restore() {
         let mut slot = Slot::default();

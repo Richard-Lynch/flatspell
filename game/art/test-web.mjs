@@ -216,6 +216,29 @@ async function exercise(page, log) {
   assert.equal(await current(), native.toString(), 'Native to browser transfer changed the saved tick');
   assert.equal(await backup(), before);
   await press('KeyP', 'paused=true');
+  await click(240, 65, 'menu=Title');
+  await click(365, 96, 'menu=Files');
+  const restored = await current();
+  assert.notEqual(restored, before);
+  for (const key of ['flatspell.save', 'flatspell.save.backup']) {
+    await page.evaluate(blocked => {
+      const original = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (name, value) {
+        if (name === blocked) throw new DOMException('Blocked test write', 'QuotaExceededError');
+        return original.call(this, name, value);
+      };
+      window.restoreWrites = () => { Storage.prototype.setItem = original; };
+    }, key);
+    await click(240, 118, 'menu=Confirm(Restore)');
+    await click(302, 98, 'menu=Files');
+    await page.evaluate(() => window.restoreWrites());
+    assert.equal(await current(), restored, 'Restore lost the active run');
+    assert.equal(await backup(), before, 'Restore lost the recovery slot');
+  }
+  await click(240, 118, 'menu=Confirm(Restore)');
+  await click(302, 98, 'playing=Bedroom practice=false active=Iulia');
+  assert.equal(await backup(), restored);
+  await press('KeyP', 'paused=true');
   await press('KeyP', 'paused=false');
   const replay = await press('F8', 'replay');
   const checkpoint = await current();

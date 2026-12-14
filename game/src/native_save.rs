@@ -68,8 +68,52 @@ fn save(path: &Path, json: &str) -> io::Result<()> {
     result
 }
 
+// The old campaign stays in a staging file during a confirmed exchange.
+// A crash before the primary rename leaves both slots untouched. After the
+// rename, the staged file is the new backup. Finish before any further save.
+fn recover(primary: &Path, backup: &Path) -> io::Result<()> {
+    let pending = primary.with_file_name("exchange.json");
+    let previous = match load(&pending) {
+        Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(()),
+        result => result?,
+    };
+    if load(primary)? == previous {
+        fs::remove_file(pending)
+    } else {
+        fs::rename(pending, backup)
+    }
+}
+
+fn swap(primary: &Path, backup: &Path, old: &str, new: &str) -> io::Result<()> {
+    recover(primary, backup)?;
+    if load(primary)? != old {
+        return Err(io::ErrorKind::InvalidData.into());
+    }
+    let pending = primary.with_file_name("exchange.json");
+    save(&pending, old)?;
+    if let Err(err) = save(primary, new) {
+        let _ = fs::remove_file(pending);
+        return Err(err);
+    }
+    if let Err(err) = fs::rename(&pending, backup) {
+        // Revert even on a full disk, using the already synced file.
+        fs::rename(pending, primary)?;
+        return Err(err);
+    }
+    Ok(())
+}
+
+pub fn exchange(old: &str, new: &str) -> Result<(), ()> {
+    swap(&file(false)?, &file(true)?, old, new).map_err(|_| ())
+}
+
+fn ready(backup: bool) -> Result<PathBuf, ()> {
+    recover(&file(false)?, &file(true)?).map_err(|_| ())?;
+    file(backup)
+}
+
 pub fn read(backup: bool) -> Result<Option<String>, ()> {
-    match load(&file(backup)?) {
+    match load(&ready(backup)?) {
         Ok(json) => Ok(Some(json)),
         Err(err) if err.kind() == io::ErrorKind::NotFound => Ok(None),
         Err(_) => Err(()),
@@ -77,7 +121,7 @@ pub fn read(backup: bool) -> Result<Option<String>, ()> {
 }
 
 pub fn write(json: &str, backup: bool) -> Result<(), ()> {
-    save(&file(backup)?, json).map_err(|_| ())
+    save(&ready(backup)?, json).map_err(|_| ())
 }
 
 #[cfg(target_os = "macos")]
@@ -127,7 +171,11 @@ fn selected(stdout: &[u8]) -> Result<Option<PathBuf>, ()> {
             .map_err(|_| ())?
             .trim_end_matches('\n'),
     );
-    if !path.is_absolute() || path == file(false)? || path == file(true)? {
+    if !path.is_absolute()
+        || path == file(false)?
+        || path == file(true)?
+        || path == file(false)?.with_file_name("exchange.json")
+    {
         return Err(());
     }
     Ok(Some(path))
@@ -150,6 +198,40 @@ pub fn import() -> Result<Option<String>, ()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn blocked_primary_or_backup_leaves_both_runs_intact() {
+        let root = env::temp_dir().join(format!("flatspell-swap-test-{}", std::process::id()));
+        fs::create_dir(&root).unwrap();
+        let primary = root.join("save.json");
+        let backup = root.join("backup.json");
+        let pending = root.join("exchange.json");
+        save(&primary, "run-a").unwrap();
+        save(&backup, "run-b").unwrap();
+        let collision = primary.with_extension(format!("{}.tmp", std::process::id()));
+        fs::File::create_new(&collision).unwrap();
+        assert!(swap(&primary, &backup, "run-a", "run-b").is_err());
+        fs::remove_file(collision).unwrap();
+        assert!(swap(&primary, &root, "run-a", "run-b").is_err());
+        assert!(swap(&primary, &backup, "stale", "run-b").is_err());
+        assert_eq!(load(&primary).unwrap(), "run-a");
+        assert_eq!(load(&backup).unwrap(), "run-b");
+        assert!(!pending.exists());
+        // Interrupt once before the primary rename and once afterwards.
+        save(&pending, "run-a").unwrap();
+        recover(&primary, &backup).unwrap();
+        assert_eq!(load(&backup).unwrap(), "run-b");
+        save(&pending, "run-a").unwrap();
+        save(&primary, "run-b").unwrap();
+        recover(&primary, &backup).unwrap();
+        assert_eq!(load(&backup).unwrap(), "run-a");
+        swap(&primary, &backup, "run-b", "run-a").unwrap();
+        assert_eq!(load(&primary).unwrap(), "run-a");
+        assert_eq!(load(&backup).unwrap(), "run-b");
+        fs::remove_file(primary).unwrap();
+        fs::remove_file(backup).unwrap();
+        fs::remove_dir(root).unwrap();
+    }
+
     #[test]
     fn atomic_save_reopens_and_bad_transfers_do_not_clobber_it() {
         let root = env::temp_dir().join(format!("flatspell-save-test-{}", std::process::id()));

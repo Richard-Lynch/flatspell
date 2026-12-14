@@ -14,6 +14,9 @@ extern "C" {
     fn store(json: &str, backup: bool) -> Result<(), JsValue>;
 
     #[wasm_bindgen(catch, js_namespace = flatspellSave)]
+    fn swap(old: &str, new: &str) -> Result<(), JsValue>;
+
+    #[wasm_bindgen(catch, js_namespace = flatspellSave)]
     fn download(json: &str) -> Result<(), JsValue>;
 
     #[wasm_bindgen(catch, js_namespace = flatspellSave)]
@@ -32,6 +35,13 @@ pub fn write(json: &str, backup: bool) -> Result<(), ()> {
         return Err(());
     }
     store(json, backup).map_err(|_| ())
+}
+
+pub fn exchange(old: &str, new: &str) -> Result<(), ()> {
+    if old.len() > MAX_SAVE_BYTES || new.len() > MAX_SAVE_BYTES {
+        return Err(());
+    }
+    swap(old, new).map_err(|_| ())
 }
 
 pub fn export(json: &str) -> Result<(), ()> {

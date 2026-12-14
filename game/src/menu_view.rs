@@ -130,7 +130,11 @@ pub fn paint(f: &mut Frame, art: &Art, s: &Session, page: Page) {
                     _ => (
                         "Restore backup?",
                         m.slot.backup.as_ref(),
-                        "Your current run will become the backup.",
+                        if m.slot.current.is_some() {
+                            "Your current run will become the backup."
+                        } else {
+                            "This will copy your backup to the save slot."
+                        },
                     ),
                 };
                 panel(f, art, heading, 188., 300., 148.);
@@ -144,11 +148,7 @@ pub fn paint(f: &mut Frame, art: &Art, s: &Session, page: Page) {
                 f.text(warning, 240., 141., 10., CREAM);
                 if m.slot.current.is_some() && matches!(action, Action::Start | Action::Import) {
                     f.text(
-                        if m.slot.offline {
-                            "Only this session will keep the new run."
-                        } else {
-                            "The current run will replace your backup."
-                        },
+                        "The current run will replace your backup.",
                         240.,
                         127.,
                         9.2,

@@ -94,6 +94,19 @@
       store(json, backup) {
         localStorage.setItem(key(backup), json);
       },
+      swap(previous, next) {
+        const current = key(false);
+        if (localStorage.getItem(current) !== previous) throw new Error('Campaign changed');
+        // A rejected write is atomic. Keep the backup intact until the primary
+        // succeeds, then revert the primary if the second key exceeds quota.
+        localStorage.setItem(current, next);
+        try {
+          localStorage.setItem(key(true), previous);
+        } catch (error) {
+          localStorage.setItem(current, previous);
+          throw error;
+        }
+      },
       download(json) {
         const link = document.createElement('a');
         link.download = 'flatspell-save.json';

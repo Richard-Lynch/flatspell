@@ -108,8 +108,8 @@ impl Menu {
     }
 
     pub fn close(&mut self) {
-        self.page = None;
-        self.guard = true;
+        // View resets also happen when walking through a door.
+        self.guard = self.page.take().is_some();
         self.focus = 0;
     }
 

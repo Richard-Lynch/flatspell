@@ -14,9 +14,20 @@ use flatspell::{Game, Input, Player, Status};
 #[derive(Default)]
 struct Buttons {
     held: Input,
+    guard: Guard,
     tapped_cast: bool,
     tapped_down: bool,
     tapped_upcast: bool,
+}
+
+/// Only the controls carried out of a menu wait for release. Walking and
+/// fresh presses still work while another button is held.
+#[derive(Default)]
+struct Guard {
+    jump: bool,
+    cast: bool,
+    crouch: bool,
+    upcast: bool,
 }
 
 impl Buttons {
@@ -376,20 +387,6 @@ pub fn sample(
     if session.replay {
         return;
     }
-    // A long confirm press must not become a cast or a jump. A fresh press
-    // after the transition is allowed even when it occurs on the next frame.
-    if session.menu.guard {
-        let carried_button = [Space, KeyS, ArrowDown, KeyE, KeyW, ArrowUp]
-            .iter()
-            .any(|k| keys.pressed(*k) && !keys.just_pressed(*k))
-            || [Pad::South, Pad::East, Pad::West, Pad::DPadDown]
-                .iter()
-                .any(|b| held(*b) && !tap(*b));
-        if carried_button || pad.is_some_and(|p| p.left_stick().y < -0.6 && session.menu.tilted) {
-            return;
-        }
-        session.menu.guard = false;
-    }
     let right = keys.any_pressed([KeyD, ArrowRight]) || held(Pad::DPadRight);
     let left = keys.any_pressed([KeyA, ArrowLeft]) || held(Pad::DPadLeft);
     let jump = [ArrowUp, KeyW];
@@ -397,7 +394,16 @@ pub fn sample(
     let duck = keys.any_pressed(down)
         || held(Pad::DPadDown)
         || pad.is_some_and(|p| p.left_stick().y < -0.6);
+    let leaving_menu = std::mem::take(&mut session.menu.guard);
     let buttons = &mut session.buttons;
+    let allow = |blocked: &mut bool, pressed: bool, tapped: bool| {
+        *blocked = (leaving_menu || *blocked) && pressed && !tapped;
+        pressed && !*blocked
+    };
+    let jump_pressed = keys.any_just_pressed(jump) || tap(Pad::South);
+    let cast_pressed = keys.just_pressed(Space) || tap(Pad::West);
+    let down_pressed = keys.any_just_pressed(down) || tap(Pad::DPadDown);
+    let upcast_pressed = keys.just_pressed(KeyE) || tap(Pad::East);
     buttons.held.axis = if left || right {
         f32::from(u8::from(right)) - f32::from(u8::from(left))
     } else if stick.abs() > 0.18 {
@@ -405,27 +411,39 @@ pub fn sample(
     } else {
         0.
     };
-    buttons.held.jump_held = keys.any_pressed(jump) || held(Pad::South);
-    buttons.held.attack = keys.pressed(Space) || held(Pad::West);
+    buttons.held.jump_held = allow(
+        &mut buttons.guard.jump,
+        keys.any_pressed(jump) || held(Pad::South),
+        jump_pressed,
+    );
+    buttons.held.attack = allow(
+        &mut buttons.guard.cast,
+        keys.pressed(Space) || held(Pad::West),
+        cast_pressed,
+    );
     buttons.held.switch |= keys.just_pressed(KeyJ) || tap(Pad::North);
-    buttons.held.crouch = duck;
-    buttons.held.upcast = keys.pressed(KeyE) || held(Pad::East);
-    if keys.any_just_pressed(down) || tap(Pad::DPadDown) {
+    buttons.held.crouch = allow(&mut buttons.guard.crouch, duck, down_pressed);
+    buttons.held.upcast = allow(
+        &mut buttons.guard.upcast,
+        keys.pressed(KeyE) || held(Pad::East),
+        upcast_pressed,
+    );
+    if down_pressed {
         info!("FLATSPELL crouch");
         buttons.tapped_down = true;
     }
-    if keys.just_pressed(KeyE) || tap(Pad::East) {
+    if upcast_pressed {
         info!("FLATSPELL upcast");
         buttons.tapped_upcast = true;
     }
     if keys.any_just_pressed([KeyD, ArrowRight, KeyA, ArrowLeft]) {
         info!("FLATSPELL move");
     }
-    if keys.any_just_pressed(jump) || tap(Pad::South) {
+    if jump_pressed {
         info!("FLATSPELL jump");
         buttons.held.jump = true;
     }
-    if keys.just_pressed(Space) || tap(Pad::West) {
+    if cast_pressed {
         info!("FLATSPELL attack");
         buttons.tapped_cast = true;
     }
@@ -479,6 +497,13 @@ mod tests {
         assert!(
             s.game.projectiles.is_empty() && s.game.player.attack == 0 && s.game.player.grounded
         );
+        let x = s.game.player.x;
+        app.world_mut()
+            .resource_mut::<ButtonInput<KeyCode>>()
+            .press(KeyD);
+        app.update();
+        let s = app.world().resource::<Session>();
+        assert!(s.game.player.x > x && s.game.player.attack == 0);
         key(&mut app, KeyP);
         let tick = app.world().resource::<Session>().game.tick;
         key(&mut app, KeyS);
@@ -493,6 +518,32 @@ mod tests {
         assert_eq!(s.menu.page, Some(Page::Pause));
         assert_eq!(s.game.tick, tick);
         assert_eq!(s.menu.focus, 2);
+    }
+
+    #[test]
+    fn held_cast_does_not_block_movement_or_jumping_through_a_door() {
+        use KeyCode::*;
+        let mut s = Session::default();
+        s.game.stars = flatspell::STARS_PER_ROOM;
+        s.game.player.x = s.game.room.exit;
+        let mut app = App::new();
+        let mut keys = ButtonInput::default();
+        keys.press(KeyD);
+        keys.press(Space);
+        app.insert_resource(s)
+            .insert_resource(keys)
+            .add_systems(Update, (sample, advance).chain());
+        app.update();
+        let s = app.world().resource::<Session>();
+        assert_eq!(s.game.room_index, 1);
+        let x = s.game.player.x;
+        let mut keys = app.world_mut().resource_mut::<ButtonInput<KeyCode>>();
+        keys.clear();
+        keys.press(KeyW);
+        app.update();
+        let s = app.world().resource::<Session>();
+        assert!(s.game.player.x > x && !s.game.player.grounded);
+        assert!(s.game.player.attack > 0);
     }
 
     #[test]
