@@ -45,6 +45,7 @@ on a low-memory machine.
 | `make web` | Static WebGL 2 site under `data/site/` |
 | `make web-zip` | Portable site in `data/dist/Flatspell-web.zip` |
 | `make bundle` | Both packaged builds for local testing |
+| `make deploy` | Test and install a [verified main release](deploy.md) |
 | `make serve-built` | Serve the existing site without recompiling |
 | `make probe` | Check a running server against the local files and verify the Wasm MIME type |
 | `make serve` | Build and serve the site at http://127.0.0.1:8040/ |
@@ -90,7 +91,7 @@ See [gameplay](gameplay.md) to expose another value or change a default.
 
 | Play test | Evidence |
 | --- | --- |
-| `make test-native` | Nine fresh GPU captures in `logs/native-*.png`, including inspector and victory |
+| `make test-native` | Eighteen fresh GPU captures in `logs/native-*.png`, including inspector and victory |
 | `make test-app` | Launch the packaged release in an empty working directory and replay through victory |
 | `make manifest` | Validate sheet dimensions, clips, room order, timing and malformed examples |
 | `make test-remote` | Changing live stats during a replay, transcript in `logs/remote-test.log` |
@@ -144,10 +145,20 @@ make pr MSG="Add an attic" FILE=logs/pr.md
 make checks
 ```
 
+Use [the issue tracker](https://github.com/Richard-Lynch/flatspell/issues/22)
+as the backlog. List work with `make issues` and read an item with
+`make issue-view ISSUE=6`. Add a task with `make issue MSG="..." FILE=logs/item.md`.
+Link related work, scope and checks. Update the roadmap with `make issue-edit`
+and use `make issue-note` for progress. Include a separate `Closes #N` per
+completed task in the PR body. Check the issue state after merging.
+
 Write the PR body to `logs/pr.md` first. Use `make pr-view PR=12`, `make ci`,
 `make ci-watch RUN=1234` or `make ci-log RUN=1234` with the actual identifiers.
 After review and green core, native and browser checks, use `make merge PR=12`
 from the matching branch and `make sync` to fast-forward the checkout.
+Use `make pr-note PR=12 FILE=logs/proof.md` to post test results, screenshot
+links and verification of the [local redeployment](deploy.md) on each release.
+Keep private paths, private URLs and player data out of the evidence.
 `make repo-check` compares GitHub settings against the template.
 
 ## Troubleshooting

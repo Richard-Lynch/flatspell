@@ -7,10 +7,12 @@ import { fileURLToPath } from 'node:url';
 import { Resvg } from '@resvg/resvg-js';
 import { PNG } from 'pngjs';
 import { actors } from './actors.mjs';
+import { outline } from './outline.mjs';
 import { props } from './props.mjs';
 import { room } from './rooms.mjs';
-import { atlas, manifestText, pages, scenes } from './layout.mjs';
+import { atlas, manifestText, pages, panels } from './layout.mjs';
 
+const scenes = panels.flat();
 const task = process.argv[2];
 const assets = fileURLToPath(new URL('../assets', import.meta.url));
 const exportDir = fileURLToPath(new URL('../../data/art', import.meta.url));
@@ -26,7 +28,8 @@ function generate(dest, selection) {
     const source = groups[name]();
     assert(!/NaN|undefined|<image\b|<script\b/.test(source), 'Bad geometry or external content in ' + name);
     const render = new Resvg(source, {font: {loadSystemFonts:false}}).render();
-    const png = render.asPng();
+    const png = outline(render.asPng(), sprites[name]);
+    if (task === "rooms") console.log(name, png.length, "bytes");
     assert.deepEqual([render.width,render.height], sprites[name]?.size ?? [1440,405], name + ' dimensions');
     assert(png.length < 500*1024, name + ' would exceed the repository file limit. Reduce rows per sheet.');
     writeFileSync(join(dest, name+'.png'), png);
@@ -37,6 +40,7 @@ function generate(dest, selection) {
 
 function inspectFrames(dir, write) {
   const unique = new Set();
+  const clipped=[];
   for (const [sheet, {file,frames}] of Object.entries(sprites)) {
     const image = PNG.sync.read(readFileSync(join(dir,file)));
     const folder = join(dir, sheet === 'props' ? 'props' : 'actors');
@@ -54,11 +58,12 @@ function inspectFrames(dir, write) {
         const border = [];
         for (let k=0;k<h;k++) border.push(k*w,k*w+w-1);
         for (let k=0;k<w;k++) border.push(k,(h-1)*w+k);
-        assert(border.every(px => tile.data[px*4+3]===0),name+' touches the edge of its cell');
+        if (border.some(px => tile.data[px*4+3]!==0)) clipped.push(name);
       }
       if (write) writeFileSync(join(folder,name+'.png'), PNG.sync.write(tile));
     }
   }
+  assert(!clipped.length,'Frames touching cell edges: '+clipped.join(', '));
   return unique.size;
 }
 

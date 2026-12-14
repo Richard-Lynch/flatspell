@@ -16,7 +16,10 @@ use crate::{
     atlas::{ROOMS, Region, SHEETS, SIZES, prop},
 };
 
-pub const PARALLAX: f32 = 0.16;
+// Anchor panel one at the original camera crop. The last viewport still
+// shows the landmark in the final panel, even on long maps.
+pub const PARALLAX: f32 = 0.065;
+const WALL_INSET: f32 = 38.4;
 const TILT: f32 = 0.19;
 const BACK: f32 = 135.;
 
@@ -29,7 +32,7 @@ pub struct Art {
 #[derive(Component)]
 pub struct Part {
     index: usize,
-    backdrop: bool,
+    panel_x: Option<f32>,
 }
 
 fn load(bytes: &[u8]) -> Image {
@@ -101,31 +104,35 @@ pub fn setup(
         bevy_inspector_egui::bevy_egui::PrimaryEguiContext,
     ));
 
-    for (index, bytes) in ROOMS.iter().enumerate() {
+    for (index, panels) in ROOMS.iter().enumerate() {
         let room = Room::load(index);
-        let wall = materials.add(StandardMaterial {
-            base_color_texture: Some(images.add(load(bytes))),
-            unlit: true,
-            ..default()
-        });
+        let span = room.width / panels.len() as f32;
+        for (number, bytes) in panels.iter().enumerate() {
+            let centre = (number as f32 + 0.5) * span - WALL_INSET;
+            let wall = materials.add(StandardMaterial {
+                base_color_texture: Some(images.add(load(bytes))),
+                unlit: true,
+                ..default()
+            });
+            commands.spawn((
+                Part {
+                    index,
+                    panel_x: Some(centre),
+                },
+                Mesh3d(meshes.add(Rectangle::new(span + 0.15, HEIGHT / TILT.cos()))),
+                MeshMaterial3d(wall),
+                Transform::from_xyz(
+                    centre,
+                    (HEIGHT * 0.5 - BACK * TILT.sin()) / TILT.cos(),
+                    -BACK,
+                ),
+                Visibility::Hidden,
+            ));
+        }
         commands.spawn((
             Part {
                 index,
-                backdrop: true,
-            },
-            Mesh3d(meshes.add(Rectangle::new(room.width, HEIGHT / TILT.cos()))),
-            MeshMaterial3d(wall),
-            Transform::from_xyz(
-                room.width * 0.5,
-                (HEIGHT * 0.5 - BACK * TILT.sin()) / TILT.cos(),
-                -BACK,
-            ),
-            Visibility::Hidden,
-        ));
-        commands.spawn((
-            Part {
-                index,
-                backdrop: false,
+                panel_x: None,
             },
             Mesh3d(meshes.add(furniture(&room))),
             MeshMaterial3d(stage.clone()),
@@ -145,10 +152,8 @@ pub fn follow(
     for (part, mut transform, mut visibility) in &mut parts {
         if part.index == session.game.room_index {
             *visibility = Visibility::Visible;
-            if part.backdrop {
-                let width = session.game.room.width;
-                transform.translation.x =
-                    width * 0.5 + (session.scroll - (width - WIDTH) * 0.5) * PARALLAX;
+            if let Some(x) = part.panel_x {
+                transform.translation.x = x + session.scroll * PARALLAX;
             }
         } else {
             *visibility = Visibility::Hidden;
@@ -235,6 +240,7 @@ fn furniture(room: &Room) -> Mesh {
     }
     for p in &room.platforms {
         let tile = match p.kind {
+            PlatformKind::Spring => continue,
             PlatformKind::Books => prop::BOOKS,
             PlatformKind::Box => prop::BOX,
             PlatformKind::Cushion => prop::CUSHION,

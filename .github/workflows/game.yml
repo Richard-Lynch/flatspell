@@ -17,11 +17,18 @@ jobs:
         with:
           persist-credentials: false
       - run: make linux-setup rust-setup art-setup
-      - run: make lint-game test
+      - run: make lint-game test test-deploy
       - run: make test-native
         env:
           WGPU_BACKEND: vulkan
           XDG_RUNTIME_DIR: ${{ runner.temp }}
+      - name: Save native replay frames
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: native-replay
+          path: logs/native-*.png
+          if-no-files-found: error
+          retention-days: 14
   browser:
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -31,3 +38,12 @@ jobs:
           persist-credentials: false
       - run: make game-setup
       - run: make test-gallery test-web
+      - name: Save WebGL replay and art book frames
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: webgl-replay
+          path: |
+            logs/web-*.png
+            logs/gallery.png
+          if-no-files-found: error
+          retention-days: 14

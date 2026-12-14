@@ -10,7 +10,7 @@ Collect three stars in each room to unlock the next door.
 A small, single-player 2.5D platformer built with Rust and Bevy. Switch the lead
 at any time. The other character follows your path and you share five hearts.
 The bedroom, lounge and kitchen are a first playable layout for a larger apartment.
-Cast near the lounge sofa to wake Brush Buddy. Once he joins, each star
+Each room now spans ten screens. Cast near the lounge sofa to wake Brush Buddy. Once he joins, each star
 can restore one lost heart.
 
 ## Play
@@ -39,9 +39,12 @@ complete run, then press it again to take over mid-jump.
 | Action | Keyboard | Gamepad |
 | --- | --- | --- |
 | Move | A / D or ← / → | Left stick or D-pad |
-| Jump | Space, W or ↑ | South |
-| Cast a spell | Hold J to repeat | West |
-| Switch leader | Q | North |
+| Jump | W or ↑ | South |
+| Crouch or slide while running | S or ↓ | Stick or D-pad down |
+| Cast a spell | Space, hold to repeat | West |
+| Switch leader | J | North |
+| Richie’s fiery slam | S in midair | Down in midair |
+| Iulia’s upward missile | E | East |
 | Pause or resume | Esc or P | Start |
 | Retry room | R | South after defeat |
 | Play again after winning | Enter or R | South |
@@ -49,6 +52,11 @@ complete run, then press it again to take over mid-jump.
 Hold jump for a higher arc. Press into a solid side to slow your fall, then
 press jump again to kick away from the wall. Thin shelves let you jump up
 through them. Doors are checkpoints. Retrying restores the current room.
+
+Richie lobs a bouncing D20 that bursts on contact. Iulia's magic missile
+travels in a straight line. Open a chest to increase the blast radius or pierce
+enemies. Grab a magnet to pull in nearby dank nugs. If you take a hit, race
+to pick up the scattered nugs before they disappear.
 
 ## Develop
 
@@ -65,6 +73,8 @@ Web and release builds show a compact readout on **F3**.
 | Draw a prop or furnish a room | [Scenery guide](docs/scenery.md) |
 | Build, test, upgrade dependencies, update Copier, open a PR | [Development guide](docs/development.md) |
 | Test real WebGL input and pixels | [Browser checks](docs/browser-test.md) |
+| Install a tested local release | [Deployment](docs/deploy.md) |
+| See planned changes or file an idea | [Roadmap](https://github.com/Richard-Lynch/flatspell/issues/22) |
 | Find the project entrypoints | [Repository map](REPO.md) · [Agent instructions](AGENTS.md) |
 
 Every operation starts with `make`. Run `make check` for the game and template

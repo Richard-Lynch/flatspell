@@ -15,6 +15,7 @@ pub struct Atlas {
     pub actors: Vec<Actor>,
     pub props: Vec<String>,
     pub scenes: Vec<String>,
+    pub panels: Vec<Vec<String>>,
 }
 
 #[derive(Deserialize)]
@@ -47,6 +48,7 @@ pub enum Role {
     Player,
     Enemy,
     Friend,
+    Effect,
 }
 
 #[derive(Deserialize)]
@@ -203,12 +205,22 @@ impl Atlas {
         if let Some(key) = regions.keys().find(|key| !used.contains(**key)) {
             return Err(format!("Unreferenced frame {key}"));
         }
-        for scene in &self.scenes {
-            let file = format!("{scene}.png");
-            if !valid_id(scene) || !files.insert(file.clone()) {
-                return Err(format!("Invalid scene {scene}"));
+        if self.scenes.len() != self.panels.len() {
+            return Err("Missing scene panels".into());
+        }
+        for (scene, panels) in self.scenes.iter().zip(&self.panels) {
+            if panels.first() != Some(scene) {
+                return Err(format!("Missing first panel for {scene}"));
             }
-            png_size(&root.join(file))?;
+            for panel in panels {
+                let file = format!("{panel}.png");
+                if !valid_id(panel) || !files.insert(file.clone()) {
+                    return Err(format!("Invalid scene panel {panel}"));
+                }
+                if png_size(&root.join(file))? != [1440, 405] {
+                    return Err(format!("Panel {panel} must be 1440 by 405"));
+                }
+            }
         }
         Ok(regions)
     }

@@ -13,11 +13,21 @@ fn clear_the_apartment_using_only_controller_inputs() {
         let mut fought = false;
         let mut cleared_hazard = false;
         let mut collected = 0;
-        for _ in 0..600 {
+        for _ in 0..2700 {
             let input = route::input(&game);
             let p = game.player;
             game.step(input);
-            assert_eq!(game.player.hurt, 0, "Took damage in room {index}");
+            assert_eq!(
+                game.player.hurt,
+                0,
+                "Took damage in room {index} at tick {} from {p:?}, active {}, nearby {:?}",
+                game.tick,
+                game.active,
+                game.enemies
+                    .iter()
+                    .filter(|e| (e.x - p.x).abs() < 45.)
+                    .collect::<Vec<_>>()
+            );
             assert_eq!(
                 game.player.hp, game.tuning.max_hp,
                 "Hurt in room {index} at {p:?}"
@@ -62,7 +72,7 @@ fn clear_the_apartment_using_only_controller_inputs() {
 #[test]
 fn wading_into_the_kitchen_spill_costs_hearts_then_retries_at_the_checkpoint() {
     let mut game = Game::new();
-    for _ in 0..1200 {
+    for _ in 0..5000 {
         if game.room_index == 2 {
             break;
         }

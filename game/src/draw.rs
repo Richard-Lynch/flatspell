@@ -2,11 +2,10 @@
 //! text entities, so the simulation does not need to own rendering state.
 use crate::{Session, debug::Stats, hud, stage::Art};
 use bevy::{camera::visibility::RenderLayers, prelude::*, text::FontWeight};
-use flatspell::{EnemyKind, HazardKind, PickupKind, Player, Room};
+use flatspell::{EnemyKind, Player, Room};
 
-use crate::atlas::{Region, actor, bunny, moth, prop};
+use crate::atlas::{Region, actor, bunny, magic, moth, prop, wisp};
 const FONT: f32 = 36.;
-const GOLD: Color = Color::srgb(1., 0.8, 0.33);
 const MINT: Color = Color::srgb(0.54, 1., 0.87);
 
 struct Label {
@@ -23,7 +22,7 @@ pub struct Frame {
 
 impl Frame {
     fn depth(&self) -> f32 {
-        (self.labels.len() + self.pictures.len()) as f32 + 1.
+        (self.labels.len() + self.pictures.len()) as f32 * 0.25 + 1.
     }
 
     pub fn text(&mut self, text: impl Into<String>, x: f32, y: f32, size: f32, colour: Color) {
@@ -58,6 +57,20 @@ impl Frame {
         self.image(art, tile, vec2(x, y), vec2(w, h))
     }
 
+    pub fn turned(
+        &mut self,
+        art: &Art,
+        tile: Region,
+        at: Vec2,
+        size: Vec2,
+        angle: f32,
+    ) -> &mut Sprite {
+        self.image(art, tile, at, size);
+        let (sprite, pose) = self.pictures.last_mut().unwrap();
+        pose.rotation = Quat::from_rotation_z(angle);
+        sprite
+    }
+
     pub fn portrait(&mut self, art: &Art, active: usize, centre: Vec2) {
         let tile = actor::IDLE[active].frames[0];
         let sprite = self.image(art, tile, centre, vec2(20., 20.));
@@ -85,99 +98,8 @@ impl Frame {
         let g = &s.game;
         let room = &g.room;
         let scroll = s.scroll;
-        let t = g.tick as f32 / 60.;
-        let door = room.exit - scroll;
-        if g.unlocked() {
-            self.tile(art, prop::GLOW, door, room.floor + 35., 107., 117.)
-                .color = MINT.with_alpha(0.52);
-        }
-        self.tile(
-            art,
-            if g.unlocked() {
-                prop::OPEN
-            } else {
-                prop::LOCKED
-            },
-            door,
-            room.floor + 35.,
-            61.,
-            72.,
-        );
-        if g.unlocked() {
-            self.tile(
-                art,
-                prop::ARROW,
-                door + 2. * (t * 5.).sin(),
-                room.floor + 83.,
-                18.,
-                18.,
-            );
-        } else if door < 460. {
-            self.tile(art, prop::BADGE, door, room.floor + 82., 43., 16.);
-            for i in 0..flatspell::STARS_PER_ROOM {
-                self.tile(
-                    art,
-                    if i < g.stars {
-                        prop::STAR
-                    } else {
-                        prop::EMPTY_STAR
-                    },
-                    door - 11. + i as f32 * 11.,
-                    room.floor + 82.,
-                    10.,
-                    10.,
-                );
-            }
-        }
-
-        // Dust in shafts of moonlight. Move it more slowly than the furniture.
-        for i in 0..29 {
-            let k = i as f32;
-            let x = (k * 83.7 - scroll * 0.72 + (t + k).sin() * 4.).rem_euclid(500.) - 10.;
-            let y = 62. + (k * 49.3 + t * 3.).rem_euclid(159.);
-            let pulse = ((k * 19. + t * 2.2).cos() + 1.) * 0.5;
-            let size = 1. + 3. * pulse;
-            self.tile(
-                art,
-                if i % 3 == 0 { prop::DISC } else { prop::SPARK },
-                x,
-                y,
-                size,
-                size,
-            )
-            .color = Color::srgba(1., 0.91, 0.62, pulse * 0.7);
-        }
-
-        for h in &room.hazards {
-            let mid = h.x - scroll + h.w * 0.5;
-            match h.kind {
-                HazardKind::Spill => {
-                    self.tile(art, prop::GLOW, mid, h.y + 3., h.w * 1.5, 31.)
-                        .color = Color::srgba(0.7, 1., 0.22, 0.4);
-                    self.tile(
-                        art,
-                        prop::SPILL,
-                        mid,
-                        h.y + h.h * 0.42,
-                        h.w + 3.,
-                        h.h * 1.56 + (t * 5.).sin(),
-                    );
-                    for i in 0..5 {
-                        let phase = (i as f32 * 0.73 + t * 0.91).fract();
-                        let x = mid + h.w * (i as f32 - 2.) * 0.17;
-                        let size = (1. - phase) * 4. + 1.;
-                        self.tile(art, prop::BUBBLE, x, h.y + 5. + phase * 17., size, size)
-                            .color = Color::WHITE.with_alpha(1. - phase);
-                    }
-                }
-                HazardKind::Steam => {
-                    let height = h.h + 3.0 + 2. * (t * 8.).sin();
-                    self.tile(art, prop::GLOW, mid, h.y + 4., h.w * 1.8, 44.)
-                        .color = Color::srgba(1., 0.3, 0.16, 0.52);
-                    self.tile(art, prop::STEAM, mid, h.y + height * 0.5 - 1., h.w, height);
-                }
-            }
-        }
+        self.background(art, s);
+        self.fixtures(art, s);
 
         if g.buddy || room.buddy.is_some() {
             let buddy = s.buddy;
@@ -193,34 +115,40 @@ impl Frame {
             self.image(art, buddy.frame(), centre, Vec2::splat(buddy.size))
                 .flip_x = buddy.centre.x > g.player.x;
         }
-        for item in &g.pickups {
-            let x = item.x - scroll;
-            let phase = item.x + t * 3.;
-            let y = item.y + phase.sin() * 2.;
-            let (id, tint, size) = match item.kind {
-                PickupKind::Star => (prop::STAR, GOLD, 19.),
-                PickupKind::Heart => (prop::HEART, Color::srgb(1., 0.34, 0.52), 15.),
-            };
-            self.tile(art, prop::GLOW, x, y, size * 2.6, size * 2.6)
-                .color = tint.with_alpha(0.68);
-            self.tile(art, id, x, y, size, size);
-            self.tile(art, prop::SPARK, x + 10., y + 7., 3., 5. + 2. * phase.cos())
-                .color = GOLD;
-            self.tile(art, prop::SPARK, x - 10., y - 4., 3., 3. - phase.cos());
-        }
-
+        self.treasure(art, s);
         for e in &g.enemies {
             let x = e.x - scroll;
+            if !crate::effects::visible(x, 24.) {
+                continue;
+            }
             let tile = match e.kind {
                 EnemyKind::Bunny => bunny::HOP.frame(g.tick),
                 EnemyKind::Moth => moth::FLY.frame(g.tick),
+                EnemyKind::Wisp => wisp::FLICKER.frame(g.tick),
             };
             self.floor_shadow(art, room, vec2(e.x, e.y), scroll, 21.);
             self.image(art, tile, vec2(x, e.y + 18.7), Vec2::splat(40.))
                 .flip_x = e.facing < 0.;
         }
+        // Keep the heroes readable inside every landing and pickup flash.
+        self.impacts(art, s);
         self.person(art, s, s.companion, false);
+        if g.player.slamming {
+            let p = g.player;
+            self.tile(art, prop::GLOW, p.x - scroll, p.y + 13., 66., 62.)
+                .color = Color::srgb(1., 0.38, 0.12);
+            self.tile(
+                art,
+                magic::DIVE.frame(g.tick),
+                p.x - scroll,
+                p.y + 25.,
+                53.,
+                62.,
+            );
+        }
         self.person(art, s, g.player, true);
+        self.spells(art, s);
+        self.foreground(art, s);
 
         for b in &s.bursts {
             let u = f32::from(b.age) / 26.;
@@ -240,9 +168,15 @@ impl Frame {
         let x = p.x - s.scroll;
         let size = if leader { 42. } else { 39. };
         self.floor_shadow(art, &g.room, vec2(p.x, p.y), s.scroll, 19.);
-        let y = p.y + size * (22. / 48.);
+        let height = size
+            * if p.crouching || (leader && p.slamming) {
+                0.69
+            } else {
+                1.
+            };
+        let y = p.y + height * (22. / 48.);
         let animator = s.animation[usize::from(!leader)];
-        let sprite = self.image(art, animator.frame(actor), vec2(x, y), Vec2::splat(size));
+        let sprite = self.image(art, animator.frame(actor), vec2(x, y), vec2(size, height));
         sprite.flip_x = animator.facing_left(p);
         if !leader {
             sprite.color = Color::srgb(0.92, 0.89, 0.99);
@@ -255,19 +189,10 @@ impl Frame {
             art,
             prop::MARKER,
             x,
-            p.y + 42. + (g.tick as f32 * 0.09).sin(),
+            p.y + if p.crouching { 26. } else { 42. } + (g.tick as f32 * 0.09).sin(),
             10.,
             10.,
         );
-        if p.attack > 0 {
-            let reach = g.tuning.reach;
-            let centre = x + p.facing * (reach + 8.) * 0.5;
-            self.tile(art, prop::GLOW, centre, p.y + 15., reach + 10., 41.)
-                .color = MINT.with_alpha(0.64);
-            let slash = self.tile(art, prop::SPELL, centre, p.y + 15., reach - 5., 32.);
-            slash.flip_x = p.facing < 0.;
-            slash.color = Color::WHITE.with_alpha((f32::from(p.attack) * 0.4).min(1.));
-        }
     }
 }
 

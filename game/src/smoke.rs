@@ -1,10 +1,11 @@
 //! Native visual replay. Invoked by make test-native only.
-use crate::Session;
+use crate::{Session, WIDTH};
 use bevy::{
     prelude::*,
     render::view::screenshot::{Screenshot, save_to_disk},
 };
-use flatspell::Status;
+use flatspell::{Effect, HazardKind, PickupKind, Spell, Status};
+use std::collections::HashSet;
 
 /// A GPU texture keeps captures valid when the desktop window is covered.
 /// Both live game cameras still run their normal render passes.
@@ -29,7 +30,61 @@ pub struct Progress {
     next_room: usize,
     sleeping: bool,
     awake: bool,
+    moments: HashSet<&'static str>,
     finished: usize,
+}
+
+/// The replay advances four ticks per render. Look for sustained poses and
+/// effects, never a one-tick button press or the exact instant of impact.
+fn moment(s: &Session, taken: &mut HashSet<&'static str>) -> Option<&'static str> {
+    let g = &s.game;
+    let p = g.player;
+    let shot = |spell, vertical, age| {
+        g.projectiles.iter().any(|q| {
+            q.spell == spell
+                && (q.vx == 0.) == vertical
+                && q.age >= age
+                && (24.0..WIDTH - 24.).contains(&(q.x - s.scroll))
+                && (g.room.floor + 8.0..222.).contains(&q.y)
+        })
+    };
+    let impact = |kind| {
+        g.impacts
+            .iter()
+            .any(|i| i.kind == kind && (6..16).contains(&i.age))
+    };
+    let slide = p.slide_ticks > 0
+        && g.room.hazards.iter().any(|h| {
+            h.kind == HazardKind::Arc
+                && (p.x - h.x - h.w * 0.5).abs() < 10.
+                && p.y + p.height() <= h.y
+        });
+    let door = s.door_seen.is_some_and(|at| g.tick - at >= 40)
+        && (60.0..160.).contains(&(g.room.exit - p.x));
+    // Leave enough space between the opened chest and the trailing flatmate.
+    let chest = g
+        .opened
+        .iter()
+        .any(|c| c.x > g.room.width * 0.5 && (48.0..100.).contains(&(p.x - c.x)));
+    let treasure = g.room_index == 2
+        && p.x > g.room.width * 0.6
+        && g.pickups
+            .iter()
+            .any(|item| item.kind == PickupKind::Chest && (70.0..112.).contains(&(item.x - p.x)));
+    // Only one readback per render target in a frame.
+    [
+        ("slam", impact(Effect::Slam)),
+        ("slide", slide),
+        ("upcast", g.active == 1 && shot(Spell::Missile, true, 5)),
+        ("die", g.active == 0 && shot(Spell::Die, false, 15)),
+        ("missile", g.active == 1 && shot(Spell::Missile, false, 15)),
+        ("spring", impact(Effect::Spring)),
+        ("chest", chest),
+        ("treasure", treasure),
+        ("door", door),
+    ]
+    .into_iter()
+    .find_map(|(label, visible)| (visible && taken.insert(label)).then_some(label))
 }
 
 pub fn capture(
@@ -66,9 +121,11 @@ pub fn capture(
         if !progress.sleeping && !g.buddy {
             progress.sleeping = true;
             snap("sofa");
+            return;
         } else if !progress.awake && g.buddy && g.tick >= 38 {
             progress.awake = true;
             snap("buddy");
+            return;
         }
     }
     if session.replay && progress.next_room == g.room_index && g.tick > 62 {
@@ -79,6 +136,14 @@ pub fn capture(
         };
         snap(&name);
         progress.next_room += 1;
+    } else if session.replay
+        && let Some(label) = moment(&session, &mut progress.moments)
+    {
+        info!(
+            "FLATSPELL capture={label} room={} tick={} x={:.0}",
+            g.room.name, g.tick, g.player.x
+        );
+        snap(label);
     }
     if g.status == Status::Won {
         progress.finished += 1;

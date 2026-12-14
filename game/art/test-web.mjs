@@ -51,7 +51,7 @@ function measure(png, previous) {
 }
 
 async function exercise(page, log) {
-  const deadline = Date.now() + 180_000;
+  const deadline = Date.now() + 360_000;
   const markers = [];
   let error;
   function fail(reason) {
@@ -130,9 +130,11 @@ async function exercise(page, log) {
   assert.match(version || '', /^WebGL 2/, 'Expected a live WebGL 2 context on #game');
   log(version);
   await press('KeyD', 'move');
-  await press('Space', 'jump');
-  await press('KeyJ', 'attack');
-  await press('KeyQ', 'active=Iulia');
+  await press('KeyW', 'jump');
+  await press('KeyS', 'crouch');
+  await press('Space', 'attack');
+  await press('KeyJ', 'active=Iulia');
+  await press('KeyE', 'upcast');
   await press('KeyP', 'paused=true');
   await capture('paused');
   await press('KeyP', 'paused=false');

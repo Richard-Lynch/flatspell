@@ -18,6 +18,9 @@ enum Pose {
     Wave,
     Cheer,
     Look,
+    Crouch,
+    Slide,
+    Special,
 }
 
 impl Pose {
@@ -34,6 +37,9 @@ impl Pose {
             Self::Wave => actor::WAVE[id],
             Self::Cheer => actor::CHEER[id],
             Self::Look => actor::LOOK[id],
+            Self::Crouch => actor::CROUCH[id],
+            Self::Slide => actor::SLIDE[id],
+            Self::Special => actor::SPECIAL[id],
         }
     }
 }
@@ -78,11 +84,20 @@ impl Animator {
         };
         let next = if leader && p.hurt == IMMUNITY_TICKS {
             Hurt
+        } else if leader && p.slamming {
+            Special
+        } else if p.slide_ticks > 0 {
+            Slide
         } else if leader && p.attack == CAST_TICKS {
-            Cast
-        } else if leader && playing && (self.pose == Hurt || self.pose == Cast) {
-            // A short visual follow-through never delays the next player input.
+            if p.upcast { Special } else { Cast }
+        } else if leader
+            && !swapped
+            && playing
+            && (matches!(self.pose, Hurt | Cast) || (self.pose == Special && id == 1))
+        {
             self.pose
+        } else if p.crouching {
+            Crouch
         } else if !p.grounded && p.wall != 0 && p.vy < 0. {
             Cling
         } else if !p.grounded {
@@ -105,7 +120,10 @@ impl Animator {
         } else {
             Idle
         };
-        if next != self.pose || (leader && (p.attack == CAST_TICKS || p.hurt == IMMUNITY_TICKS)) {
+        let restart = leader
+            && ((matches!(next, Cast | Special) && p.attack == CAST_TICKS)
+                || p.hurt == IMMUNITY_TICKS);
+        if next != self.pose || restart || swapped {
             self.pose = next;
             self.age = 0;
         }
@@ -252,6 +270,37 @@ mod tests {
         p.vx = 0.;
         anim.tick(p, 0, true, false, true);
         assert_eq!(anim.pose, Pose::Wave);
+    }
+
+    #[test]
+    fn lowered_pose_follows_physics_and_specials_have_unique_clips() {
+        let mut p = Game::new().player;
+        let mut a = Animator::default();
+        p.crouching = true;
+        a.tick(p, 0, true, false, false);
+        assert_eq!(a.frame(0), actor::CROUCH[0].frame(0));
+        p.slide_ticks = flatspell::SLIDE_TICKS;
+        for t in 0..flatspell::SLIDE_TICKS {
+            a.tick(p, 0, true, false, false);
+            assert_eq!(a.frame(0), actor::SLIDE[0].frame(u64::from(t)));
+            p.slide_ticks -= 1;
+        }
+        p.crouching = false;
+        p.grounded = false;
+        p.slamming = true;
+        a.tick(p, 0, true, false, false);
+        assert_eq!(a.frame(0), actor::SPECIAL[0].frame(0));
+        p.slamming = false;
+        p.grounded = true;
+        a.tick(p, 0, true, false, false);
+        assert_eq!(a.pose, Pose::Land);
+        p.attack = CAST_TICKS;
+        p.upcast = true;
+        for tick in 0..actor::SPECIAL[1].duration {
+            a.tick(p, 1, true, false, tick == 0);
+            assert_eq!(a.frame(1), actor::SPECIAL[1].frame(tick));
+            p.attack = p.attack.saturating_sub(1);
+        }
     }
 
     #[test]

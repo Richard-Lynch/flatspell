@@ -2,6 +2,8 @@
 import { atlas } from './layout.mjs';
 import { brushBuddy } from './buddy.mjs';
 import { sample } from './motion.mjs';
+import { magic } from './magic.mjs';
+import { objectArt } from './objects.mjs';
 const ink = '#251532';
 const cream = '#fffae4';
 const path = (d, fill, weight = 1.15, stroke = ink) =>
@@ -235,15 +237,33 @@ function moth(frame) {
     line('M-1 -3 3 -1.7M6 -2 8 -3.4', ink, 1.05));
 }
 
+function wisp(t) {
+  const lean=Math.sin(t*Math.PI*2)*4;
+  const face=path('M-9 -2Q-11 -9 -3 -8Q6 -9 10 -5Q14 2 6 6Q-8 9 -9 -2Z','#552653',1.1)
+    +line('M-6 -1Q-4 -2 -2 0M4 -1L7 -2','#fffad7',2)
+    +paint('M0 2Q4 5 6 1L4 5Z','#ffc066');
+  return at(0,37,0,
+    path(`M-8 7Q-16 0 -12 -11Q-12 -5 -9 -6Q-1 -12 ${-6+lean} -21Q3 -18 4 -12Q8 -11 ${10+lean} -16Q14 -11 12 -3Q12 11 -8 7Z`,'#e94e73')
+    +paint(`M-7 3Q-11 -2 -5 -7Q-2 -10 ${-3+lean} -15Q3 -13 3 -6Q11 -12 9 1`,'#ffa44c')
+    +face+line('M-8 5Q-3 7 8 5','#ffc479',1.3)+oval(15,-11+lean,1.2,1.6,'#ffb05f',.45));
+}
+
 const frames = new Map();
 for (const actor of atlas.actors) {
   for (const {name,frames:keys} of actor.clips) {
     keys.forEach((key,i) => {
       frames.set(key, () => {
+        if (actor.role === 'effect') {
+          const picture = actor.id==='magic' ? magic(name,i,keys.length) : objectArt(actor.id,name,i,keys.length);
+          return group('translate(-24 0) scale(.75)',picture);
+        }
+        if (actor.id === 'wisp') return wisp(i/keys.length);
         if (actor.id === 'bunny') return dust(i);
         if (actor.id === 'moth') return moth(i);
         if (actor.id === 'brush-buddy') return brushBuddy(name,i,keys.length);
-        return player({richie,iulia}[actor.id], sample(name,i,keys.length,actor.id));
+        const pose = player({richie,iulia}[actor.id], sample(name,i,keys.length,actor.id));
+        // Keep the trailing hair and extended shoe inside this frame even at full speed.
+        return name==='slide' ? group('translate(1.1 0) scale(.84 1)',pose) : pose;
       });
     });
   }

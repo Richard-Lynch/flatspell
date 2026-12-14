@@ -18,6 +18,10 @@ def build():
         "wasm-bindgen", "--target", "web", "--no-typescript", "--remove-name-section",
         "--out-dir", OUT, WASM
     ], check=True)
+    # Log messages from embedded dependencies can include build-time source locations.
+    home = Path.home()
+    if home.parent.name in {"Users", "home"} and str(home).encode() in (OUT / "flatspell_bg.wasm").read_bytes():
+        sys.exit("Rebuild the browser client with the home path remapped")
     shutil.copyfile(ROOT / "game/web/index.html", OUT / "index.html")
     shutil.copyfile(ROOT / "game/assets/OFL.txt", OUT / "OFL.txt")
     print(f"WebGL build in {OUT}")

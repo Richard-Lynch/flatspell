@@ -24,6 +24,8 @@ pub struct Room {
     pub hazards: Vec<Hazard>,
     pub enemies: Vec<EnemySpawn>,
     pub pickups: Vec<Pickup>,
+    #[serde(default)]
+    pub trails: Vec<NugTrail>,
 }
 
 #[derive(Debug, Clone, Copy, Deserialize)]
@@ -42,6 +44,7 @@ pub enum PlatformKind {
     Cushion,
     Table,
     Shelf,
+    Spring,
 }
 
 #[derive(Debug, Clone, Copy, Deserialize)]
@@ -67,6 +70,7 @@ impl Platform {
 pub enum HazardKind {
     Spill,
     Steam,
+    Arc,
 }
 
 #[derive(Debug, Clone, Copy, Deserialize)]
@@ -84,6 +88,7 @@ pub struct Hazard {
 pub enum EnemyKind {
     Bunny,
     Moth,
+    Wisp,
 }
 
 #[derive(Debug, Clone, Copy, Deserialize)]
@@ -101,6 +106,9 @@ pub struct EnemySpawn {
 pub enum PickupKind {
     Star,
     Heart,
+    Nug,
+    Chest,
+    Magnet,
 }
 
 #[derive(Debug, Clone, Copy, Deserialize)]
@@ -111,10 +119,40 @@ pub struct Pickup {
     pub y: f32,
 }
 
+/// Evenly spaced x positions with an optional parabolic lift at the midpoint.
+#[derive(Debug, Clone, Copy, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct NugTrail {
+    pub x: f32,
+    pub y: f32,
+    pub count: u8,
+    pub spacing: f32,
+    #[serde(default)]
+    pub arc: f32,
+    #[serde(default)]
+    pub rise: f32,
+}
+
+impl NugTrail {
+    fn points(self) -> impl Iterator<Item = Pickup> {
+        (0..self.count).map(move |i| {
+            let t = f32::from(i) / f32::from(self.count.saturating_sub(1).max(1));
+            Pickup {
+                kind: PickupKind::Nug,
+                x: self.x + f32::from(i) * self.spacing,
+                y: self.y + self.rise * t + self.arc * 4. * t * (1. - t),
+            }
+        })
+    }
+}
+
 impl Room {
     pub fn load(index: usize) -> Self {
-        let room: Self = serde_json::from_str(ROOMS[index])
+        let mut room: Self = serde_json::from_str(ROOMS[index])
             .unwrap_or_else(|e| panic!("Room {index} failed to parse: {e}"));
+        for trail in &room.trails {
+            room.pickups.extend(trail.points());
+        }
         room.validate()
             .unwrap_or_else(|e| panic!("{}: {e}", room.name));
         room
@@ -174,10 +212,20 @@ impl Room {
         for e in &self.enemies {
             let extent = e.range + ENEMY_HALF_WIDTH;
             if e.range <= 0.0
-                || !in_bounds(e.x - extent, e.y, extent * 2.0, 36.0)
+                || !in_bounds(
+                    e.x - extent,
+                    e.y,
+                    extent * 2.0,
+                    if e.kind == EnemyKind::Wisp { 60. } else { 36. },
+                )
                 || blocks_door(e.x - extent, e.x + extent, e.y)
             {
                 return Err(format!("Invalid enemy patrol: {e:?}"));
+            }
+        }
+        for line in &self.trails {
+            if line.count < 2 || line.spacing < 11. {
+                return Err(format!("Invalid nug trail: {line:?}"));
             }
         }
         for item in &self.pickups {

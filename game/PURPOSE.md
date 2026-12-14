@@ -13,10 +13,10 @@ for the WebAssembly client. [Development](../docs/development.md) covers
 setup, release packaging, template updates and testing.
 
 - [Simulation](src/sim.rs) advances the [player](src/movement.rs), hazards,
-  collectibles and enemy patrols at 60 Hz. [Level data](levels) uses JSON.
+  [spells](src/combat.rs), [treasure](src/loot.rs) and enemy patrols at 60 Hz. [Level data](levels) uses JSON.
 - [Bevy client](src/main.rs) samples [controls](src/controls.rs), advances
   [animation](src/animation.rs), renders the [stage](src/stage.rs),
-  [characters](src/draw.rs) and [HUD](src/hud.rs) and records [stats](src/debug.rs).
+  [characters](src/draw.rs), [effects](src/effects.rs) and [HUD](src/hud.rs) and records [stats](src/debug.rs).
 - [Drawing scripts](art) emit [assets](assets) and an [atlas manifest](assets/atlas.json).
   [build.rs](build.rs) validates it and generates the room list and Rust tables.
 - [Tests](tests) include a full playable input route. [Host tools](tools)

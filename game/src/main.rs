@@ -4,6 +4,7 @@ mod atlas;
 mod controls;
 mod debug;
 mod draw;
+mod effects;
 mod hud;
 #[path = "../tests/route/mod.rs"]
 mod route;

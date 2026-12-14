@@ -1,11 +1,11 @@
 //! Read-only performance and simulation counters on all targets. The optional
 //! desktop inspector also edits live tuning. Networking is separately opt-in.
-use crate::{NAMES, Session, draw::Frame};
+use crate::{NAMES, Session, WIDTH, draw::Frame};
 use bevy::{
     diagnostic::{DiagnosticsStore, FrameTimeDiagnosticsPlugin as Timing},
     prelude::*,
 };
-use flatspell::{ENEMY_HALF_WIDTH, PICKUP_RADIUS, PLAYER_HEIGHT, PLAYER_WIDTH};
+use flatspell::{ENEMY_HALF_WIDTH, LOCKOUT_TICKS, PICKUP_RADIUS, PLAYER_WIDTH};
 
 #[derive(Resource, Default, Reflect)]
 #[reflect(Resource)]
@@ -26,6 +26,35 @@ pub struct Stats {
     buddy: bool,
     hits: u32,
     enemies: usize,
+    crouching: bool,
+    slide_ticks: u8,
+    slamming: bool,
+    cast_ticks: u16,
+    projectiles: usize,
+    nugs: u32,
+    drops: usize,
+    chests: usize,
+    power_ticks: u16,
+    magnet_ticks: u16,
+    unlocked: bool,
+}
+
+impl Stats {
+    fn movement(&self) -> &'static str {
+        if self.slamming {
+            "Slam"
+        } else if self.slide_ticks > 0 {
+            "Slide"
+        } else if self.crouching {
+            "Duck"
+        } else if self.grounded {
+            "Ground"
+        } else if self.wall != 0 {
+            "Wall"
+        } else {
+            "Air"
+        }
+    }
 }
 
 pub fn install(app: &mut App) {
@@ -77,6 +106,17 @@ fn record(s: Res<Session>, timing: Res<DiagnosticsStore>, mut stats: ResMut<Stat
     stats.buddy = g.buddy;
     stats.hits = g.hits;
     stats.enemies = g.enemies.len();
+    stats.crouching = p.crouching;
+    stats.slide_ticks = p.slide_ticks;
+    stats.slamming = p.slamming;
+    stats.cast_ticks = p.attack;
+    stats.projectiles = g.projectiles.len();
+    stats.nugs = g.nugs;
+    stats.drops = g.drops.len();
+    stats.chests = g.opened.len();
+    stats.power_ticks = g.power_ticks;
+    stats.magnet_ticks = g.magnet_ticks;
+    stats.unlocked = g.unlocked();
 }
 
 pub fn outlines(frame: &mut Frame, s: &Session) {
@@ -85,6 +125,14 @@ pub fn outlines(frame: &mut Frame, s: &Session) {
     let gold = Color::srgb(1., 0.82, 0.3);
     let mut bounds = |x: f32, y: f32, w: f32, h: f32, tint: Color| {
         let xy = vec2(x - s.scroll, y);
+        if xy.x + w < -40. || xy.x > WIDTH + 40. {
+            return;
+        }
+        if h == 0. {
+            // A one-way surface has just one collision edge.
+            frame.rect(xy, vec2(w, 0.75), tint);
+            return;
+        }
         for offset in [0., h] {
             frame.rect(xy + vec2(0., offset), vec2(w, 0.75), tint);
         }
@@ -94,22 +142,10 @@ pub fn outlines(frame: &mut Frame, s: &Session) {
     };
     let g = &s.game;
     let p = g.player;
-    bounds(
-        p.x - PLAYER_WIDTH / 2.,
-        p.y,
-        PLAYER_WIDTH,
-        PLAYER_HEIGHT,
-        icy,
-    );
-    if p.attack > 0 {
-        let reach = g.tuning.reach;
-        bounds(
-            p.x + (reach * p.facing).min(0.),
-            p.y + PLAYER_HEIGHT * 0.5 - 14.,
-            reach,
-            28.,
-            icy,
-        );
+    bounds(p.x - PLAYER_WIDTH / 2., p.y, PLAYER_WIDTH, p.height(), icy);
+    for shot in &g.projectiles {
+        let r = flatspell::SHOT_RADIUS;
+        bounds(shot.x - r, shot.y - r, 2. * r, 2. * r, icy);
     }
     for b in &g.room.platforms {
         if b.solid {
@@ -130,14 +166,17 @@ pub fn outlines(frame: &mut Frame, s: &Session) {
             hot,
         );
     }
+    let r = PICKUP_RADIUS;
     for item in &g.pickups {
-        bounds(
-            item.x - PICKUP_RADIUS,
-            item.y - PICKUP_RADIUS,
-            2. * PICKUP_RADIUS,
-            2. * PICKUP_RADIUS,
-            gold,
-        );
+        bounds(item.x - r, item.y - r, 2. * r, 2. * r, gold);
+    }
+    for drop in &g.drops {
+        let tint = if drop.age < LOCKOUT_TICKS {
+            gold.with_alpha(0.35)
+        } else {
+            gold
+        };
+        bounds(drop.x - r, drop.y - r, 2. * r, 2. * r, tint);
     }
 }
 
@@ -194,7 +233,7 @@ mod desktop {
                     t.run_speed = t.run_speed.clamp(35., 450.);
                     t.jump_speed = t.jump_speed.clamp(80., 650.);
                     t.max_hp = t.max_hp.clamp(1, 9);
-                    t.reach = t.reach.clamp(12., 135.);
+                    t.blast_radius = t.blast_radius.clamp(12., 135.);
                     if ui.button("Restore defaults").clicked() {
                         *t = default();
                     }
@@ -202,11 +241,43 @@ mod desktop {
                 ui.label("Retry to refill hearts after a change.");
                 ui.separator();
                 ui.heading("Live stats");
-                ui.monospace(format!("{}   {}   HP {}\nPosition   {:>7.1} {:>7.1}\nVelocity   {:>7.1} {:>7.1}\nGrounded   {}   Wall {}\nShield     {}   Cooldown {}\nStars {}   Hits {}   Enemies {}\nBuddy      {}",
-                    stats.room, stats.lead,stats.hp,
-                    stats.position.x,stats.position.y,stats.velocity.x,stats.velocity.y,
-                    stats.grounded,stats.wall,stats.immunity_ticks,stats.cooldown_ticks,
-                    stats.stars,stats.hits,stats.enemies,stats.buddy));
+                ui.monospace(format!(
+                    "{}   {}   HP {}\n\
+                     Position  {:>7.1} {:>7.1}\n\
+                     Velocity  {:>7.1} {:>7.1}\n\
+                     {}   Wall {}   Slide {}\n\
+                     Stars {}   Door {}   Buddy {}\n\
+                     Hits {}   Enemies {}   Shots {}\n\
+                     Nugs {}   Drops {}   Chests {}",
+                    stats.room,
+                    stats.lead,
+                    stats.hp,
+                    stats.position.x,
+                    stats.position.y,
+                    stats.velocity.x,
+                    stats.velocity.y,
+                    stats.movement(),
+                    stats.wall,
+                    stats.slide_ticks,
+                    stats.stars,
+                    if stats.unlocked { "open" } else { "shut" },
+                    stats.buddy,
+                    stats.hits,
+                    stats.enemies,
+                    stats.projectiles,
+                    stats.nugs,
+                    stats.drops,
+                    stats.chests,
+                ));
+                ui.label("Remaining ticks");
+                ui.monospace(format!(
+                    "Cast {}   Cooldown {}   Shield {}\nPower {}   Magnet {}",
+                    stats.cast_ticks,
+                    stats.cooldown_ticks,
+                    stats.immunity_ticks,
+                    stats.power_ticks,
+                    stats.magnet_ticks,
+                ));
             });
         Ok(())
     }
@@ -214,7 +285,7 @@ mod desktop {
 
 #[cfg(not(feature = "inspector"))]
 pub fn compact(f: &mut Frame, a: &crate::stage::Art, stats: &Stats) {
-    f.tile(a, crate::atlas::prop::PANEL, 80., 178., 147., 96.);
+    f.tile(a, crate::atlas::prop::PANEL, 89., 146., 161., 128.);
     let lines = [
         format!(
             "{:.0} fps     {:.1} ms     tick {}",
@@ -222,7 +293,12 @@ pub fn compact(f: &mut Frame, a: &crate::stage::Art, stats: &Stats) {
         ),
         format!("X {:.1}   Y {:.1}", stats.position.x, stats.position.y),
         format!("Speed {:.1}   {:.1}", stats.velocity.x, stats.velocity.y),
-        format!("Ground {}    Wall {}", stats.grounded, stats.wall),
+        format!(
+            "{}    Wall {}    Slide {}",
+            stats.movement(),
+            stats.wall,
+            stats.slide_ticks
+        ),
         format!(
             "Hits {}    Enemies {}   Buddy {}",
             stats.hits,
@@ -233,9 +309,18 @@ pub fn compact(f: &mut Frame, a: &crate::stage::Art, stats: &Stats) {
             "Cooldown {}    Shield {}",
             stats.cooldown_ticks, stats.immunity_ticks
         ),
+        format!("Cast {}    Shots {}", stats.cast_ticks, stats.projectiles),
+        format!(
+            "Nugs {}    Drops {}    Chests {}",
+            stats.nugs, stats.drops, stats.chests
+        ),
+        format!(
+            "Power {}    Magnet {}",
+            stats.power_ticks, stats.magnet_ticks
+        ),
         "F4  Collisions     P  Pause".into(),
     ];
     for (i, line) in lines.iter().enumerate() {
-        f.text(line, 80., 214. - 12. * i as f32, 8.3, Color::WHITE);
+        f.text(line, 89., 198. - 11.5 * i as f32, 8.3, Color::WHITE);
     }
 }

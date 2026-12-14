@@ -1,7 +1,6 @@
 use crate::{
-    DT, EnemyKind, EnemySpawn, PLAYER_HEIGHT, Pickup, PickupKind, Player, ROOM_COUNT, Room,
-    STARS_PER_ROOM, Tuning,
-    level::{ENEMY_HALF_WIDTH, PICKUP_RADIUS},
+    Chest, DT, DropNug, EnemyKind, EnemySpawn, Impact, Pickup, Player, Projectile, ROOM_COUNT,
+    Room, STARS_PER_ROOM, Tuning, level::ENEMY_HALF_WIDTH,
 };
 
 #[derive(Debug, Clone, Copy, Default)]
@@ -13,6 +12,10 @@ pub struct Input {
     pub jump_held: bool,
     /// Holding attack repeats the spell after its cooldown.
     pub attack: bool,
+    /// Iulia's alternate cast, straight up.
+    pub upcast: bool,
+    /// Held on the ground. A new press in the air can initiate a dive.
+    pub crouch: bool,
     /// Pressed this tick.
     pub switch: bool,
 }
@@ -34,7 +37,7 @@ pub struct Enemy {
 }
 
 impl Enemy {
-    fn spawn(patrol: EnemySpawn) -> Self {
+    pub fn spawn(patrol: EnemySpawn) -> Self {
         Self {
             kind: patrol.kind,
             x: patrol.x,
@@ -44,11 +47,12 @@ impl Enemy {
         }
     }
 
-    fn advance(&mut self, tick: u64) {
+    pub(crate) fn advance(&mut self, tick: u64) {
         // One parabola per hop or wingbeat. Bunnies pause between hops.
         let (period, duration, height, speed) = match self.kind {
             EnemyKind::Bunny => (60, 36, 20.0, 48.0),
             EnemyKind::Moth => (82, 82, 13.0, 42.0),
+            EnemyKind::Wisp => (116, 116, 42., 29.),
         };
         let phase = tick % period;
         let t = phase.min(duration) as f32 / duration as f32;
@@ -68,17 +72,8 @@ impl Enemy {
         match self.kind {
             EnemyKind::Bunny => 16.0,
             EnemyKind::Moth => 14.0,
+            EnemyKind::Wisp => 18.,
         }
-    }
-
-    fn in_spell(&self, player: &Player, reach: f32) -> bool {
-        let ahead = (self.x - player.x) * player.facing;
-        let centre = player.y + PLAYER_HEIGHT * 0.5;
-        player.attack > 0
-            && ahead >= -ENEMY_HALF_WIDTH
-            && ahead <= reach + ENEMY_HALF_WIDTH
-            && self.y <= centre + 14.0
-            && self.y + self.height() >= centre - 14.0
     }
 }
 
@@ -97,6 +92,15 @@ pub struct Game {
     pub buddy: bool,
     pub enemies: Vec<Enemy>,
     pub pickups: Vec<Pickup>,
+    pub projectiles: Vec<Projectile>,
+    pub impacts: Vec<Impact>,
+    pub power_ticks: u16,
+    pub magnet_ticks: u16,
+    pub nugs: u32,
+    pub drops: Vec<DropNug>,
+    pub opened: Vec<Chest>,
+    pub unlocked_at: Option<u64>,
+    entry_nugs: u32,
 }
 
 impl Default for Game {
@@ -120,6 +124,15 @@ impl Game {
             player: Player::spawn(&room, tuning),
             enemies: room.enemies.iter().copied().map(Enemy::spawn).collect(),
             pickups: room.pickups.clone(),
+            projectiles: vec![],
+            impacts: vec![],
+            power_ticks: 0,
+            magnet_ticks: 0,
+            nugs: 0,
+            drops: Vec::new(),
+            opened: Vec::new(),
+            unlocked_at: None,
+            entry_nugs: 0,
             room,
             status: Status::Playing,
             tick: 0,
@@ -135,7 +148,13 @@ impl Game {
 
     /// Each doorway is a checkpoint. Retrying restores the whole current room.
     pub fn respawn(&mut self) {
-        *self = Self::enter(self.room_index, self.tuning, self.active, self.buddy);
+        self.cross_door(self.room_index, self.entry_nugs);
+    }
+
+    fn cross_door(&mut self, room: usize, nugs: u32) {
+        *self = Self::enter(room, self.tuning, self.active, self.buddy);
+        self.entry_nugs = nugs;
+        self.nugs = nugs;
     }
 
     pub fn can_wake_buddy(&self) -> bool {
@@ -155,15 +174,29 @@ impl Game {
             return;
         }
         self.tick += 1;
+        self.power_ticks = self.power_ticks.saturating_sub(1);
+        self.magnet_ticks = self.magnet_ticks.saturating_sub(1);
+        self.impacts.retain_mut(|i| {
+            i.age += 1;
+            i.age < 24
+        });
         if input.switch {
             self.active ^= 1;
         }
-        self.player.advance(input, &self.room, self.tuning);
+        self.player
+            .advance(input, &self.room, self.tuning, self.active);
         if self.player.attack == crate::CAST_TICKS && self.can_wake_buddy() {
             self.buddy = true;
         }
         self.collect();
+        if self.unlocked() {
+            self.unlocked_at.get_or_insert(self.tick);
+        }
+        self.fight();
         self.resolve_danger();
+        if self.player.hurt == crate::IMMUNITY_TICKS {
+            self.scatter();
+        }
 
         if self.player.hp == 0 {
             self.status = Status::Dead;
@@ -176,42 +209,14 @@ impl Game {
             if self.room_index + 1 == ROOM_COUNT {
                 self.status = Status::Won;
             } else {
-                *self = Self::enter(self.room_index + 1, self.tuning, self.active, self.buddy);
+                self.cross_door(self.room_index + 1, self.nugs);
             }
         }
     }
 
-    fn collect(&mut self) {
-        self.pickups.retain(|item| {
-            let r = PICKUP_RADIUS;
-            if !self
-                .player
-                .touches(item.x - r, item.y - r, 2.0 * r, 2.0 * r)
-            {
-                return true;
-            }
-            match item.kind {
-                PickupKind::Star => {
-                    self.stars += 1;
-                    if self.buddy && self.player.hp < self.tuning.max_hp {
-                        self.player.hp += 1;
-                    }
-                }
-                PickupKind::Heart if self.player.hp < self.tuning.max_hp => self.player.hp += 1,
-                PickupKind::Heart => return true,
-            }
-            false
-        });
-    }
-
     fn resolve_danger(&mut self) {
-        // Winning a clash should always feel fair, even on the last tick before contact.
-        self.enemies.retain_mut(|enemy| {
-            enemy.advance(self.tick);
-            if enemy.in_spell(&self.player, self.tuning.reach) {
-                self.hits += 1;
-                return false;
-            }
+        // Resolve spell hits before applying contact damage.
+        for enemy in &self.enemies {
             if self.player.touches(
                 enemy.x - ENEMY_HALF_WIDTH,
                 enemy.y,
@@ -220,8 +225,7 @@ impl Game {
             ) {
                 self.player.hurt_by(enemy.x);
             }
-            true
-        });
+        }
         for hazard in &self.room.hazards {
             if self.player.touches(hazard.x, hazard.y, hazard.w, hazard.h) {
                 self.player.hurt_by(hazard.x + hazard.w * 0.5);
@@ -233,6 +237,7 @@ impl Game {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::PickupKind;
 
     #[test]
     fn buddy_only_wakes_on_a_nearby_cast_and_heals_on_stars() {
@@ -308,31 +313,36 @@ mod tests {
     }
 
     #[test]
-    fn spell_priority_depends_on_facing_and_respects_cooldown() {
-        let mut game = Game::new();
-        game.enemies = vec![Enemy::spawn(EnemySpawn {
-            kind: EnemyKind::Bunny,
-            x: game.player.x + 13.0,
-            y: game.player.y,
-            range: 10.0,
-        })];
-        let mut facing_away = game.clone();
-        facing_away.player.facing = -1.0;
+    fn a_released_spell_wins_a_contact_tie_and_holding_cast_respects_cooldown() {
+        let mut g = Game::new();
+        g.active = 1;
         let cast = Input {
             attack: true,
             ..Input::default()
         };
-        facing_away.step(cast);
-        assert_eq!(facing_away.player.hp, game.tuning.max_hp - 1);
-        assert_eq!(facing_away.hits, 0);
-        game.step(cast);
-        assert_eq!(game.hits, 1);
-        assert_eq!(game.player.hp, game.tuning.max_hp);
-        for _ in 1..game.player.cooldown {
-            game.step(cast);
+        for _ in 0..6 {
+            g.step(cast);
         }
-        assert_eq!(game.player.attack, 0);
-        game.step(cast);
-        assert!(game.player.attack > 0);
+        assert!(g.projectiles.is_empty());
+        g.enemies = vec![Enemy::spawn(EnemySpawn {
+            kind: EnemyKind::Bunny,
+            x: g.player.x + 13.,
+            y: g.player.y,
+            range: 10.,
+        })];
+        let mut facing_away = g.clone();
+        facing_away.player.facing = -1.;
+        facing_away.step(cast);
+        assert_eq!(facing_away.player.hp, g.tuning.max_hp - 1);
+        assert_eq!(facing_away.hits, 0);
+        g.step(cast);
+        assert_eq!(g.hits, 1);
+        assert_eq!(g.player.hp, g.tuning.max_hp);
+        for _ in 1..g.player.cooldown {
+            g.step(cast);
+        }
+        assert_eq!(g.player.attack, 0);
+        g.step(cast);
+        assert!(g.player.attack > 0);
     }
 }

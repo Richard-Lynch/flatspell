@@ -43,7 +43,7 @@ def check():
             start = time.monotonic()
             snapshots = []
             try:
-                while game.poll() is None and time.monotonic() - start < 150:
+                while game.poll() is None and time.monotonic() - start < 330:
                     try:
                         data = read()
                         if data["room"] and data["tick"] > 0:

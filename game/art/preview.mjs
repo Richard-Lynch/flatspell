@@ -1,0 +1,15 @@
+// Lossless RGB encoding of the opaque in-game capture for the README.
+import assert from 'node:assert/strict';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { PNG } from 'pngjs';
+
+const source = new URL('../../logs/native-bedroom.png', import.meta.url);
+const frame = PNG.sync.read(readFileSync(source));
+for (let i = 3; i < frame.data.length; i += 4) assert.equal(frame.data[i], 255);
+const encodings = [0, 1, 3].map(deflateStrategy =>
+  PNG.sync.write(frame, {colorType: 2, deflateStrategy, deflateLevel: 9}));
+const output = encodings.sort((a,b)=>a.length-b.length)[0];
+assert(output.length < 500*1024, 'Source capture exceeds the documentation size budget');
+assert(PNG.sync.read(output).data.equals(frame.data));
+writeFileSync(new URL('../../docs/bedroom.png',import.meta.url), output);
+console.log('Verified lossless preview,', output.length, 'bytes');

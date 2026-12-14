@@ -19,13 +19,16 @@ def native():
     started = time.time()
     with transcript.open("w") as out:
         result = subprocess.run(
-            [exe, "--smoke"], cwd=ROOT, stdout=out, stderr=subprocess.STDOUT, timeout=120,
+            [exe, "--smoke"], cwd=ROOT, stdout=out, stderr=subprocess.STDOUT, timeout=330,
             env=dict(os.environ, RUST_LOG="info,wgpu=error,naga=warn"),
         )
     log = transcript.read_text()
     if result.returncode or "FLATSPELL won" not in log or "FLATSPELL buddy=joined" not in log or "panic" in log:
         sys.exit(log[-3500:] + f"\nDesktop replay failed. See {transcript}")
-    for label in ["bedroom", "stats", "paused", "jump", "sofa", "buddy", "lounge", "kitchen", "won"]:
+    for label in [
+        "bedroom", "stats", "paused", "jump", "sofa", "buddy", "lounge", "kitchen",
+        "die", "missile", "upcast", "slide", "slam", "spring", "chest", "treasure", "door", "won",
+    ]:
         frame = LOGS / f"native-{label}.png"
         if not frame.is_file() or frame.stat().st_mtime < started or frame.stat().st_size < 20_000:
             sizes = {f.name: f.stat().st_size for f in LOGS.glob("native-*.png")}
@@ -40,7 +43,7 @@ def packaged():
     with tempfile.TemporaryDirectory(dir=LOGS) as work, transcript.open("w") as out:
         (Path(work) / "logs").mkdir()
         result = subprocess.run(
-            [BUNDLE / PROGRAM, "--smoke"], cwd=work, stdout=out, stderr=subprocess.STDOUT, timeout=120,
+            [BUNDLE / PROGRAM, "--smoke"], cwd=work, stdout=out, stderr=subprocess.STDOUT, timeout=330,
             env=dict(os.environ, RUST_LOG="info,wgpu=error,naga=warn"),
         )
         log = transcript.read_text()

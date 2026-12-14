@@ -7,6 +7,8 @@ pub const PLAYER_WIDTH: f32 = 14.0;
 pub const PLAYER_HEIGHT: f32 = 24.0;
 pub const CAST_TICKS: u16 = 11;
 pub const IMMUNITY_TICKS: u16 = 80;
+pub const CROUCH_HEIGHT: f32 = 13.;
+pub const SLIDE_TICKS: u8 = 31;
 const HALF: f32 = PLAYER_WIDTH / 2.0;
 const COYOTE_TICKS: u8 = 6;
 const BUFFER_TICKS: u8 = 8;
@@ -17,7 +19,7 @@ pub struct Tuning {
     pub gravity: f32,
     pub run_speed: f32,
     pub jump_speed: f32,
-    pub reach: f32,
+    pub blast_radius: f32,
     pub max_hp: u8,
 }
 
@@ -27,7 +29,7 @@ impl Default for Tuning {
             gravity: 760.0,
             run_speed: 145.0,
             jump_speed: 340.0,
-            reach: 48.0,
+            blast_radius: 36.0,
             max_hp: 5,
         }
     }
@@ -47,6 +49,13 @@ pub struct Player {
     pub hurt: u16,
     pub attack: u16,
     pub cooldown: u16,
+    pub crouching: bool,
+    pub slide_ticks: u8,
+    pub slamming: bool,
+    pub slammed: bool,
+    pub bounced: bool,
+    pub upcast: bool,
+    down_held: bool,
     coyote: u8,
     jump_buffer: u8,
     steering_lock: u8,
@@ -67,6 +76,13 @@ impl Player {
             hurt: 0,
             attack: 0,
             cooldown: 0,
+            crouching: false,
+            slide_ticks: 0,
+            slamming: false,
+            slammed: false,
+            bounced: false,
+            upcast: false,
+            down_held: false,
             coyote: 0,
             jump_buffer: 0,
             steering_lock: 0,
@@ -74,26 +90,67 @@ impl Player {
         }
     }
 
-    pub(crate) fn advance(&mut self, input: Input, room: &Room, tuning: Tuning) {
+    pub fn height(&self) -> f32 {
+        if self.crouching || self.slamming {
+            CROUCH_HEIGHT
+        } else {
+            PLAYER_HEIGHT
+        }
+    }
+
+    pub(crate) fn advance(&mut self, input: Input, room: &Room, tuning: Tuning, active: usize) {
         self.hurt = self.hurt.saturating_sub(1);
         self.cooldown = self.cooldown.saturating_sub(1);
         self.attack = self.attack.saturating_sub(1);
-        if input.attack && self.cooldown == 0 {
+        self.slammed = false;
+        self.bounced = false;
+        self.slide_ticks = self.slide_ticks.saturating_sub(1);
+        let down = input.crouch && !self.down_held;
+        self.down_held = input.crouch;
+        if input.switch {
+            self.attack = 0;
+            self.slamming = false;
+        }
+        if down && self.steering_lock == 0 && !self.slamming {
+            if !self.grounded && active == 0 {
+                self.slamming = true;
+                self.attack = 0;
+                self.slide_ticks = 0;
+                self.vx *= 0.38;
+                self.vy = -465.;
+                self.coyote = 0;
+                self.jump_buffer = 0;
+                self.can_cut_jump = false;
+            } else if self.grounded
+                && self.vx.abs() >= tuning.run_speed * 0.55
+                && self.slide_ticks == 0
+            {
+                self.facing = self.vx.signum();
+                self.slide_ticks = SLIDE_TICKS;
+            }
+        }
+        self.crouching = self.grounded && (input.crouch || self.slide_ticks > 0);
+        if (input.attack || (active == 1 && input.upcast)) && self.cooldown == 0 && !self.slamming {
             self.attack = CAST_TICKS;
+            self.upcast = active == 1 && input.upcast;
             self.cooldown = 26;
         }
         self.hp = self.hp.min(tuning.max_hp);
 
         if self.steering_lock > 0 {
             self.steering_lock -= 1;
-        } else {
+        } else if self.slide_ticks > 0 {
+            let speed = 0.48 + f32::from(self.slide_ticks) / f32::from(SLIDE_TICKS);
+            self.vx = self.facing * tuning.run_speed * speed;
+        } else if !self.slamming {
             let axis = input.axis.clamp(-1.0, 1.0);
             if axis != 0.0 {
                 self.facing = axis.signum();
             }
             let acceleration = if self.grounded { 1650.0 } else { 1100.0 };
             let change = acceleration * DT;
-            self.vx += (axis * tuning.run_speed - self.vx).clamp(-change, change);
+            let speed = if self.crouching { 0.28 } else { 1. };
+            self.vx += (axis * tuning.run_speed * speed - self.vx).clamp(-change, change);
         }
 
         // Coyote time remembers a recent ledge. The buffer remembers an early press.
@@ -103,7 +160,9 @@ impl Player {
         if input.jump {
             self.jump_buffer = BUFFER_TICKS;
         }
-        if self.jump_buffer > 0 && (self.coyote > 0 || self.wall != 0) {
+        if self.jump_buffer > 0 && !self.slamming && (self.coyote > 0 || self.wall != 0) {
+            self.slide_ticks = 0;
+            self.crouching = false;
             if self.coyote == 0 {
                 self.facing = -f32::from(self.wall);
                 self.vx = self.facing * tuning.run_speed;
@@ -122,7 +181,33 @@ impl Player {
             self.coyote = self.coyote.saturating_sub(1);
         }
         self.move_horizontally(room);
+        let landed_from_above = self.y;
         self.move_vertically(room, tuning.gravity);
+        if self.grounded
+            && landed_from_above > self.y
+            && !input.crouch
+            && !self.slamming
+            && room.platforms.iter().any(|p| {
+                p.kind == crate::PlatformKind::Spring
+                    && p.top() == self.y
+                    && self.x + HALF > p.x
+                    && self.x - HALF < p.x + p.w
+            })
+        {
+            self.bounced = true;
+            self.grounded = false;
+            self.vy = tuning.jump_speed * 1.36;
+            self.coyote = 0;
+            self.jump_buffer = 0;
+        }
+        if self.wall != 0 || !self.grounded {
+            self.slide_ticks = 0;
+        }
+        self.crouching = self.grounded && (input.crouch || self.slide_ticks > 0);
+        if self.slamming && self.grounded {
+            self.slamming = false;
+            self.slammed = true;
+        }
     }
 
     fn move_horizontally(&mut self, room: &Room) {
@@ -150,7 +235,7 @@ impl Player {
 
     fn move_vertically(&mut self, room: &Room, gravity: f32) {
         self.vy -= gravity * DT;
-        if self.wall != 0 {
+        if self.wall != 0 && !self.slamming {
             self.vy = self.vy.max(-72.0);
         }
         // Only tops below our previous feet can catch us. Jump freely through shelves.
@@ -174,7 +259,7 @@ impl Player {
     pub(crate) fn touches(&self, x: f32, y: f32, width: f32, height: f32) -> bool {
         self.x + HALF > x
             && self.x - HALF < x + width
-            && self.y + PLAYER_HEIGHT > y
+            && self.y + self.height() > y
             && self.y < y + height
     }
 
@@ -184,6 +269,10 @@ impl Player {
         }
         self.hp = self.hp.saturating_sub(1);
         self.hurt = IMMUNITY_TICKS;
+        self.attack = 0;
+        self.crouching = false;
+        self.slide_ticks = 0;
+        self.slamming = false;
         self.vx = if self.x < source_x { -115.0 } else { 115.0 };
         self.vy = 140.0;
         self.steering_lock = 6;
@@ -203,6 +292,79 @@ mod tests {
             jump: true,
             jump_held: true,
             ..Input::default()
+        }
+    }
+
+    #[test]
+    fn duck_changes_collision_and_a_slide_requires_running_and_a_fresh_press() {
+        let mut g = Game::new();
+        let duck = Input {
+            crouch: true,
+            ..Input::default()
+        };
+        let (x, y) = (g.player.x, g.player.y + 15.);
+        assert!(g.player.touches(x, y, 5., 3.));
+        g.step(duck);
+        assert!(g.player.crouching && !g.player.touches(x, y, 5., 3.));
+        assert_eq!(g.player.slide_ticks, 0);
+        g.step(Input::default());
+        assert_eq!(g.player.height(), PLAYER_HEIGHT);
+        g.player.vx = g.tuning.run_speed;
+        g.step(duck);
+        assert_eq!(g.player.slide_ticks, SLIDE_TICKS);
+        assert!(g.player.vx > g.tuning.run_speed);
+        for _ in 0..SLIDE_TICKS + 2 {
+            g.step(duck);
+        }
+        assert_eq!(g.player.slide_ticks, 0);
+        assert!(g.player.crouching && g.player.x > x + 44.);
+        g.step(jump());
+        assert!(!g.player.crouching && !g.player.grounded);
+    }
+
+    #[test]
+    fn only_richie_can_slam_and_the_landing_fires_once() {
+        for active in 0..=1 {
+            let mut g = Game::new();
+            g.active = active;
+            g.step(jump());
+            for _ in 0..10 {
+                g.step(Input {
+                    jump_held: true,
+                    ..Input::default()
+                });
+            }
+            let down = Input {
+                crouch: true,
+                ..Input::default()
+            };
+            g.step(down);
+            assert_eq!(g.player.slamming, active == 0);
+            assert_eq!(g.player.vy < -400., active == 0);
+            let mut hits = 0;
+            for _ in 0..60 {
+                g.step(down);
+                hits += usize::from(g.player.slammed);
+            }
+            assert_eq!(hits, 1 - active);
+            assert!(!g.player.slamming && g.player.grounded);
+        }
+    }
+
+    #[test]
+    fn crouching_before_takeoff_cannot_trigger_a_dive() {
+        let mut g = Game::new();
+        g.step(Input {
+            crouch: true,
+            ..jump()
+        });
+        for _ in 0..6 {
+            g.step(Input {
+                crouch: true,
+                jump_held: true,
+                ..Input::default()
+            });
+            assert!(!g.player.slamming && g.player.vy > 0.);
         }
     }
 

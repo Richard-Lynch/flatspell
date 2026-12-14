@@ -59,19 +59,31 @@ fn main() {
         .join(",");
     let sizes = atlas.sheets.iter().map(|s| s.size).collect::<Vec<_>>();
     let rooms = atlas
-        .scenes
+        .panels
         .iter()
-        .map(|n| embed(&format!("{n}.png")))
+        .map(|row| {
+            let files = row
+                .iter()
+                .map(|n| embed(&format!("{n}.png")))
+                .collect::<Vec<_>>()
+                .join(",");
+            format!("&[{files}]")
+        })
         .collect::<Vec<_>>()
         .join(",");
     writeln!(out, "pub const SHEETS: &[&[u8]] = &[{sheets}];").unwrap();
     writeln!(out, "pub const SIZES: &[[u32;2]] = &{sizes:?};").unwrap();
     writeln!(
         out,
-        "pub const ROOMS: [&[u8];flatspell::ROOM_COUNT] = [{rooms}];"
+        "pub const ROOMS: [&[&[u8]];flatspell::ROOM_COUNT] = [{rooms}];"
     )
     .unwrap();
-    writeln!(out, "pub mod prop {{ use super::Region;").unwrap();
+    // Keep stills available to the gallery even where the client uses a clip.
+    writeln!(
+        out,
+        "#[allow(dead_code)] pub mod prop {{ use super::Region;"
+    )
+    .unwrap();
     for key in &atlas.props {
         writeln!(
             out,

@@ -1,6 +1,6 @@
 # Artwork and credits
 
-The eleven sprite sheets and three backdrops are rendered from [the drawing scripts](../art) by `make art`.
+The 27 sprite sheets and 15 background panels are rendered from [the drawing scripts](../art) by `make art`.
 The [manifest](atlas.json) holds sheet sizes, crops, playback timing and room order.
 Run `make art-export` to explore the named frames, original SVGs and room
 illustrations offline. See [drawing the apartment](../../docs/scenery.md).

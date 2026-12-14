@@ -4,7 +4,10 @@ import { readFileSync } from 'node:fs';
 import { PNG } from 'pngjs';
 
 let start;
-for (const name of ['bedroom','stats','paused','jump','sofa','buddy','lounge','kitchen','won']) {
+for (const name of [
+  'bedroom', 'stats', 'paused', 'jump', 'sofa', 'buddy', 'lounge', 'kitchen',
+  'die', 'missile', 'upcast', 'slide', 'slam', 'spring', 'chest', 'treasure', 'door', 'won',
+]) {
   const path = new URL('../../logs/native-' + name + '.png', import.meta.url);
   const { width, height, data } = PNG.sync.read(readFileSync(path));
   const colours = new Set();

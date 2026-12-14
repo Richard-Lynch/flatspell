@@ -42,6 +42,40 @@ const tracks = {
     [34,-12,9,34,[-6,38,-8,40,29],[8,35,10,39,-24],[-11,29,-14,32],[8,28,11,26]],
     [35,-4,12,27,[-6,39,-5,42,7],[6,38,8,41,-12],[-9,30,-8,34],[7,30,10,30]],
   ],
+  // Arms wind back, open on draw four, then follow through independently.
+  throw: [
+    ready,[36,-13,6,4,[-5,40,-7,42,0],[5,39,5,42,0],[-10,25,-14,20],[8,31,10,34]],
+    [34,4,-14,16,[-5,40,-8,41,8],[6,40,6,42,0],[1,24,8,18],[8,32,12,35]],
+    [35,15,-20,27,[-5,40,-8,41,8],[6,40,6,42,0],[6,29,14,22],[7,34,11,37]],
+    [36,17,-18,44,[-5,39,-8,41,7],[6,40,6,42,0],[8,31,15,30],[6,34,9,37]],
+    [35,5,-6,16,...legs,[2,33,8,32],[7,32,10,34]],rest,
+  ],
+  crouch: [
+    [40,26,-18,14,[-7,38,-7,42,0],[8,38,8,42,0],[-4,38,1,41],[8,37,13,40]],
+    [39.4,24,-18,11,[-7,38,-7,42,0],[8,38,8,42,0],[-4,37,2,40],[9,36,13,39]],
+    [40.4,27,-19,18,[-7,39,-7,42,0],[8,39,8,42,0],[-4,38,1,41],[8,37,13,40]],
+  ],
+  slide: [
+    squat,
+    [40,-24,25,56,[4,39,9,42,0],[9,39,14,41,-17],[-11,38,-14,41],[10,36,14,36]],
+    [41,-32,28,64,[3,38,9,42,-6],[9,39,15,41,-20],[-12,37,-14,41],[10,36,13,37]],
+    [40,-28,28,42,[4,39,10,42,-3],[11,38,15,40,-24],[-12,38,-14,41],[10,36,13,36]],
+    [40,-17,17,24,[4,38,9,42,-4],[10,38,13,41,-10],[-10,37,-13,41],[10,35,13,37]],
+  ],
+  dive: [
+    spread,
+    [34,9,-8,63,[-6,34,-6,37,28],[8,33,7,37,-28],[-10,24,-11,19],[10,23,13,20]],
+    [36,11,-2,75,[-6,39,-5,41,4],[6,39,5,41,0],[1,35,5,40],[10,33,9,40]],
+    [36,14,-1,76,[-6,39,-5,41,4],[6,39,5,41,0],[1,35,5,40],[10,33,9,40]],
+    squat,ready,
+  ],
+  upcast: [
+    ready,squat,
+    [34,-7,-9,19, ...legs,[-9,24,-10,18],[9,25,10,19]],
+    [33,-9,-11,35, ...legs,[-11,19,-9,10],[11,18,10,10]],
+    [34,-8,-10,31, ...legs,[-10,22,-8,13],[10,22,9,13]],
+    [35,2,-3,14, ...legs,[-9,27,-10,22],[9,27,10,22]],rest,
+  ],
   cast: [
     ready,[36,-12,11,2,[-5,40,-6,42,0],[5,40,4,42,0],[-9,32,-13,30],[7,32,10,31]],
     [35,2,-6,12,...legs,[-1,33,5,31],[7,33,12,29]],
@@ -60,7 +94,7 @@ const tracks = {
     [34,-6,15,8,...legs,[-6,32,-4,35],[7,32,6,35]],
     [35,-2,12,4,...legs,[-7,32,-5,34],[8,31,8,35]],rest],
 };
-const cyclic = new Set(['idle','run','cling']);
+const cyclic = new Set(['idle','run','cling','crouch']);
 
 function mix(a,b,t) {
   return Array.isArray(a) ? a.map((n,i) => mix(n,b[i],t)) : +(a+(b-a)*t).toFixed(3);
@@ -74,6 +108,9 @@ function expression(action, i, id) {
     case 'fall': return i<2 ? 'smile' : i===5 ? 'focus' : 'fall';
     case 'cling': return i===5 ? 'blink' : i<3 ? 'side' : 'focus';
     case 'hurt': return i===0 || i>3 ? 'fall' : 'ouch';
+    case 'crouch': return i===4 ? 'blink' : 'side';
+    case 'slide': return i<2 ? 'blink' : i<6 ? 'focus' : 'bright';
+    case 'special': return i<2 ? 'blink' : i<7 ? 'focus' : 'smile';
     case 'cast': return i<2 ? 'blink' : i<6 ? 'focus' : i<8 ? 'bright' : 'smile';
     case 'land': return i===0 ? 'blink' : i<3 ? 'focus' : 'smile';
     case 'cheer': return i<2 || i>7 ? 'smile' : i===2 || i===7 ? 'bright' : 'laugh';
@@ -84,11 +121,14 @@ function expression(action, i, id) {
 }
 
 export function sample(action,i,count,id) {
-  const keys = tracks[action];
+  const track = action==='special' ? (id==='richie'?'dive':'upcast')
+    : action==='cast' && id==='richie' ? 'throw' : action;
+  const keys = tracks[track];
   const phase = cyclic.has(action) ? i*keys.length/count : i*(keys.length-1)/(count-1);
   const k = Math.floor(phase);
   const [hip,lean,tilt,sway,leg1,leg2,arm1,arm2] = mix(keys[k],keys[(k+1)%keys.length],phase-k);
-  if (action==='cast' && i>=4 && i<=7) arm1.push('cast');
+  if (action==='cast' && i>=3 && i<=7) arm1.push('cast');
+  if (track==='upcast' && i>=3 && i<=7) { arm1.push('cast'); arm2.push('cast'); }
   if (action==='cheer' && i>=2 && i<=7) { arm1.push('cast'); arm2.push('cast'); }
   if (action==='wave' && i>=2 && i<=7) arm2.push('cast');
   return [hip,lean,tilt,expression(action,i,id),leg1,leg2,arm1,arm2,sway];

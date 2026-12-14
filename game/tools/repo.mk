@@ -1,7 +1,32 @@
 # Use the template hooks and allow a human to review the staged files before a commit.
 HOST_TARGETS += status diff branch stage commit push pr checks merge sync ci
 HOST_TARGETS += ci-watch ci-log pr-view staged
-export NAME MSG FILE PR RUN
+HOST_TARGETS += issues issue issue-view issue-note issue-edit issue-close pr-edit
+HOST_TARGETS += pr-note action-pin revision verify-records
+export NAME MSG FILE PR RUN ISSUE
+revision: ## print HEAD commit and tree IDs
+	git show --no-patch --format='%H %T %s' HEAD
+action-pin: ## look up the latest released GitHub Action tag and full commit with NAME=org/action
+	tag="$$(gh api "repos/$$NAME/releases/latest" --jq .tag_name)" && \
+	  echo "$$tag" && gh api "repos/$$NAME/commits/$$tag" --jq .sha
+pr-note: ## post release evidence with PR=number FILE=proof.md
+	gh pr comment "$$PR" --body-file "$$FILE"
+verify-records: ## show the review, checks, and merge commit for PR=number
+	gh pr view "$$PR" --json headRefOid,mergeCommit,mergedAt,url,body,comments,statusCheckRollup
+issues: ## list the open backlog with issue numbers
+	gh issue list --state open --limit 100
+issue: ## open a tracked task with MSG=title and FILE=body.md
+	gh issue create --title "$$MSG" --body-file "$$FILE"
+issue-view: ## inspect scope and progress with ISSUE=number
+	gh issue view "$$ISSUE" --comments
+issue-edit: ## refresh a task description and links with ISSUE=number FILE=body.md
+	gh issue edit "$$ISSUE" --body-file "$$FILE"
+issue-note: ## record progress with ISSUE=number FILE=update.md
+	gh issue comment "$$ISSUE" --body-file "$$FILE"
+issue-close: ## close a delivered issue after verification with ISSUE=number
+	gh issue close "$$ISSUE" --reason completed
+pr-edit: ## update the current pull request summary with PR=number FILE=body.md
+	gh pr edit "$$PR" --body-file "$$FILE"
 status: ## show the branch and changed files
 	git status --short --branch
 diff: ## inspect tracked changes since the current commit

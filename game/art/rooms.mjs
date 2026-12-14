@@ -466,12 +466,16 @@ function pans(x, y) {
         + pan(84, 41, 20, "#24475f") + pan(122, 68, 24, "copper"));
 }
 
-function kitchen() {
+function tileWall() {
     const tiles = repeat(30, i => repeat(6, j => {
         const motif = (i + j) % 2 ? "" : path("M16 7L24 16L16 25L8 16Z", "#245064") + star(16, 16, 5, "#488581");
         return place(32 * i, 32 * j, box(1, 1, 31, 31, "#2b636c", 3)
             + box(4, 2, 25, 1, "#407a78", 0.5) + motif);
     }));
+    return box(0, 0, 960, 270, "#1b3c50") + tiles + box(0, 0, 960, 144, "tileShade");
+}
+
+function kitchen() {
     const counter = box(143, 158, 840, 112, "#22304b")
         + repeat(9, i => place(150 + 94 * i, 177, box(0, 0, 90, 95, "#28455a", 3)
             + box(5, 7, 80, 85, "#23364f", 3) + box(26, 11, 40, 6, "#a16a61", 3)))
@@ -482,7 +486,7 @@ function kitchen() {
         + box(556, 209, 132, 49, "#714150", 5) + box(577, 198, 91, 6, "#798690", 4)
         + repeat(5, i => place(558 + 32 * i, 181, dot(0, 0, 10, ink)
             + dot(-1, -1, 8, "#698090") + line("M-1 -7V-3", lemon, 2), i * 18 - 40));
-    return box(0, 0, 960, 270, "#1b3c50") + tiles + box(0, 0, 960, 144, "tileShade")
+    return tileWall()
         + nightWindow(288, 11, 0.94, "dawn") + counter + cooker
         + fridge(24, 26) + faucet(268, 158)
         + jar(207, 157, "#b65959", 0.89) + duck(236, 146, 0.5)
@@ -508,7 +512,347 @@ function wall(color = "wall") {
         + box(0, 159, 960, 11, ink) + box(0, 160, 960, 6, "#704161");
 }
 
+// Panels meet at one solid post. Small wisps of light stay on the inner
+// edge so that even a half-visible post reads as part of the architecture.
+function passage(color, art, garland) {
+    const post = box(0, 0, 23, 270, ink) + box(2, 0, 18, 270, "#65394c")
+        + box(5, 0, 4, 270, "#965364") + box(11, 0, 6, 270, "#482940")
+        + box(0, 20, 26, 12, ink, 2) + box(0, 22, 25, 6, "#a56459", 2)
+        + box(0, 181, 26, 11, ink, 2) + box(0, 183, 25, 6, "#844752", 2)
+        + star(11, 79, 11, gold) + star(11, 101, 5, gold) + vine(23, -6, 9, 0.84);
+    return (color === "tiles" ? tileWall() : wall(color)) + art
+        + fairyLights(-7, garland) + post;
+}
+
+function clock(x, y, scale) {
+    return place(x, y, dot(0, 3, 36, ink) + dot(0, 0, 34, "#bb6a54") + dot(0, 0, 30, ink)
+        + dot(0, 0, 27, "#efd99e") + repeat(12, i => place(0, 0, box(-1, -25, 2, 4, "#6d4051"), i * 30))
+        + line("M-13 -10L0 0L11 -16", "#4a2942", 3) + dot(0, 0, 3, "#c15c52"), 0, scale);
+}
+
+function ledge(x, y, width) {
+    return place(x, y, box(0, 0, width, 9, ink, 2) + box(1, 0, width - 2, 5, "#9d5956", 2)
+        + box(2, -1, width - 4, 2, "#d69771", 1)
+        + path(`M12 8h17l-17 14ZM${width - 12} 8h-17l17 14Z`, ink));
+}
+
+function cupboard(x, y, dresses) {
+    const inside = box(0, 0, 223, 243, ink, 11) + box(5, 3, 213, 239, "#734156", 6)
+        + box(13, 5, 197, 229, "#2d203b", 4) + ledge(-6, -3, 235);
+    const robe = shade => path("M-8 0L-27 9L-32 33L-21 37L-17 24L-20 77Q0 85 22 78L17 22L21 37L32 32L27 8L8 0Z", shade, ink, 2)
+        + path("M-11 0L0 18L11 0L0 35Z", gold)
+        + line("M0 31V78M-16 50L-14 72M15 49L14 72", "#482341", 2)
+        + line("M-18 70Q0 77 21 72", gold, 1.5);
+    const contents = dresses
+        ? box(13, 22, 197, 5, "#ba8267") + repeat(5, i => place(46 + i * 33, 47,
+            line("M-13 3L0 -10Q-10 -27 0 -26Q6 -26 5 -21M0 -10L14 3", "#c58b75", 1.6)
+            + robe(["#824466", "#315b72", "#9e5d69", "#423368", "cloth"][i]),
+            i % 2 ? 4 : -3, 1)) + ledge(9, 141, 205)
+            + volumes(22, 180, 7) + volumes(128, 180, 7) + ledge(9, 181, 205)
+        : repeat(3, i => place(12, 57 + 55 * i, repeat(7, j =>
+            jar(15 + j * 28, 0, ["#c37a49", "#46816e", "#965b71", "#984757"][(j + i) % 4],
+                0.66 + ((j * 3 + i) % 5) / 16)) + ledge(-3, 1, 207)));
+    return place(x, y, inside + contents + vine(211, 2, 9, 0.9));
+}
+
+function chair(x, y, scale) {
+    const back = "M-38 0V-60Q-38 -94 0 -93Q38 -94 38 -60V0";
+    return place(x, y, line(back, ink, 12) + line(back, "#835366", 7)
+        + repeat(5, i => box(-27 + i * 12, -72, 6, 80, "#5b3957", 2))
+        + line("M-38 -72Q0 -90 38 -72", "#b5776c", 9)
+        + box(-42, 7, 10, 72, ink) + box(32, 7, 10, 72, ink)
+        + box(-51, -2, 102, 18, ink, 7) + box(-49, -3, 98, 14, "cloth", 6), 0, scale);
+}
+
+function wardrobe() {
+    return passage("wall", houseplant(69, 237, 1.31) + cupboard(124, 30, true)
+        + print(391, 72, -6, 0.91, "flower") + chest(351, 183, 97)
+        + volumes(358, 182, 7) + nightWindow(567, 4, 1.08, "sky") + curtains(567, 0)
+        + chair(524, 189, 1.09) + chest(689, 161, 253) + bedsideLamp(848, 153, 1.18)
+        + volumes(727, 159, 5) + mobile(739, 64, 0.85) + houseplant(918, 157, 0.55)
+        + vine(675, -5, 14), [[124, -6, 32], [351, 2, 18], [658, -5, 23], [958, -4, 43]]);
+}
+
+function lookingGlass(x, y) {
+    const ovalFrame = oval(0, 1, 87, 80, ink) + oval(0, 0, 83, 77, "#ac655a")
+        + oval(0, 0, 77, 71, ink) + oval(0, 0, 74, 68, "mirrorGlass");
+    const sheen = cut("sheen", oval(0, 0, 73, 68, ink),
+        fade(0.18, path("M-81 3L-14 -80H15L-75 37ZM-65 45L30 -75H38L-60 50ZM-12 70L80 -46V-26L0 70Z", lemon))
+        + star(-42, -18, 9) + star(-29, -29, 4) + star(44, 22, 5));
+    return place(x, y, ovalFrame + sheen + repeat(17, i => {
+        const angle = (i / 16 * 1.45 - 1.225) * Math.PI;
+        return light(80 * Math.cos(angle), 74 * Math.sin(angle), 2.6);
+    }));
+}
+
+function perfume(x, y, shade, scale) {
+    return place(x, y, dot(0, -46, 7, "#bc7381") + dot(-2, -48, 2.8, lemon)
+        + box(-8, -41, 16, 8, ink, 3) + box(-7, -40, 14, 4, gold, 2)
+        + path("M-7 -34C-30 -20 -21 -5 -9 0H9Q33 -16 7 -34Z", shade, ink, 2)
+        + line("M-8 -28Q-14 -24 -14 -17", "#ffdaa2", 2.5) + star(2, -16, 9, lemon), 0, scale);
+}
+
+function vanity() {
+    return passage("wall", print(104, 71, 6, 1.05) + chest(49, 175, 112) + houseplant(97, 174, 0.71)
+        + lookingGlass(335, 101) + chest(165, 169, 325)
+        + bedsideLamp(215, 163, 0.83) + perfume(286, 167, "#bc677d", 0.87)
+        + perfume(323, 167, "#4293a3", 0.71) + perfume(371, 167, "#9275ac", 1.09)
+        + jar(417, 167, "#de8f62") + jar(449, 167, "#629b98", 0.8)
+        + chair(421, 214, 0.84) + bookcase(507, 46) + mobile(689, 83, 1)
+        + chest(650, 180, 284) + volumes(680, 179, 11) + houseplant(868, 177, 1.13)
+        + vine(476, -2, 9) + vine(928, -1, 14),
+        [[178, -4, 32], [406, -1, 17], [576, -9, 30], [806, -3, 33], [951, -2, 13]]);
+}
+
+function telescope(x, y) {
+    const tube = box(-74, -14, 145, 28, ink, 2) + box(-71, -11, 138, 21, "copper")
+        + box(-85, -8, 16, 16, ink) + box(-90, -12, 7, 24, "#b16b5c", 3)
+        + box(59, -20, 15, 40, ink, 3) + box(63, -18, 7, 37, gold, 2)
+        + oval(74, 0, 8, 20, ink) + oval(75, -1, 5, 16, "screen") + star(76, -7, 6)
+        + repeat(3, i => box(-63 + i * 47, -15, 6, 30, "#65334d", 2));
+    const legs = "M-56 153L0 0L56 153M0 0V153";
+    return place(x, y, line(legs, ink, 10) + line(legs, "#995056", 5)
+        + place(0, 0, tube, -28) + dot(0, 2, 14, ink) + dot(0, 2, 10, "#c77552")
+        + star(0, 2, 8, lemon));
+}
+
+function planet(x, y, size, color, ring = false) {
+    const orbit = ring ? line("M-22 -4C-61 2 62 21 22 -5", "#ffd280", 3.6) : "";
+    return line(`M${x} 0V${y}`, "#c9988d")
+        + place(x, y, dot(0, 0, 23, ink) + dot(0, 0, 21, color)
+            + fade(0.2, path("M-21 -3Q-8 2 18 -8L21 -3Q12 3 -21 1M-17 10Q0 13 20 4L16 12Q7 19 -13 16", ink))
+            + star(-10, -9, 5) + orbit, -25, size);
+}
+
+function observatory() {
+    return passage("wall", nightWindow(260, -17, 1.44, "sky") + telescope(181, 104)
+        + planet(64, 54, 0.68, "cap") + planet(416, 79, 1.09, "cushion", true)
+        + planet(486, 49, 0.6, "screen") + planet(522, 91, 0.42, "copper")
+        + chest(397, 161, 151) + volumes(430, 160, 10)
+        + mobile(651, 88, 1.23) + clock(773, 72, 0.95) + bookcase(819, 43)
+        + standingLamp(582, 115) + houseplant(732, 237, 1.05) + vine(803, -1, 15),
+        [[122, -6, 16], [360, -8, 24], [620, 2, 18], [937, -5, 37]]);
+}
+
+function inkwell(x, y) {
+    const feather = path("M0 -18Q-23 -57 -58 -78Q-63 -50 -47 -37L-55 -39Q-42 -17 0 -18Z", "pillow", ink, 2)
+        + line("M0 0Q-10 -33 -52 -67", "#f3c895", 2);
+    return place(x, y, feather + box(-15, -16, 30, 16, ink, 5) + box(-11, -21, 22, 8, ink, 2)
+        + box(-10, -20, 20, 3, gold) + star(2, -9, 5));
+}
+
+function study() {
+    const papers = repeat(4, i => place(441 - i * 6, 157 - 6 * i,
+        box(-39, 0, 82, 7, "#854257", 3) + box(-37, 1, 77, 4, "#d6a687"), 4 - i * 2));
+    return passage("wall", bookcase(62, 44) + place(327, 44, mirror(bookcase(0, 0))) + clock(383, 68, 0.9)
+        + print(455, 66, -7, 1) + print(524, 51, 5, 0.62, "flower")
+        + chest(342, 165, 303) + papers + inkwell(537, 164) + bedsideLamp(597, 158, 0.98)
+        + chair(406, 205, 1.03) + nightWindow(752, 12, 0.95, "dusk") + curtains(752, 2)
+        + houseplant(896, 237, 1.32) + vine(336, -8, 11) + vine(843, -4, 8),
+        [[210, -5, 27], [389, 2, 21], [591, -13, 26], [801, -1, 17], [963, -3, 34]]);
+}
+
+function vinyl(x, y, size = 1, color = gold) {
+    return place(x, y, dot(0, 2, 33, ink) + dot(0, 0, 31, "#3e2a47")
+        + repeat(5, i => dot(0, 0, 29 - i * 3, i % 2 ? "#392746" : "#272341"))
+        + fade(0.23, path("M-25 -14L-17 -24L20 21L8 27", "#fbc3a1"))
+        + dot(0, 0, 11, color) + dot(0, 0, 3.2, ink), 0, size);
+}
+
+function gramophone(x, y) {
+    const throat = "M45 -34C89 -55 47 -79 27 -79Q-4 -78 -17 -98";
+    const horn = path("M30 -73Q-10 -63 -55 -38L-83 -117Q-42 -127 3 -99Q15 -91 35 -86Z", "copper", ink, 3)
+        + line("M29 -80Q-15 -85 -69 -47M23 -84Q-17 -107 -78 -100", "#eeac63", 2)
+        + place(-66, -80, oval(0, 0, 28, 48, ink) + oval(0, 0, 26, 46, "#ef9a51")
+            + oval(0, 0, 22, 41, "horn") + oval(9, 5, 9, 16, "#613142")
+            + line("M-16 -22Q-10 -42 3 -37", "#ffe08d", 3), -21);
+    return place(x, y, dot(-58, -79, 96, "glowAmber") + line(throat, ink, 18)
+        + line(throat, "#e98a4c", 12) + horn + box(-75, -33, 157, 33, ink, 6)
+        + box(-72, -30, 151, 26, "#a44c4b", 5) + box(-67, -25, 141, 16, "#622f42", 4)
+        + star(0, -17, 8, gold) + oval(-10, -34, 51, 9, ink) + oval(-10, -35, 15, 4, "#db7758")
+        + line("M55 -35L53 -50L14 -41L11 -35", "#e6b583", 4));
+}
+
+function speaker(x, y) {
+    const driver = (r, cy) => dot(0, cy, r, ink) + dot(0, cy, r - 4, "#534363")
+        + dot(0, cy, r - 7, "#362b4c") + dot(0, cy, r * 0.42, ink) + dot(-3, cy - 3, r * 0.17, "#996877");
+    return place(x, y, box(-42, -141, 84, 142, ink, 7) + box(-38, -137, 76, 133, "#884554", 6)
+        + box(-33, -133, 66, 125, "#512e48", 4) + driver(21, -106) + driver(31, -50));
+}
+
+function listeningRoom() {
+    return passage("loungeWall", vinyl(107, 73, 0.88) + vinyl(186, 51, 0.69, "#6faba8")
+        + houseplant(115, 237, 1) + chest(211, 184, 427) + speaker(265, 182)
+        + gramophone(438, 182) + speaker(582, 182) + vinyl(485, 63, 0.79, "#e4756c")
+        + nightWindow(786, 15, 1.06, "dusk") + chair(726, 189, 0.88)
+        + standingLamp(893, 109) + vine(658, -3, 14),
+        [[158, -5, 26], [353, 0, 28], [552, -5, 22], [768, -8, 21], [977, 2, 37]]);
+}
+
+function flowers(x, y, scale, shade = "#ee8a76") {
+    const bloom = repeat(5, i => place(0, 0, oval(0, -9, 6, 9, shade), 72 * i))
+        + dot(0, 0, 7, "#b85a53") + dot(0, -1, 5, "#ffdc92");
+    return place(x, y, line("M-37 -65Q-3 -71 0 0Q5 -59 36 -66M0 -6V-95", "#285359", 5)
+        + path("M0 -37Q-38 -54 -34 -41Q-25 -19 0 -30M0 -20Q9 -45 28 -37Q27 -21 0 -20", "#43938a", ink)
+        + place(-35, -68, bloom, 18, 0.85) + place(37, -67, bloom, -15) + place(0, -92, bloom, -4, 1.2)
+        + path("M-21 -22H22L15 0H-15Z", "#c76656", ink, 2)
+        + box(-24, -27, 48, 9, "#ec9764", 3) + star(0, -10, 6), 0, scale);
+}
+
+function greenhouse() {
+    return passage("loungeWall", nightWindow(200, -9, 1.23, "dusk") + nightWindowSide()
+        + houseplant(76, 237, 1.29) + chest(129, 180, 339) + flowers(182, 178, 0.73)
+        + houseplant(282, 176, 1.06) + flowers(392, 178, 1.08, "#f1af53")
+        + standingLamp(482, 87) + chair(536, 189, 1.08) + houseplant(662, 237, 1.46)
+        + chest(712, 172, 227) + flowers(777, 170, 0.94, "#c88bcd") + houseplant(875, 167, 1.12)
+        + vine(310, -3, 13) + vine(332, -8, 9) + vine(346, -2, 6) + vine(588, -4, 9)
+        + vine(745, -7, 11) + vine(906, -3, 12),
+        [[155, 0, 26], [328, -6, 14], [508, -12, 21], [739, -3, 30], [960, -6, 17]]);
+}
+
+function nightWindowSide() {
+    const panes = repeat(4, i => box(12 + 74 * i, 0, 6, 151, "#38284b"));
+    return place(555, 5, box(0, 0, 315, 157, ink, 6) + box(4, 3, 307, 147, "dusk", 4)
+        + repeat(48, i => star(8 + i * 197 % 298, 7 + i * 51 % 118, 1.7 + i % 2))
+        + path("M4 131L88 85L161 120L260 73L310 112V151H4Z", "#534169") + panes
+        + box(0, 70, 314, 6, ink) + ledge(-6, 146, 322));
+}
+
+function aquarium(x, y) {
+    const fish = (shade) => path("M-12 -3Q4 -20 23 0Q7 19 -12 3L-24 10L-21 -10Z", shade, ink, 1.7)
+        + dot(13, -2, 2.2, ink) + path("M-1 -8Q9 -1 0 9L4 9Q13 -2 4 -10Z", "#ffe9a7");
+    const weeds = repeat(8, i => place(26 + 33 * i, 117,
+        path("M0 0Q-20 -17 -12 -42Q1 -27 0 -7Q6 -40 23 -44Q19 -12 0 0", i % 2 ? "#224762" : "#387d7d"), 0, 0.45 + i % 3 * 0.36));
+    const bubbles = repeat(12, i => dot(14 + (i * 69) % 279, 22 + (i * 47) % 71, 2 + i % 3, "#a2d5cb"));
+    return place(x, y, box(0, 0, 309, 136, ink, 9) + box(6, 11, 297, 110, "tank", 5)
+        + line("M7 17H302", "#a6facc", 2) + weeds + fade(0.56, bubbles)
+        + place(97, 54, fish("#fc845f"), -8, 1.17) + place(224, 71, mirror(fish(gold)), 13, 0.92)
+        + place(255, 50, mirror(fish(gold)), 18, 0.68)
+        + fade(0.13, path("M6 44L29 12H62L6 88M9 121L93 12H99L15 121", "#ddffff"))
+        + box(-3, 0, 314, 9, "#503854", 3) + box(-3, 122, 314, 9, "#59405d", 3));
+}
+
+function playroom() {
+    return passage("loungeWall", chest(53, 178, 377) + aquarium(86, 42) + houseplant(69, 175, 0.6)
+        + vine(395, -3, 10) + vine(416, -3, 6) + bookcase(456, 39) + mobile(662, 61, 0.72)
+        + chair(665, 181, 0.91) + chest(738, 167, 201) + television(773, 81)
+        + jar(917, 164, "#845995", 0.79) + vine(728, 1, 9) + vine(928, -4, 14),
+        [[156, 0, 26], [375, -7, 26], [510, 1, 21], [738, -6, 23], [961, -4, 25]]);
+}
+
+function fireplace() {
+    const fire = path("M-53 0Q-69 -19 -39 -51Q-38 -22 -28 -25Q-7 -46 -11 -87Q12 -78 24 -27Q39 -34 41 -56Q66 -20 49 0Z", "fire")
+        + path("M-33 0Q-39 -11 -22 -26Q-20 -14 -13 -14Q2 -24 -1 -47Q21 -28 28 0Z", "#fff7a9");
+    const bricks = repeat(4, row => repeat(5, i => box(3 + i * 47, 4 + row * 26, 45, 24,
+        ["#633650", "#84404f", "#69364a"][(row + i * 2) % 3], 3)));
+    const hearth = box(0, 0, 240, 152, ink, 3) + bricks + ledge(-11, -4, 262)
+        + path("M35 130V67C35 -6 205 -6 205 67V130Z", "#241933", "#985055", 5)
+        + oval(120, 90, 129, 101, "glowAmber") + place(120, 120, fire)
+        + line("M48 119H190M64 108L69 124M176 108L170 123", ink, 8);
+    return passage("loungeWall", place(140, 99, hearth) + clock(258, 52, 0.91)
+        + flowers(162, 94, 0.53) + jar(337, 93, "#c3745f") + houseplant(84, 237, 1.09)
+        + bookcase(422, 50) + standingLamp(610, 87) + print(713, 62, 7, 0.76, "flower")
+        + print(816, 58, -6, 0.95) + sofa(789, 176)
+        + vine(387, -7, 11) + vine(924, -4, 15),
+        [[201, -9, 26], [340, -5, 14], [575, -9, 30], [811, -7, 26], [963, 0, 23]]);
+}
+
+function bench(x, y, count) {
+    const panel = box(0, 0, 106, 115, "#1b3250", 2) + box(5, 8, 99, 103, "#345066", 6)
+        + box(10, 13, 89, 96, "#203453", 4) + box(34, 21, 41, 6, "#a0645e", 3);
+    return place(x, y, repeat(count, i => place(106 * i, 0, panel)) + ledge(-2, -4, count * 106 + 4));
+}
+
+function fruitBowl(x, y, scale) {
+    const fruit = repeat(5, i => place(-29 + i * 14, -29 + (i % 2) * 9,
+        line("M0 -8L-4 -19", ink, 2) + path("M-3 -11Q0 -22 12 -18Q9 -10 -3 -11", "#68ac78", ink)
+        + dot(0, 0, 13, ink) + dot(0, -1, 12, ["#ff9460", "#efc558", "#df5356", "#ff9252", "#8ab771"][i])
+        + dot(-4, -6, 3, lemon), i % 2 ? 25 : -17));
+    return place(x, y, fruit + path("M-47 -24Q-42 0 -17 0H17Q43 0 47 -24Z", "bowl", ink, 2)
+        + line("M-44 -19H44", gold, 3) + star(0, -10, 7), 0, scale);
+}
+
+function pantry() {
+    return passage("tiles", cupboard(56, 38, false) + bench(295, 169, 3) + clock(374, 65, 0.96)
+        + fruitBowl(385, 163, 1.07) + pendant(484, 41, 0.83) + houseplant(527, 161, 0.78)
+        + jar(584, 163, "#cd8460") + place(859, 38, mirror(cupboard(0, 0, false)))
+        + houseplant(904, 237, 1.02) + vine(872, -6, 8) + vine(306, 0, 13),
+        [[141, -5, 26], [286, 2, 27], [525, -9, 21], [744, -5, 30], [986, -9, 22]]);
+}
+
+function cup(x, y, scale, shade = "#ce6266") {
+    const steam = repeat(2, i => place(-10 + i * 20, -54,
+        fade(0.46, line("M0 0C-19 -15 16 -17 0 -35", "#ffeec0", 3))));
+    return place(x, y, line("M25 -36C71 -50 55 -9 27 -13", ink, 12)
+        + line("M25 -36C71 -50 55 -9 27 -13", shade, 7)
+        + oval(0, -2, 44, 6, ink) + oval(0, -4, 42, 5, "#748d9c")
+        + path("M-33 -43Q-37 1 0 -4Q37 1 33 -43Z", shade, ink, 2)
+        + oval(0, -43, 34, 8, "#eace95") + oval(0, -43, 31, 6, "#7d4144")
+        + line("M-15 -44Q-1 -38 17 -44", "#c48b6b", 2) + star(0, -22, 13, lemon) + steam, 0, scale);
+}
+
+function pancakes(x, y, scale) {
+    const stack = repeat(4, i => place(i % 2 * 4, -12 - 10 * i,
+        box(-47, -6, 94, 15, ink, 7) + box(-45, -6, 90, 12, "#d9774e", 6)
+        + oval(0, -4, 45, 6, "#f6b666")));
+    return place(x, y, oval(0, 0, 57, 7, ink) + oval(0, -3, 54, 7, "#74ada1")
+        + stack + path("M-44 -47Q0 -56 46 -47Q55 -42 23 -41Q14 -41 16 -23Q14 -10 8 -23Q10 -40 -3 -40Q-32 -38 -44 -47", "#ae4e41")
+        + box(-13, -58, 24, 12, "#ffda70", 3) + box(-12, -57, 22, 4, lemon, 2), 0, scale);
+}
+
+function breakfast() {
+    return passage("tiles", nightWindow(196, -3, 1.06, "dawn") + bench(42, 182, 5)
+        + flowers(91, 176, 0.74, "#ffbb68") + cup(207, 176, 1.14, "#498d93") + pancakes(365, 173, 1.29)
+        + cup(487, 176, 0.91) + pendant(360, 48, 0.9) + print(511, 56, 6, 0.74, "flower")
+        + fridge(598, 35) + bench(756, 161, 2) + fruitBowl(824, 155, 1) + jar(910, 155, "#ac6550", 1.2)
+        + clock(858, 61, 0.98) + vine(779, -2, 9) + vine(290, -5, 8),
+        [[196, -7, 25], [358, -6, 20], [620, -9, 26], [821, -8, 29], [964, -4, 24]]);
+}
+
+function mixer(x, y) {
+    const whisk = line("M-27 -85V-63Q-50 -49 -27 -30Q-4 -49 -27 -63V-30", "#89b5b1", 3);
+    return place(x, y, box(-76, -14, 145, 15, ink, 7) + box(-72, -13, 136, 9, "#cd5c57", 4)
+        + box(16, -87, 49, 76, ink, 13) + box(19, -89, 43, 77, "cap", 11) + whisk
+        + box(-64, -116, 130, 40, ink, 20) + box(-61, -113, 124, 33, "cap", 17)
+        + box(-49, -108, 69, 5, "#ffa672", 2) + dot(42, -96, 11, ink) + dot(42, -97, 7, gold)
+        + path("M-68 -49H13Q12 -11 -27 -12Q-60 -10 -68 -49", "bowl", ink, 2.5)
+        + box(-70, -50, 86, 6, "#afe3cf", 3) + line("M-58 -39L-51 -27", "#b9e4cf", 5));
+}
+
+function cake(x, y, scale) {
+    const tier = (width, h) => box(-width, -h, 2 * width, h, "#b56258", 5)
+        + box(-width + 2, -h / 2, 2 * width - 4, h / 5, "#ffce9c")
+        + box(-width - 1, -h, 2 * width + 2, 10, "#ffac9b", 4)
+        + repeat(7, i => dot(width * (-0.85 + i * 0.28), -h + 9, width / 7, "#ffac9b"));
+    return place(x, y, oval(0, 0, 76, 7, "#6a929a") + tier(63, 39) + place(0, -38, tier(41, 35))
+        + repeat(5, i => place(i * 16 - 32, -79, dot(0, 0, 8, "#d24e54") + dot(-2, -3, 2, lemon)))
+        + line("M0 -83V-99", "#ffb151", 6) + light(0, -106, 4));
+}
+
+function bakehouse() {
+    return passage("tiles", pans(75, 34) + bench(36, 179, 5) + jar(84, 173, "#e8ba7d", 1.27)
+        + jar(131, 173, "#ba8357") + mixer(300, 172) + fruitBowl(462, 172, 1.12)
+        + pendant(455, 56, 0.85) + cupboard(590, 49, false)
+        + standingLamp(875, 91) + vine(552, -4, 12) + vine(934, -6, 10),
+        [[222, -4, 23], [399, -5, 24], [628, -6, 32], [812, -8, 27], [969, -2, 18]]);
+}
+
+function conservatory() {
+    return passage("tiles", nightWindow(261, -24, 1.32, "dawn") + bench(56, 187, 8)
+        + houseplant(104, 180, 1.05) + cake(260, 176, 1.15)
+        + duck(386, 181, 1.28) + duck(428, 181, 0.69) + duck(463, 181, 0.56)
+        + flowers(544, 179, 0.95, "#ffc171") + kettle(687, 173) + fruitBowl(812, 178, 1.08)
+        + pendant(455, 56, 0.91) + print(786, 61, -8, 0.84, "flower") + houseplant(888, 178, 0.92)
+        + vine(128, -4, 7) + vine(391, -5, 10) + vine(583, -5, 8) + vine(923, -2, 7),
+        [[183, 0, 33], [382, -7, 19], [605, -7, 30], [798, -5, 19], [971, -3, 27]]);
+}
+
 const gradients = [
+    ramp("bowl", "#8fc1ae", "#498599", "#23566a"),
+    ramp("horn", "#e56f51", "#ae4a4b", "#873349"),
+    ramp("tank", "#64dccc", "#366e98", "#383464"),
+    ramp("fire", "#ff895a", "#ffc867", "#ffe385"),
+    ramp("mirrorGlass", "#334374", "#9476ae", "#c58898"),
     ramp("wall", "#211b40", "#674267", "#413355", "#2f2444"),
     ramp("loungeWall", "#392140", "#894858", "#542a46", "#352549"),
     ramp("dusk", "#422c72", "#b35a97", "#ffae87", "#6e5594"),
@@ -535,7 +879,21 @@ const gradients = [
 ].join("");
 
 export function room(name) {
-    const draw = {bedroom, lounge, kitchen}[name];
+    const draw = {
+        bedroom, lounge, kitchen,
+        "bedroom-2": wardrobe,
+        "bedroom-3": vanity,
+        "bedroom-4": observatory,
+        "bedroom-5": study,
+        "lounge-2": listeningRoom,
+        "lounge-3": greenhouse,
+        "lounge-4": playroom,
+        "lounge-5": fireplace,
+        "kitchen-2": pantry,
+        "kitchen-3": breakfast,
+        "kitchen-4": bakehouse,
+        "kitchen-5": conservatory,
+    }[name];
     return `<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="405" viewBox="0 0 960 270"
         stroke-linejoin="round" stroke-linecap="round">
         <defs>${gradients}</defs>

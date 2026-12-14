@@ -1,5 +1,6 @@
 # Seeded by template-core. Bevy needs the host GPU. Keep the toolchain private to this checkout.
 include game/tools/repo.mk
+include game/tools/deploy.mk
 ifneq ($(IN_DEVCONTAINER),1)
 ifneq ($(wildcard /opt/homebrew/bin/python3),)
 export PATH := /opt/homebrew/bin:$(PATH)
@@ -24,15 +25,20 @@ app: release ## package the native release for this Mac or Linux host
 	python3 game/tools/bundle.py native
 test-app: app ## launch the packaged executable and play to the end
 	python3 game/tools/smoke.py packaged
+	python3 game/tools/deploy.py tested native
 web-zip: web ## create the standalone WebAssembly site archive
 	python3 game/tools/bundle.py web
 bundle: app web-zip ## package the native app and browser site in data/dist/
+HOST_TARGETS += trim-client trim-web
+trim-client: ## rebuild project debug outputs after an interrupted link, keep dependencies
+	cd game && cargo clean --profile dev --package flatspell
+trim-web: ## free browser compiler cache without deleting any packaged builds
+	cd game && cargo clean --target-dir ../data/web-target
 trim-tools: ## discard temporary compiler files from installing wasm-bindgen
 	cd game && cargo clean --target-dir ../data/tools-target
 trim-release: ## clear the native release compiler cache after packaging
 	cd game && cargo clean --release
-trim-build: trim-tools trim-release ## free release and WebAssembly compiler caches, keep exports and dev builds
-	cd game && cargo clean --target-dir ../data/web-target
+trim-build: trim-tools trim-release trim-web ## free release and WebAssembly compiler caches, keep exports and dev builds
 probe: ## compare a running local server with the contents of data/site
 	python3 game/tools/site.py probe $(PORT)
 serve-built: ## serve the last make web output on loopback without compiling
@@ -64,7 +70,8 @@ test-remote: ## read live Bevy Remote snapshots during a desktop replay
 release: ## native release for this computer, without debug plugins
 	cd game && cargo build --locked --release --no-default-features --features client
 web: ## compile a static WebGL 2 site into data/site
-	cd game && cargo build --locked --no-default-features --features client --profile web --target wasm32-unknown-unknown --target-dir ../data/web-target
+	# Avoid embedding the local account name in shared WebAssembly panic locations.
+	cd game && RUSTFLAGS="$${RUSTFLAGS:-} --remap-path-prefix=$$HOME=/builder" cargo build --locked --no-default-features --features client --profile web --target wasm32-unknown-unknown --target-dir ../data/web-target
 	python3 game/tools/site.py build
 serve: web ## serve the web build on loopback (override PORT=...)
 	python3 game/tools/site.py serve $(PORT)
@@ -99,14 +106,15 @@ check: game-check ## full template and game gate
 test-native: build ## replay the level solution in the native client and capture frames
 	python3 game/tools/smoke.py native
 preview: test-native ## refresh the README screenshot from a passing playthrough
-	cp logs/native-bedroom.png docs/bedroom.png
+	cd game/art && node preview.mjs
 test-gallery: art-export ## check the offline sprite viewer in Chrome
 	cd game/art && node test-gallery.mjs
 test-web: web ## launch and exercise the WebGL build using Chrome
 	$(MAKE) smoke-web
+	python3 game/tools/deploy.py tested web
 smoke-web: ## exercise the current static site without rebuilding
 	cd game/art && node test-web.mjs
-verify: check test-native test-gallery test-web test-remote ## all checks including both GPU runs
+verify: check test-deploy test-native test-gallery test-web test-remote ## all checks including both GPU runs
 
 bump-deps: ## update compatible Cargo and npm dependencies, resync tools, then run the gate
 	cd game && cargo update

@@ -14,6 +14,8 @@ use flatspell::{Game, Input, Player, Status};
 struct Buttons {
     held: Input,
     tapped_cast: bool,
+    tapped_down: bool,
+    tapped_upcast: bool,
 }
 
 impl Buttons {
@@ -22,6 +24,8 @@ impl Buttons {
         self.held.jump = false;
         self.held.switch = false;
         action.attack |= std::mem::take(&mut self.tapped_cast);
+        action.crouch |= std::mem::take(&mut self.tapped_down);
+        action.upcast |= std::mem::take(&mut self.tapped_upcast);
         action
     }
 }
@@ -42,6 +46,8 @@ pub struct Session {
     pub boxes: bool,
     pub single_step: bool,
     pub scroll: f32,
+    /// Start the lock animation only once the party can actually see it.
+    pub door_seen: Option<u64>,
     pub companion: Player,
     pub animation: [Animator; 2],
     pub buddy: Buddy,
@@ -66,6 +72,7 @@ impl Default for Session {
             boxes: false,
             single_step: false,
             scroll: 0.,
+            door_seen: None,
             trail: default(),
             bursts: default(),
             buttons: default(),
@@ -81,6 +88,7 @@ impl Session {
     fn reset_view(&mut self) {
         self.scroll = (self.game.player.x - 180.).clamp(0., self.game.room.width - WIDTH);
         self.animation = default();
+        self.door_seen = None;
         self.buddy = Buddy::at_spawn(&self.game);
         self.trail.clear();
         self.bursts.clear();
@@ -130,9 +138,13 @@ impl Session {
         } else {
             self.buttons.take()
         };
-        self.started |= action.axis != 0. || action.jump || action.attack || action.switch;
+        self.started |= action.axis != 0.
+            || action.jump
+            || action.attack
+            || action.switch
+            || action.crouch
+            || action.upcast;
         let old = self.game.player;
-        let hits = self.game.hits;
         let buddy = self.game.buddy;
         let stars = self.game.stars;
         let room_index = self.game.room_index;
@@ -169,9 +181,8 @@ impl Session {
                 colour,
             })
         };
-        if action.switch || self.game.hits > hits {
-            let offset = if action.switch { 0. } else { p.facing * 27. };
-            burst(p.x + offset, p.y + 13., Color::srgb_u8(119, 255, 231));
+        if action.switch {
+            burst(p.x, p.y + 13., Color::srgb_u8(119, 255, 231));
         }
         if self.game.stars > stars {
             burst(p.x, p.y + 21., Color::srgb_u8(255, 218, 95));
@@ -182,37 +193,7 @@ impl Session {
         if p.grounded && !old.grounded && old.vy < -100. {
             burst(p.x, p.y + 1., Color::srgba(1., 0.85, 0.64, 0.5));
         }
-        // A short history gives the companion the exact arcs the leader took.
-        self.trail.push_back(p);
-        if self.trail.len() > 12 {
-            let mut follower = self.trail.pop_front().unwrap();
-            if (follower.x - p.x).abs() < 23. && p.grounded && follower.grounded {
-                let left = p.x - 25.;
-                let right = p.x + 25.;
-                let fits =
-                    |x: f32| {
-                        x >= 8.
-                            && x <= self.game.room.width - 8.
-                            && !self.game.room.platforms.iter().any(|b| {
-                                b.solid && b.top() > p.y && x > b.x - 7. && x < b.x + b.w + 7.
-                            })
-                    };
-                let target = if (p.facing > 0. && fits(left)) || !fits(right) {
-                    left
-                } else {
-                    right
-                };
-                follower.x = self.companion.x.lerp(target, 0.2);
-                follower.y = self
-                    .game
-                    .room
-                    .platforms
-                    .iter()
-                    .filter(|b| b.top() <= p.y && b.x <= follower.x && b.x + b.w >= follower.x)
-                    .fold(self.game.room.floor, |h, b| h.max(b.top()));
-            }
-            self.companion = follower;
-        }
+        follow(&mut self.trail, &mut self.companion, &self.game);
         let star = self.game.stars > stars;
         if self.game.buddy && !buddy {
             info!("FLATSPELL buddy=joined");
@@ -233,7 +214,67 @@ impl Session {
         );
         let goal = (p.x - 192.).clamp(0., self.game.room.width - WIDTH);
         self.scroll = self.scroll.lerp(goal, 0.14);
+        if self.game.unlocked() && self.game.room.exit - self.scroll < WIDTH - 17. {
+            self.door_seen.get_or_insert(self.game.tick);
+        }
     }
+}
+
+/// Keep the delayed vertical arc, but measure spacing even while in the air.
+/// If the lead hasn't travelled far enough to make a gap, the companion
+/// jumps from their own feet. Never pull them through a wall or snap on a turn.
+fn follow(trail: &mut VecDeque<Player>, companion: &mut Player, game: &Game) {
+    let lead = game.player;
+    trail.push_back(lead);
+    if trail.len() <= 12 {
+        return;
+    }
+    let mut delayed = trail.pop_front().unwrap();
+    let room = &game.room;
+    let fits = |x: f32| {
+        (7.0..=room.width - 7.).contains(&x)
+            && !room
+                .platforms
+                .iter()
+                .any(|b| b.solid && b.top() > delayed.y && x > b.x - 7. && x < b.x + b.w + 7.)
+    };
+    let gap = delayed.x - lead.x;
+    let mut target = delayed.x;
+    if gap.abs() < 26. {
+        let side = if gap.abs() > 4. {
+            gap.signum()
+        } else if (companion.x - lead.x).abs() > 1. {
+            (companion.x - lead.x).signum()
+        } else {
+            -lead.facing
+        };
+        // At the edge of a shelf, prefer the side on the same landing.
+        let candidates = [lead.x + side * 26., lead.x - side * 26.];
+        let supported = |x: f32| {
+            !delayed.grounded
+                || delayed.y == room.floor
+                || room
+                    .platforms
+                    .iter()
+                    .any(|b| b.top() == delayed.y && x >= b.x - 4. && x <= b.x + b.w + 4.)
+        };
+        if let Some(&x) = candidates.iter().find(|&&x| fits(x) && supported(x)) {
+            target = x;
+        }
+    }
+    let step = (target - companion.x).clamp(-4., 4.);
+    delayed.x = companion.x + step;
+    delayed.vx = step * 60.;
+    if delayed.grounded {
+        delayed.y = room
+            .platforms
+            .iter()
+            .filter(|b| {
+                b.top() <= delayed.y && b.x <= delayed.x + 5. && b.x + b.w >= delayed.x - 5.
+            })
+            .fold(room.floor, |y, b| y.max(b.top()));
+    }
+    *companion = delayed;
 }
 
 pub fn sample(
@@ -290,7 +331,11 @@ pub fn sample(
     }
     let right = keys.any_pressed([KeyD, ArrowRight]) || held(Pad::DPadRight);
     let left = keys.any_pressed([KeyA, ArrowLeft]) || held(Pad::DPadLeft);
-    let jump = [Space, ArrowUp, KeyW];
+    let jump = [ArrowUp, KeyW];
+    let down = [KeyS, ArrowDown];
+    let duck = keys.any_pressed(down)
+        || held(Pad::DPadDown)
+        || pad.is_some_and(|p| p.left_stick().y < -0.6);
     let buttons = &mut session.buttons;
     buttons.held.axis = if left || right {
         f32::from(u8::from(right)) - f32::from(u8::from(left))
@@ -300,8 +345,18 @@ pub fn sample(
         0.
     };
     buttons.held.jump_held = keys.any_pressed(jump) || held(Pad::South);
-    buttons.held.attack = keys.just_pressed(KeyJ) || keys.pressed(KeyJ) || held(Pad::West);
-    buttons.held.switch |= keys.just_pressed(KeyQ) || tap(Pad::North);
+    buttons.held.attack = keys.pressed(Space) || held(Pad::West);
+    buttons.held.switch |= keys.just_pressed(KeyJ) || tap(Pad::North);
+    buttons.held.crouch = duck;
+    buttons.held.upcast = keys.pressed(KeyE) || held(Pad::East);
+    if keys.any_just_pressed(down) || tap(Pad::DPadDown) {
+        info!("FLATSPELL crouch");
+        buttons.tapped_down = true;
+    }
+    if keys.just_pressed(KeyE) || tap(Pad::East) {
+        info!("FLATSPELL upcast");
+        buttons.tapped_upcast = true;
+    }
     if keys.any_just_pressed([KeyD, ArrowRight, KeyA, ArrowLeft]) {
         info!("FLATSPELL move");
     }
@@ -309,7 +364,7 @@ pub fn sample(
         info!("FLATSPELL jump");
         buttons.held.jump = true;
     }
-    if keys.just_pressed(KeyJ) || tap(Pad::West) {
+    if keys.just_pressed(Space) || tap(Pad::West) {
         info!("FLATSPELL attack");
         buttons.tapped_cast = true;
     }
@@ -322,6 +377,77 @@ pub fn advance(mut session: ResMut<Session>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_standing_jump_keeps_both_takeoff_points_and_the_delayed_arc() {
+        let mut s = Session::default();
+        for _ in 0..30 {
+            s.step();
+        }
+        let x = s.companion.x;
+        let mut heights = Vec::new();
+        s.buttons.held.jump = true;
+        s.buttons.held.jump_held = true;
+        for i in 0..90 {
+            s.step();
+            heights.push(s.game.player.y);
+            assert!((x - s.companion.x).abs() < 0.1, "tick {i}");
+            if i >= 12 {
+                assert_eq!(s.companion.y, heights[i - 12]);
+            }
+        }
+        assert!(heights[25] > 100.);
+    }
+
+    #[test]
+    fn running_takeoff_does_not_teleport_the_follower() {
+        let mut s = Session::default();
+        s.buttons.held.axis = 1.;
+        s.buttons.held.jump_held = true;
+        for i in 0..82 {
+            s.buttons.held.jump = i == 23;
+            let x = s.companion.x;
+            s.step();
+            assert!((s.companion.x - x).abs() < 4.01);
+            if i > 17 {
+                assert!((s.companion.x - s.game.player.x).abs() >= 22.);
+            }
+        }
+        assert_eq!(s.companion.y, s.game.room.platforms[0].top());
+    }
+
+    #[test]
+    fn keyboard_mapping_and_short_special_taps_are_preserved() {
+        use KeyCode::*;
+        let mut app = App::new();
+        app.init_resource::<Session>()
+            .init_resource::<ButtonInput<KeyCode>>()
+            .add_systems(Update, sample);
+        for key in [KeyW, KeyA, KeyS, KeyJ, KeyE, Space] {
+            app.world_mut()
+                .resource_mut::<ButtonInput<KeyCode>>()
+                .press(key);
+        }
+        app.update();
+        let mut s = app.world_mut().resource_mut::<Session>();
+        let action = s.buttons.take();
+        assert_eq!(action.axis, -1.);
+        assert!(
+            action.jump
+                && action.jump_held
+                && action.attack
+                && action.switch
+                && action.upcast
+                && action.crouch
+        );
+        assert!(!s.buttons.take().switch);
+        s.buttons.tapped_down = true;
+        s.buttons.tapped_upcast = true;
+        s.buttons.held = default();
+        let tap = s.buttons.take();
+        assert!(tap.crouch && tap.upcast);
+        assert!(!s.buttons.take().crouch && !s.buttons.take().upcast);
+    }
 
     #[test]
     fn controller_drives_the_same_actions_including_pause_and_retry() {
@@ -424,7 +550,7 @@ mod tests {
         let mut s = Session::default();
         s.game.tuning.gravity = 200.;
         s.demo();
-        for _ in 0..1500 {
+        for _ in 0..7400 {
             s.step();
             assert!((0.0..=s.game.room.width - WIDTH).contains(&s.scroll));
         }

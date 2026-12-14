@@ -51,6 +51,25 @@ fn invalid_sizes_crops_names_and_overlap_are_rejected() {
 }
 
 #[test]
+fn missing_and_duplicated_room_panels_are_rejected() {
+    invalid(
+        |a| {
+            a.panels.pop();
+        },
+        "Missing scene panels",
+    );
+    invalid(|a| a.panels[0].clear(), "Missing first panel");
+    invalid(
+        |a| a.panels[0].push("bedroom".into()),
+        "Invalid scene panel",
+    );
+    invalid(
+        |a| a.panels[0].push("../unsafe".into()),
+        "Invalid scene panel",
+    );
+}
+
+#[test]
 fn broken_animation_links_or_timings_are_rejected() {
     invalid(|a| a.tick_hz = 120, "clock");
     invalid(|a| a.scenes.clear(), "scene");
