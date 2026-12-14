@@ -521,6 +521,31 @@ mod tests {
     }
 
     #[test]
+    fn confirming_a_defeated_campaign_respawns_without_casting() {
+        let mut s = title();
+        let mut defeated = Game::new();
+        defeated.status = Status::Dead;
+        defeated.player.hp = 0;
+        s.menu.slot.current = Some(defeated);
+        let mut app = App::new();
+        let mut keys = ButtonInput::default();
+        keys.press(KeyCode::Space);
+        app.insert_resource(s)
+            .insert_resource(keys)
+            .add_systems(Update, (sample, advance).chain());
+        app.update();
+        app.world_mut()
+            .resource_mut::<ButtonInput<KeyCode>>()
+            .clear();
+        for _ in 0..30 {
+            app.update();
+            let s = app.world().resource::<Session>();
+            assert!(!s.paused() && s.game.status == Status::Playing);
+            assert!(s.game.player.attack == 0 && s.game.projectiles.is_empty());
+        }
+    }
+
+    #[test]
     fn held_cast_does_not_block_movement_or_jumping_through_a_door() {
         use KeyCode::*;
         let mut s = Session::default();

@@ -108,8 +108,9 @@ impl Menu {
     }
 
     pub fn close(&mut self) {
-        // View resets also happen when walking through a door.
-        self.guard = self.page.take().is_some();
+        // A door reset never starts a guard. A second reset (Continue after
+        // defeat) must leave an unconsumed menu press guarded until sampled.
+        self.guard |= self.page.take().is_some();
         self.focus = 0;
     }
 
