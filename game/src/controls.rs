@@ -54,6 +54,8 @@ pub struct Session {
     pub game: Game,
     pub menu: Menu,
     pub audio: crate::audio::Preferences,
+    /// All fixed ticks since the last render, cleared once in PreUpdate.
+    pub events: Vec<flatspell::GameEvent>,
     pub replay: bool,
     pub inspecting: bool,
     pub boxes: bool,
@@ -81,6 +83,7 @@ impl Default for Session {
             game,
             menu: default(),
             audio: default(),
+            events: default(),
             replay: false,
             inspecting: false,
             boxes: false,
@@ -175,7 +178,8 @@ impl Session {
         let buddy = self.game.buddy;
         let stars = self.game.stars;
         let room_index = self.game.room_index;
-        self.game.step(action);
+        self.game
+            .step_with_events(action, |event| self.events.push(event));
         if room_index != self.game.room_index
             || self.game.status != Status::Playing
             || (self.started && self.game.tick.is_multiple_of(120))
@@ -327,6 +331,7 @@ pub fn sample(
 ) {
     use GamepadButton as Pad;
     use KeyCode::*;
+    session.events.clear();
     let pad = pads.iter().next();
     let held = |b| pad.is_some_and(|p| p.pressed(b));
     let tap = |b| pad.is_some_and(|p| p.just_pressed(b));

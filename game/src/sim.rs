@@ -1,7 +1,21 @@
 use crate::{
-    Chest, DT, DropNug, EnemyKind, EnemySpawn, Impact, Pickup, Player, Projectile, ROOM_COUNT,
-    Room, STARS_PER_ROOM, Tuning, level::ENEMY_HALF_WIDTH,
+    Chest, DT, DropNug, EnemyKind, EnemySpawn, Impact, Pickup, PickupKind, Player, Projectile,
+    ROOM_COUNT, Room, STARS_PER_ROOM, Spell, Tuning, level::ENEMY_HALF_WIDTH,
 };
+
+/// Facts emitted by one fixed tick. They never enter saves or replay input.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GameEvent {
+    Jump,
+    Cast(Spell),
+    Slam,
+    Spring,
+    Pickup(PickupKind),
+    Hurt,
+    Unlock,
+    Swap,
+    Buddy,
+}
 
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Input {
@@ -176,6 +190,11 @@ impl Game {
 
     /// Advance exactly 1/60 of a second. Frozen states wait for an explicit retry.
     pub fn step(&mut self, input: Input) {
+        self.step_with_events(input, |_| {});
+    }
+
+    /// Observe accepted actions even if the same tick ends a room or a run.
+    pub fn step_with_events(&mut self, input: Input, mut emit: impl FnMut(GameEvent)) {
         if self.status != Status::Playing {
             return;
         }
@@ -188,19 +207,33 @@ impl Game {
         });
         if input.switch {
             self.active ^= 1;
+            emit(GameEvent::Swap);
         }
-        self.player
-            .advance(input, &self.room, self.tuning, self.active);
+        if self
+            .player
+            .advance(input, &self.room, self.tuning, self.active)
+        {
+            emit(GameEvent::Jump);
+        }
+        if self.player.bounced {
+            emit(GameEvent::Spring);
+        }
+        if self.player.slammed {
+            emit(GameEvent::Slam);
+        }
         if self.player.attack == crate::CAST_TICKS && self.can_wake_buddy() {
             self.buddy = true;
+            emit(GameEvent::Buddy);
         }
-        self.collect();
-        if self.unlocked() {
-            self.unlocked_at.get_or_insert(self.tick);
+        self.collect(|kind| emit(GameEvent::Pickup(kind)));
+        if self.unlocked() && self.unlocked_at.is_none() {
+            self.unlocked_at = Some(self.tick);
+            emit(GameEvent::Unlock);
         }
-        self.fight();
+        self.fight(|spell| emit(GameEvent::Cast(spell)));
         self.resolve_danger();
         if self.player.hurt == crate::IMMUNITY_TICKS {
+            emit(GameEvent::Hurt);
             self.scatter();
         }
 

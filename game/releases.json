@@ -61,5 +61,15 @@
       "Find both switches under Controls.",
       "Pause to pick up the beat where you left it."
     ]
+  },
+  {
+    "version": "0.1.5",
+    "title": "Dice, chimes and little squeaks",
+    "lines": [
+      "Listen for the rattle of a die and the zip",
+      "of a missile. Each pickup has a sound.",
+      "The door chimes when you get all three stars.",
+      "N toggles effects. M still controls music."
+    ]
   }
 ]

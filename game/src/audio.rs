@@ -1,7 +1,10 @@
 //! Client-only output. The game clock supplies state, never the sample position.
 use crate::Session;
 use bevy::prelude::*;
-use flatspell::music::{RATE, theme};
+use flatspell::{
+    music::{RATE, theme},
+    sound::Cue,
+};
 use serde::{Deserialize, Serialize};
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -64,7 +67,7 @@ pub fn install(app: &mut App) {
     .add_systems(Update, sync);
 }
 
-fn sync(session: Res<Session>, mut player: NonSendMut<Player>) {
+fn sync(session: Res<Session>, mut player: NonSendMut<Player>, mut cues: Local<Vec<Cue>>) {
     let prefs = session.audio;
     if player.prefs != prefs {
         player.prefs = prefs;
@@ -72,9 +75,11 @@ fn sync(session: Res<Session>, mut player: NonSendMut<Player>) {
             storage::write_audio(&text);
         }
     }
+    cues.clear();
+    cues.extend(session.events.iter().copied().map(Cue::from));
     player
         .output
-        .update(!session.paused(), prefs.music, prefs.effects);
+        .update(!session.paused(), prefs.music, prefs.effects, &cues);
 }
 
 #[cfg(test)]

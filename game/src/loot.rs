@@ -97,7 +97,7 @@ impl Game {
         }
     }
 
-    pub(crate) fn collect(&mut self) {
+    pub(crate) fn collect(&mut self, mut picked: impl FnMut(PickupKind)) {
         let r = PICKUP_RADIUS;
         self.pickups.retain_mut(|item| {
             if self.magnet_ticks > 0 && item.kind == PickupKind::Nug {
@@ -126,6 +126,7 @@ impl Game {
                     });
                 }
             }
+            picked(item.kind);
             let (kind, size) = match item.kind {
                 PickupKind::Nug => (Effect::Pickup, 10.),
                 PickupKind::Chest | PickupKind::Magnet => (Effect::Treasure, 28.),
@@ -147,6 +148,7 @@ impl Game {
                 pull(self.player, &mut n.x, &mut n.y);
             }
             if self.player.touches(n.x - r, n.y - r, 2. * r, 2. * r) {
+                picked(PickupKind::Nug);
                 self.nugs += n.value;
                 self.impacts.push(Impact::at(Effect::Pickup, n.x, n.y, 11.));
                 return false;

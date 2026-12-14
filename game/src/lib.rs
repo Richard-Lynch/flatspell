@@ -11,6 +11,7 @@ mod movement;
 pub mod music;
 mod save;
 mod sim;
+pub mod sound;
 pub use save::MAX_SAVE_BYTES;
 
 pub use level::{
@@ -21,7 +22,7 @@ pub use movement::{
     CAST_TICKS, CROUCH_HEIGHT, IMMUNITY_TICKS, PLAYER_HEIGHT, PLAYER_WIDTH, Player, SLIDE_TICKS,
     Tuning,
 };
-pub use sim::{Enemy, Game, Input, Status};
+pub use sim::{Enemy, Game, GameEvent, Input, Status};
 
 pub const TICKS_PER_SECOND: u32 = 60;
 const DT: f32 = 1.0 / TICKS_PER_SECOND as f32;
