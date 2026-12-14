@@ -35,13 +35,13 @@ impl Output {
     }
 
     pub(super) fn update(&mut self, playing: bool, music: bool, effects: bool, cues: &[Cue]) {
-        let was_playing = self.last.0;
         if self.last != (playing, music, effects) {
             self.last = (playing, music, effects);
             let _ = playback(playing, music, effects);
         }
-        // A fatal hit can open the menu in the very tick that emitted it.
-        if effects && (playing || was_playing) {
+        // Continue and a fatal hit can share one display frame. Neither
+        // menu snapshot says "playing", but the tick still made a sound.
+        if effects {
             for &cue in cues {
                 let _ = trigger(cue as u8);
             }

@@ -101,4 +101,5 @@ browser context are discarded so they cannot pile up on the next click.
   signal with silence before sending it to the speakers.
 - `make test-web` checks the actual gain output in Chrome, a frozen pause
   clock, preference recovery, keyboard actions, retry, three star pickups
-  and one unlock per room, plus the fallback when the audio API is absent.
+  and one unlock per room. It also loads a one-heart run a single step
+  from defeat at a reduced frame rate and checks the no-audio fallback.

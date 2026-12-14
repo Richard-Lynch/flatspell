@@ -384,6 +384,28 @@ async function exercise(page, log) {
   }
   assert.equal((await readMusic()).starts, 1, 'Replay restarted the score');
   assert.equal(await current(), checkpoint, 'Replay overwrote the campaign');
+  // A restored run can enter play and hit a spill in a single display
+  // frame. Slow this one page load so at least one fixed tick is due.
+  const lastStep = await readFile(join(logs, 'last-step.json'), 'utf8');
+  const restoredAt = markers.length;
+  await page.evaluate(raw => localStorage.setItem('flatspell.save', raw), lastStep);
+  await page.addInitScript(raw => {
+    if (localStorage.getItem('flatspell.save') !== raw) return;
+    const frame = requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = cb => frame(() => setTimeout(() => cb(performance.now()), 60));
+  }, lastStep);
+  await page.reload({waitUntil:'domcontentloaded'});
+  await expect('ready', restoredAt, Date.now() + 40_000);
+  await canvas.focus();
+  await page.keyboard.press('Shift');
+  await press('Enter', 'dead');
+  await page.waitForFunction(() => window.readEffects().some(e => e.cue === 'Hurt' && e.ended),
+    null, {timeout: 10_000});
+  const lastHit = (await readEffects()).filter(e => e.cue === 'Hurt');
+  assert.equal(lastHit.length, 1);
+  assert(lastHit[0].rms > .0001, 'Last hit was silent');
+  log('Final hit after Continue ' + JSON.stringify(lastHit[0]));
+  await page.evaluate(raw => localStorage.setItem('flatspell.save', raw), checkpoint);
   // A fresh, compact title has Continue and both recovery slots occupied.
   const small = markers.length;
   await page.addInitScript(() => {

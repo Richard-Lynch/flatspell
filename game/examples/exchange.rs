@@ -22,6 +22,17 @@ fn main() {
             }
             assert!(game.buddy && !game.player.grounded && !game.projectiles.is_empty());
             fs::write("../logs/from-native.json", game.save_json().unwrap()).unwrap();
+
+            // A restored game can enter and leave play in the very same frame.
+            let mut last = Game::new();
+            let spill = &last.room.hazards[0];
+            last.player.x = spill.x - flatspell::PLAYER_WIDTH / 2. - 0.5;
+            last.player.vx = last.tuning.run_speed;
+            last.player.hp = 1;
+            let snapshot = last.save_json().unwrap();
+            last.step(Input::default());
+            assert_eq!(last.status, flatspell::Status::Dead);
+            fs::write("../logs/last-step.json", snapshot).unwrap();
         }
         Some("verify") => {
             let file = fs::read_to_string("../logs/from-browser.json").unwrap();
