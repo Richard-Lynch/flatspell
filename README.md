@@ -47,6 +47,11 @@ or move the left stick. Confirm with Enter, Space or the bottom face button.
 Escape or the right face button goes back. Open **Choose room** on the title
 or pause screen to practise a level without changing your campaign.
 
+**New game** opens with [a wish gone wrong](docs/story.md). Advance with
+Space or Enter, skip with Escape, pause with P or use R for still shots.
+**Watch intro** lets you replay it without touching a campaign. **Continue**
+goes straight back into the game.
+
 **Controls** has separate music and effects switches. In a browser, press a key or click the game to enable audio. Hear [the original theme and all 13 effects](docs/audio.md) with `make soundtrack`.
 
 **Save files** lets you back up, restore or transfer a run between the app

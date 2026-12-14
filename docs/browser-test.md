@@ -24,8 +24,10 @@ even on a machine without a GPU. It does not benchmark hardware performance.
    the text width, speaker order, frozen tick and paused soundtrack. Hold jump
    and cast through dismissal, then reopen and skip with Escape. Check for
    stray actions and sounds. Return to the title without creating a save.
-   Use Space to start, check
-   that it did not trigger a cast, and confirm a live WebGL 2 context.
+   Use Space to start [the opening](story.md). Check the speaker text,
+   pause and resume, switch between still shots and animation, toggle audio
+   and hold jump and cast through the handoff. Inspect `logs/web-intro-*.png`
+   and `logs/web-bedroom.png` and confirm a live WebGL 2 context.
 2. Send D, W, S, Space, Q, E and P to move, jump, duck, cast, switch to Iulia, aim up and pause.
    Each key waits for a fresh acknowledgement in the game console. Hold Q through the swap and check that only one change of leader occurs.
 3. Reload the campaign, cancel New game, make a backup, export a JSON file and
@@ -37,7 +39,9 @@ even on a machine without a GPU. It does not benchmark hardware performance.
    in order. Each room must have at least 100 distinct sampled colours after
    quantisation, and more than 10% of samples must change substantially between rooms.
 5. Reload at 480 × 270 with the saved campaign and backup. Open Release notes,
-   check the compact frame, return to the title and compare both slots byte for byte.
+   check the compact frame and return to the title. With browser audio disabled
+   and reduced motion requested, choose Watch intro, check the still default,
+   skip back to the title and compare both slots byte for byte.
 
 ## Diagnosing failures
 

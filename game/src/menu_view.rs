@@ -1,4 +1,5 @@
 //! The menu uses the same sprites, frame timings and 480 × 270 stage as the game.
+mod intro;
 use crate::{
     Session,
     atlas::{actor, ambient, brush_buddy, loot, magic, prop},
@@ -18,6 +19,10 @@ const MINT: Color = Color::srgb(0.55, 1., 0.86);
 const LILAC: Color = Color::srgb(0.84, 0.76, 0.88);
 
 pub fn paint(f: &mut Frame, art: &Art, s: &Session, page: Page) {
+    if page == Page::Intro {
+        intro::paint(f, art, s);
+        return;
+    }
     if page == Page::Talk {
         talk(f, art, s);
         return;
@@ -192,7 +197,7 @@ pub fn paint(f: &mut Frame, art: &Art, s: &Session, page: Page) {
                 };
                 f.text(position, 240., 78., 9.4, LILAC);
             }
-            Page::Title | Page::Talk => unreachable!(),
+            Page::Title | Page::Talk | Page::Intro => unreachable!(),
         }
     }
     for (i, b) in m.buttons().into_iter().enumerate() {
@@ -299,7 +304,45 @@ fn button(f: &mut Frame, a: &Art, s: &Session, b: &Button, active: bool, t: f32)
     let Vec2 { x, y } = b.centre;
     let Vec2 { x: w, y: h } = b.size;
     let label = match b.action {
-        Action::Back if s.menu.page == Some(Page::Talk) => {
+        Action::IntroPause => match (s.using_pad, s.menu.intro.paused) {
+            (true, false) => "Start   Pause",
+            (true, true) => "Start   Resume",
+            (false, false) => "P   Pause",
+            (false, true) => "P   Resume",
+        },
+        Action::IntroMotion => match (s.using_pad, s.menu.intro.still) {
+            (true, false) => "X   Still shots",
+            (true, true) => "X   Animate",
+            (false, false) => "R   Still shots",
+            (false, true) => "R   Animate",
+        },
+        Action::NextLine if s.menu.page == Some(Page::Intro) => {
+            let i = &s.menu.intro;
+            if i.paused {
+                if s.using_pad {
+                    "A   Resume"
+                } else {
+                    "Space   Resume"
+                }
+            } else if i.finished() && !i.preview {
+                if s.using_pad {
+                    "A   Play"
+                } else {
+                    "Space   Play"
+                }
+            } else if i.finished() {
+                if s.using_pad {
+                    "A   Done"
+                } else {
+                    "Space   Done"
+                }
+            } else if s.using_pad {
+                "A   Next"
+            } else {
+                "Space   Next"
+            }
+        }
+        Action::Back if matches!(s.menu.page, Some(Page::Talk | Page::Intro)) => {
             if s.using_pad {
                 "B   Skip"
             } else {
@@ -350,7 +393,11 @@ fn button(f: &mut Frame, a: &Art, s: &Session, b: &Button, active: bool, t: f32)
     };
     if active {
         selected(f, a, vec2(x, y), w, h);
-        let inset = if matches!(b.action, Action::Music | Action::Effects) {
+        let inset = if matches!(
+            b.action,
+            Action::Music | Action::Effects | Action::IntroPause | Action::IntroMotion
+        ) || s.menu.page == Some(Page::Intro)
+        {
             8.
         } else {
             16.
@@ -366,7 +413,11 @@ fn button(f: &mut Frame, a: &Art, s: &Session, b: &Button, active: bool, t: f32)
         label,
         x,
         y + 0.6,
-        if matches!(b.action, Action::Music | Action::Effects) {
+        if matches!(
+            b.action,
+            Action::Music | Action::Effects | Action::IntroPause | Action::IntroMotion
+        ) || s.menu.page == Some(Page::Intro)
+        {
             9.5
         } else if h > 24. {
             12.4

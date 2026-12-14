@@ -104,6 +104,7 @@ mod tests {
         click(&mut s, 240.);
         assert_eq!(s.menu.page, Some(Page::Title));
         s.choose(Action::Start);
+        s.choose(Action::Back);
         s.pause();
         s.choose(Action::Rooms);
         s.choose(Action::Practice(1));

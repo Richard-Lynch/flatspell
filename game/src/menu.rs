@@ -1,5 +1,6 @@
 //! Keyboard, controller and pointer navigation share the same visible options.
 //! Presentation lives in menu_view. None means the game owns input.
+mod intro;
 use crate::{HEIGHT, Session, WIDTH, slot::Slot};
 use bevy::prelude::*;
 use flatspell::{Game, ROOM_COUNT, Status};
@@ -16,6 +17,7 @@ pub enum Page {
     Files,
     Notes,
     Talk,
+    Intro,
     Confirm(Action),
 }
 
@@ -40,6 +42,9 @@ pub enum Action {
     Notes,
     Older,
     Newer,
+    WatchIntro,
+    IntroPause,
+    IntroMotion,
     NextLine,
     Back,
     Confirm,
@@ -67,6 +72,9 @@ impl Action {
             Self::Notes => "Release notes",
             Self::Older => "Older",
             Self::Newer => "Newer",
+            Self::WatchIntro => "Watch intro",
+            Self::IntroPause => "Pause",
+            Self::IntroMotion => "Motion",
             Self::NextLine => "Next",
             Self::Back => "Back",
             Self::Confirm => "Confirm",
@@ -88,6 +96,7 @@ pub struct Menu {
     pub tilted: bool,
     pub release: usize,
     pub talk_line: usize,
+    pub intro: intro::Intro,
 }
 
 pub struct Button {
@@ -163,7 +172,16 @@ impl Menu {
                     26.,
                     30.,
                 );
+                if crate::opening::script().triggers.title_replay {
+                    items.push(Button::new(WatchIntro, 83., 34., 128., 17.));
+                }
                 items.push(Button::new(Notes, 397., 13., 128., 18.));
+            }
+            Page::Intro => {
+                items.push(Button::new(NextLine, 398., 18., 127., 23.));
+                items.push(Button::new(Back, 280., 18., 91., 23.));
+                items.push(Button::new(IntroPause, 178., 18., 96., 23.));
+                items.push(Button::new(IntroMotion, 70., 18., 105., 23.));
             }
             Page::Talk => {
                 items.push(Button::new(NextLine, 304., 73., 138., 24.));
@@ -262,7 +280,15 @@ impl Menu {
         if keys.just_pressed(Escape) || tap(Pad::East) {
             return Some(Action::Back);
         }
-        if self.page == Some(Page::Talk) {
+        if self.page == Some(Page::Intro) {
+            if keys.just_pressed(KeyP) || tap(Pad::Start) {
+                return Some(Action::IntroPause);
+            }
+            if keys.just_pressed(KeyR) || tap(Pad::West) {
+                return Some(Action::IntroMotion);
+            }
+        }
+        if matches!(self.page, Some(Page::Talk | Page::Intro)) {
             // Navigation taps must never select Skip by accident.
             return (keys.any_just_pressed([Enter, NumpadEnter, Space]) || tap(Pad::South))
                 .then_some(Action::NextLine);
@@ -311,6 +337,7 @@ impl Session {
         if storage {
             s.menu.slot = Slot::open();
         }
+        s.menu.intro.still = !testing && intro::Intro::preferred_still();
         s.menu.open(Page::Title);
         s
     }
@@ -352,8 +379,12 @@ impl Session {
         let slot = &mut self.menu.slot;
         info!("FLATSPELL choose={action:?}");
         match action {
+            WatchIntro => self.open_intro(true),
+            IntroPause | IntroMotion => self.intro_input(action),
+            NextLine if page == Page::Intro => self.intro_input(action),
             NextLine => self.advance_talk(false),
             Back => match page {
+                Page::Intro => self.intro_input(Back),
                 Page::Talk => self.advance_talk(true),
                 Page::Pause => self.pause(),
                 Page::Title => {}
@@ -380,11 +411,11 @@ impl Session {
             Start => {
                 let game = Game::new();
                 slot.remember(&game);
-                self.play(game, false);
+                self.campaign(game, false);
             }
             Continue => {
                 if let Some(game) = slot.current.clone() {
-                    self.play(game, false);
+                    self.campaign(game, true);
                 }
             }
             Resume => self.pause(),
@@ -449,7 +480,11 @@ impl Session {
                 };
                 if let Some(game) = proposed {
                     if slot.replace(&game) {
-                        self.play(game, false);
+                        if page == Page::Confirm(Start) {
+                            self.campaign(game, false);
+                        } else {
+                            self.play(game, false);
+                        }
                     } else {
                         self.menu.open(Page::Files);
                     }

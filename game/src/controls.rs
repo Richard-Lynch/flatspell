@@ -196,6 +196,13 @@ impl Session {
     }
 
     fn step(&mut self) {
+        if self.menu.page == Some(Page::Intro) {
+            let scene = &mut self.menu.intro;
+            if !scene.paused {
+                scene.elapsed = scene.elapsed.wrapping_add(1);
+            }
+            return;
+        }
         if self.paused() {
             self.menu.clock = self.menu.clock.wrapping_add(1);
         }
@@ -404,12 +411,15 @@ pub fn sample(
     if keys.just_pressed(F3) && matches!(session.menu.page, None | Some(Page::Pause)) {
         session.inspecting = !session.inspecting;
     }
-    if !talking && keys.just_pressed(F4) {
+    if !talking && session.menu.page != Some(Page::Intro) && keys.just_pressed(F4) {
         session.boxes = !session.boxes;
     }
     if !talking
         && keys.just_pressed(F8)
-        && !matches!(session.menu.page, Some(Page::Confirm(_) | Page::Notes))
+        && !matches!(
+            session.menu.page,
+            Some(Page::Confirm(_) | Page::Notes | Page::Intro)
+        )
     {
         if session.replay {
             session.replay = false;
@@ -554,6 +564,13 @@ mod tests {
         key(&mut app, Escape);
         key(&mut app, KeyW);
         key(&mut app, Space);
+        assert_eq!(
+            app.world().resource::<Session>().menu.page,
+            Some(Page::Intro)
+        );
+        for _ in 0..6 {
+            key(&mut app, Space);
+        }
         app.world_mut()
             .resource_mut::<ButtonInput<KeyCode>>()
             .clear();
@@ -670,6 +687,7 @@ mod tests {
         use crate::menu::Action::*;
         let mut s = title();
         s.choose(Start);
+        s.choose(Back);
         s.buttons.held.switch = true;
         s.buttons.held.axis = 1.;
         for _ in 0..16 {
@@ -713,6 +731,7 @@ mod tests {
         use crate::menu::Action::*;
         let mut s = title();
         s.choose(Start);
+        s.choose(Back);
         s.buttons.held.switch = true;
         s.step();
         s.pause();
@@ -724,6 +743,11 @@ mod tests {
         assert_eq!(s.menu.slot.current.as_ref().unwrap().active, 1);
         s.choose(Start);
         s.choose(Confirm);
+        assert_eq!(s.menu.page, Some(Page::Intro));
+        assert!(!s.menu.intro.preview);
+        assert_eq!(s.menu.slot.current.as_ref().unwrap().active, 0);
+        assert_eq!(s.menu.slot.backup.as_ref().unwrap().active, 1);
+        s.choose(Back);
         assert_eq!(s.game.active, 0);
         s.pause();
         s.choose(Title);
@@ -842,6 +866,7 @@ mod tests {
             app.update();
         };
         frame(&mut app, &[Enter], &[Enter]);
+        frame(&mut app, &[Escape], &[Escape]);
         frame(&mut app, &[KeyJ, KeyD, KeyW, Space], &[KeyJ]);
         let first = &app.world().resource::<Session>().game;
         assert_eq!(first.active, 0);
@@ -1015,6 +1040,102 @@ mod tests {
             .unwrap()
             .digital_mut()
             .clear();
+    }
+
+    #[test]
+    fn intro_waits_for_input_and_consumes_each_press_once() {
+        use GamepadButton as Pad;
+        use KeyCode::*;
+        let mut app = talk_app(title());
+        talk_press(&mut app, &[], &[Pad::South]);
+        for beat in 0..crate::opening::script().beats.len() {
+            for _ in 0..12 {
+                app.update();
+            }
+            let s = app.world().resource::<Session>();
+            assert_eq!(s.menu.page, Some(Page::Intro));
+            assert!(s.menu.title_scene() && !s.menu.intro.preview);
+            assert_eq!(s.menu.intro.beat, beat);
+            assert_eq!(s.game.tick, 0);
+            assert!(s.events.is_empty());
+            // Two controls in one display frame still mean one turn.
+            talk_press(&mut app, &[Space], &[Pad::South]);
+        }
+        for _ in 0..35 {
+            let s = app.world().resource::<Session>();
+            assert!(!s.paused() && s.game.player.grounded && s.events.is_empty());
+            assert!(s.game.player.attack == 0 && s.game.projectiles.is_empty());
+            app.update();
+        }
+        talk_press(&mut app, &[], &[]);
+        talk_press(&mut app, &[Space], &[Pad::South]);
+        let p = app.world().resource::<Session>().game.player;
+        assert!(!p.grounded && p.attack > 0);
+    }
+
+    #[test]
+    fn intro_pause_freezes_the_scene_and_resume_does_not_skip_a_beat() {
+        use GamepadButton as Pad;
+        use KeyCode::*;
+        let mut app = talk_app(title());
+        talk_press(&mut app, &[Enter], &[]);
+        let mut s = app.world_mut().resource_mut::<Session>();
+        for _ in 0..1200 {
+            s.step();
+        }
+        assert_eq!(s.menu.page, Some(Page::Intro));
+        assert_eq!(s.menu.intro.beat, 0);
+        assert!(s.menu.intro.elapsed > 0);
+        let still = s.menu.intro.still;
+        talk_press(&mut app, &[KeyR], &[]);
+        assert_ne!(app.world().resource::<Session>().menu.intro.still, still);
+        talk_press(&mut app, &[], &[Pad::West]);
+        assert_eq!(app.world().resource::<Session>().menu.intro.still, still);
+        talk_press(&mut app, &[KeyP], &[]);
+        let at = app.world().resource::<Session>().menu.intro.elapsed;
+        talk_press(&mut app, &[F3, F4, F8, Period, KeyT], &[]);
+        for _ in 0..20 {
+            app.update();
+        }
+        let s = app.world().resource::<Session>();
+        assert!(s.menu.intro.paused && !s.inspecting && !s.boxes && !s.replay);
+        assert_eq!((s.menu.intro.elapsed, s.game.tick), (at, 0));
+        talk_press(&mut app, &[Enter], &[]);
+        let s = app.world().resource::<Session>();
+        assert!(!s.menu.intro.paused && s.menu.intro.beat == 0);
+        talk_press(&mut app, &[], &[Pad::Start]);
+        assert!(app.world().resource::<Session>().menu.intro.paused);
+        talk_press(&mut app, &[], &[Pad::East]);
+        assert!(!app.world().resource::<Session>().paused());
+    }
+
+    #[test]
+    fn watching_or_skipping_the_last_intro_beat_returns_to_title_with_both_runs() {
+        use crate::menu::Action::*;
+        let mut s = title();
+        s.menu.slot.current = Game::practice(1);
+        s.menu.slot.backup = Game::practice(2);
+        let saves = |s: &Session| {
+            [&s.menu.slot.current, &s.menu.slot.backup]
+                .map(|g| g.as_ref().unwrap().save_json().unwrap())
+        };
+        let original = saves(&s);
+        for finish in [NextLine, Back] {
+            s.choose(WatchIntro);
+            assert!(s.menu.intro.preview && s.menu.title_scene());
+            let last = crate::opening::script().beats.len() - 1;
+            for beat in 0..last {
+                assert_eq!(s.menu.intro.beat, beat);
+                s.choose(NextLine);
+            }
+            assert_eq!((s.menu.page, s.menu.intro.beat), (Some(Page::Intro), last));
+            assert_eq!(saves(&s), original);
+            s.choose(finish);
+            assert_eq!(s.menu.page, Some(Page::Title));
+            assert_eq!(saves(&s), original);
+        }
+        s.choose(Continue);
+        assert!(!s.paused() && s.game.room_index == 1);
     }
 
     #[test]

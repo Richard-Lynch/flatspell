@@ -118,7 +118,7 @@ pub fn draw(f: &mut Frame, a: &Art, s: &Session, stats: &Stats) {
     if !s.started && !s.paused() && !s.inspecting && !s.boxes {
         f.tile(a, prop::PANEL, 80., 116., 137., 43.);
         f.tile(a, prop::LEAF, 19., 135., 13., 15.);
-        f.text("One joint and we’re tiny?!", 80., 123., 9.6, GOLD);
+        f.text("Jump onto the books!", 80., 123., 9.6, GOLD);
         f.text("Find 3 stars to open the door.", 80., 110., 8.3, CREAM);
     } else if g.status == Status::Playing && !s.paused() && !s.inspecting {
         if g.unlocked_at
