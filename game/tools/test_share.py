@@ -8,6 +8,7 @@ from unittest import TestCase, main
 from unittest.mock import patch
 
 from deploy import DATA, TYPES, version_dir, web_files, write_atomic
+import deploy
 import share
 
 
@@ -16,6 +17,7 @@ class ShareTests(TestCase):
         tmp = TemporaryDirectory(dir=DATA)
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
+        self.live = self.root
         context = patch.multiple(share, STATE=self.root, URL=self.root / "url", STOP=self.root / "stop")
         context.start()
         self.addCleanup(context.stop)
@@ -93,18 +95,69 @@ class ShareTests(TestCase):
         write_atomic(self.root / "current.json", info)
         return target
 
-    def get(self, path, status=200, method="GET"):
+    def get(self, path, status=200, method="GET", commit=None):
         left, right = socketpair()
         with left, right:
             client = HTTPConnection("127.0.0.1")
             client.sock = left
             client.request(method, path)
-            share.PublicGame(right, ("127.0.0.1", 0), SimpleNamespace(live=self.root))
+            share.PublicGame(right, ("127.0.0.1", 0), SimpleNamespace(live=self.live))
             response = client.getresponse()
             self.assertEqual(response.status, status, path)
             self.assertEqual(response.getheader("Cache-Control"), "no-store")
             self.assertIn("noindex", response.getheader("X-Robots-Tag"))
+            if commit is not None:
+                self.assertEqual(response.getheader("X-Flatspell-Commit"), commit)
             return response.read()
+
+    def test_no_tunnel_launch_from_a_development_worktree(self):
+        with patch.object(share, "DATA", self.root / "worktree/data"), patch.object(share, "setup") as start:
+            with self.assertRaisesRegex(ValueError, "primary checkout"):
+                share.share()
+            start.assert_not_called()
+
+    def test_rebuild_and_failed_deploy_cannot_change_public_game(self):
+        data = self.root / "primary/data"
+        topics = self.root / "topic/data"
+        site = data / "site"
+        site.mkdir(parents=True)
+        app = deploy.bundle(data, False)
+        app.mkdir(parents=True)
+        (app / "flatspell").write_bytes(b"native package")
+        (app / "flatspell").chmod(0o755)
+        (app / "OFL.txt").write_bytes(b"licence")
+
+        def build(destination, label):
+            destination.mkdir(parents=True, exist_ok=True)
+            for name in TYPES:
+                prefix = b"\0asm\x01\0\0\0" if name.endswith(".wasm") else b""
+                if name == "index.html":
+                    prefix = b'<link href="data:image/png;base64,cG5n">'
+                (destination / name).write_bytes(prefix + label.encode())
+
+        def candidate(label):
+            return {"commit": label * 40, "web": web_files(site),
+                    "native": deploy.native_files(app, False)}
+
+        self.live = data / "live"
+        build(site, "one")
+        initial = candidate("1")
+        deploy.activate(data, data / "Applications", False, initial)
+        original = {name: self.get("/" + name, commit=initial["commit"]) for name in TYPES}
+        # Neither a local preview nor preparing the primary build publishes files.
+        build(topics / "site", "unmerged")
+        build(site, "two")
+        replacement = candidate("2")
+        with patch.object(deploy, "write_atomic", side_effect=OSError), self.assertRaises(OSError):
+            deploy.activate(data, data / "Applications", False, replacement)
+        for name in TYPES:
+            self.assertEqual(self.get("/" + name, commit=initial["commit"]), original[name])
+        # Only the last step, the atomic switch to the installed revision, updates the origin.
+        deploy.activate(data, data / "Applications", False, replacement)
+        for name in TYPES:
+            body = self.get("/" + name, commit=replacement["commit"])
+            self.assertEqual(body, (site / name).read_bytes())
+            self.assertNotEqual(body, original[name])
 
     def test_live_switch_and_allowlist(self):
         for label in ("a", "b"):

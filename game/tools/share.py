@@ -16,7 +16,7 @@ import tempfile
 from threading import BoundedSemaphore, Event, Thread
 from time import monotonic
 
-from deploy import HOST, TYPES, Handler, current, digest, git, regular, require, web_files
+from deploy import DATA, HOST, TYPES, Handler, current, digest, git, regular, require, web_files
 
 # Use the primary installation even from a linked topic checkout.
 HOME = Path(git("rev-parse", "--path-format=absolute", "--git-common-dir")).parent / "data"
@@ -219,9 +219,16 @@ def connect(binary, origin, closed):
 
 
 def share():
+    require(DATA == HOME, "Start sharing in the primary checkout")
     require(PUBLIC == TYPES.keys(), "Review the game file list before sharing")
     info, folder = current(LIVE)
     require(web_files(folder) == info["web"], "Install a verified browser release first")
+    # Only a release installed from main may seed a public session. From now
+    # on, serve that immutable copy until the installer swaps current.json.
+    commit = info["commit"]
+    require(git("merge-base", commit, "origin/main") == commit
+            and git("rev-parse", commit + "^{tree}") == info["tree"],
+            "The installed build is not a verified main revision")
     closed = Event()
     for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
         signal.signal(sig, lambda *_: closed.set())

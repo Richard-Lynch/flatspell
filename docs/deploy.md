@@ -61,7 +61,9 @@ socket pair and leaves the installed game and server alone.
 
 ## Sharing the game temporarily
 
-Run `make share` after a [verified local installation](#first-installation-or-update).
+Start `make share` in the **primary checkout** after a
+[verified local installation](#first-installation-or-update). The installed
+commit must be on the history of main and match its Git tree.
 Keep that terminal open. The command downloads the pinned cloudflared
 archive into the primary checkout on its first run and checks its SHA-256
 digest. To cache it without starting a tunnel, run `make share-setup`.
@@ -82,6 +84,14 @@ The [Quick Tunnel](https://developers.cloudflare.com/tunnel/get-started/quick-tu
 lasts for this process. Keep the Mac awake and connected. Restarting the
 tunnel gives you a new address and a fresh browser storage origin. Export
 the save before the old link goes away if you want to move it.
+
+Development in a topic checkout cannot change the public game. Even on
+the primary checkout, building into `data/site/` or importing a candidate
+with `make adopt-tested` leaves the live copy alone. After merging and
+passing main checks, the installer verifies all files and switches a
+single pointer in `data/live/` as its final step. If the switch fails,
+players still get the last successful installation. Keep the tunnel
+running during development and deployment. No URL update is needed.
 
 The helper binds its own loopback port and serves the same four
 hash-checked files from the primary installation. Application restarts and

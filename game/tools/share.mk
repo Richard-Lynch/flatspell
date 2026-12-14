@@ -3,7 +3,7 @@ HOST_TARGETS += share-setup share share-status share-probe share-stop share-play
 
 share-setup: ## cache the verified Quick Tunnel helper without going online with the game
 	python3 game/tools/share.py setup
-share: ## share only the installed game via a temporary Quick Tunnel until Ctrl+C
+share: require-primary ## share only the installed game via a temporary Quick Tunnel until Ctrl+C
 	python3 game/tools/share.py run
 share-status: ## print the active temporary URL
 	python3 game/tools/share.py status
