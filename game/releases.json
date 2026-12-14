@@ -81,5 +81,14 @@
       "Space continues. Esc skips the chat.",
       "Try the lounge again with Brush Buddy."
     ]
+  },
+  {
+    "version": "0.1.7",
+    "title": "A little closer",
+    "lines": [
+      "See how the two of us ended up an inch tall.",
+      "Take your time, skip ahead or use still shots.",
+      "Watch the intro again from the title screen."
+    ]
   }
 ]

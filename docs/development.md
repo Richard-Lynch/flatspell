@@ -91,19 +91,22 @@ See [gameplay](gameplay.md) to expose another value or change a default.
 
 | Play test | Evidence |
 | --- | --- |
-| `make test-native` | Fresh GPU captures in `logs/native-*.png`, including dialogue, inspector and victory |
+| `make test-native` | Fresh GPU captures in `logs/native-*.png`, including the opening, dialogue, inspector and victory |
 | `make test-app` | Play the packaged release through victory in an empty folder and verify the save on relaunch |
 | `make manifest` | Validate sheet dimensions, clips, room order, timing and malformed examples |
 | `make test-remote` | Changing live stats during a replay, transcript in `logs/remote-test.log` |
 | `make test-web` | Real input and rendered pixels in Chrome, see [browser checks](browser-test.md) |
 | `make test-gallery` | All exported animations and controls in offline Chrome |
-| `make preview` | Refresh the menu, gameplay and dialogue images from both desktop smoke runs |
+| `make preview` | Refresh the menu, gameplay, opening and dialogue images from the desktop smoke runs |
 
 The desktop test renders to a texture and advances four fixed ticks per
 frame. This lets it run without a visible window, so use `make run` for
 real frame times and physical gamepad testing. The Rust input test sends a
 simulated Bevy controller through the same control system, including stick
-dead zone, jump, cast, swap, pause, D-pad and retry. The `--smoke --talk` run checks speaker changes and dismissal separately from the full replay. The automatic player only sends input.
+dead zone, jump, cast, swap, pause, D-pad and retry. The `--smoke --talk` run checks speaker changes and dismissal separately from the full replay. The `--smoke --opening`
+run uses a separate temporary save directory to check preview, pause, still
+shots, skip and the [handoff to play](story.md). The automatic player only
+sends input.
 [Its route](../game/tests/route/mod.rs) is shared between F8 and both clients.
 Review the captures for composition, text and legibility after art changes.
 

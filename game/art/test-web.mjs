@@ -54,9 +54,9 @@ function measure(png, previous) {
 
 // Match the game's semibold Fredoka at its raster size, then scale into
 // the 480 x 270 playfield. Length caps alone miss lines full of wide glyphs.
-async function checkTextWidths(page, history, dialogue) {
+async function checkTextWidths(page, history, dialogue, beats) {
   const font = (await readFile(new URL('../assets/Fredoka.ttf', import.meta.url))).toString('base64');
-  const overflow = await page.evaluate(async ({ font, history, dialogue }) => {
+  const overflow = await page.evaluate(async ({ font, history, dialogue, beats }) => {
     const face = new FontFace('Notes', Uint8Array.from(atob(font), ch=>ch.charCodeAt(0)), { weight:'100 900' });
     document.fonts.add(await face.load());
     const context = document.createElement('canvas').getContext('2d');
@@ -69,22 +69,26 @@ async function checkTextWidths(page, history, dialogue) {
       if (!fits(tag, 8.6, 112) || !fits(item.title, 15, 336)
         || item.lines.some(line => !fits(line,10.5,336))) problems.push(tag);
     }
+    const rowsFit = (text, size, width) => Array.isArray(text) && text.length > 0 && text.length <= 2
+      && text.every(row => row.trim() && !/[\r\n]/.test(row) && fits(row, size, width));
+    for (const { id, line } of beats) {
+      if (!rowsFit(line.text, 11.8, 334)) problems.push('Intro ' + id + ' ' + JSON.stringify(line.text));
+    }
     for (const scene of dialogue) {
       for (const [index, { speaker, text }] of scene.lines.entries()) {
         const label = scene.room + (scene.buddy ? ' with Buddy' : '') + ' turn ' + (index + 1);
         if (!['Richie', 'Iulia'].includes(speaker) || !fits(speaker, 12.2, 75)) {
           problems.push(label + ' speaker ' + speaker);
         }
-        if (!Array.isArray(text) || !text.length || text.length > 2 ||
-            text.some(row => !row.trim() || /[\r\n]/.test(row) || !fits(row, 12.3, 283))) {
+        if (!rowsFit(text, 12.3, 283)) {
           problems.push(label + ' text ' + JSON.stringify(text));
         }
       }
     }
     document.fonts.delete(face);
     return problems;
-  }, {font, history, dialogue});
-  assert.deepEqual(overflow, [], 'Check the title label, release notes and dialogue layout');
+  }, {font, history, dialogue, beats});
+  assert.deepEqual(overflow, [], 'Check the title label, release notes, intro and dialogue layout');
 }
 
 async function exercise(page, log) {
@@ -189,7 +193,9 @@ async function exercise(page, log) {
   assert.equal(await current(), null, 'Empty title must not write to storage');
   const history = JSON.parse(await readFile(new URL('../releases.json',import.meta.url),'utf8'));
   const dialogue = JSON.parse(await readFile(new URL('../dialogue.json', import.meta.url), 'utf8'));
-  await checkTextWidths(page, history, dialogue);
+  const { beats } = JSON.parse(await readFile(new URL('../opening.json', import.meta.url), 'utf8'));
+  assert.equal(beats.length, 6);
+  await checkTextWidths(page, history, dialogue, beats);
   const label = n => `release=${n} version=${history[n-1].version}`;
   await click(397,13,label(history.length));
   await capture('notes',title);
@@ -283,11 +289,22 @@ async function exercise(page, log) {
     const since = markers.length;
     await page.keyboard.down('Space');
     try {
-      await expect(marker, since, Date.now() + 20_000);
+      const next = await expect(marker, since, Date.now() + 20_000);
       await frames();
-      await check();
+      await check(next);
     } finally {
       await page.keyboard.up('Space');
+    }
+  }
+
+  // Hold jump across the final page and keep Space down into play.
+  async function dismiss(marker, check) {
+    await page.keyboard.down('KeyW');
+    try {
+      await frames();
+      await holdSpace(marker, check);
+    } finally {
+      await page.keyboard.up('KeyW');
     }
   }
 
@@ -307,14 +324,7 @@ async function exercise(page, log) {
     'Dialogue skipped a turn or advanced the simulation: ' + JSON.stringify(ticks));
   assert.equal((await readMusic()).time, heldAt, 'Music progressed during dialogue');
 
-  // Hold jump across the last page and keep the closing Space down into play.
-  await page.keyboard.down('KeyW');
-  try {
-    await frames();
-    await holdSpace('talk=closed', () => sound('playing'));
-  } finally {
-    await page.keyboard.up('KeyW');
-  }
+  await dismiss('talk=closed', () => sound('playing'));
   assert.equal(spoken().length, turns.length + 1, 'Unexpected dialogue transition');
   await press('KeyT', turn(0));
   await sound('paused');
@@ -330,10 +340,47 @@ async function exercise(page, log) {
   await press('KeyP', 'paused=true');
   await click(240, 65, 'menu=Title');
   assert.equal(await current(), null, 'Practice must not create a campaign');
-  const startPlay = markers.length;
-  await press('Space', 'playing=Bedroom practice=false');
-  const bedroom = await capture('bedroom', title);
-  assert(!markers.slice(startPlay).some(m => m.includes('FLATSPELL attack')), 'Selecting Play cast a spell');
+  assert(!markers.some(m => m.includes('FLATSPELL intro=')), 'Intro started before New game');
+
+  const beat = n => `intro=${n}/${beats.length}`;
+  async function newGame() {
+    const start = markers.length;
+    const shown = () => markers.slice(start).filter(m => m.includes('FLATSPELL intro='));
+    let previous = title;
+    async function shot(n) {
+      // The animation settles, but only the reader can advance the text.
+      await delay(50 + Math.ceil(1000 * beats[n-1].ticks / 60));
+      previous = await capture('intro-' + n, previous, .025);
+      assert.equal(shown().length, n, 'Intro advanced without a fresh press');
+    }
+    await sound('paused');
+    const clock = (await readMusic()).time;
+    await holdSpace(beat(1), () => shot(1));
+    await press('KeyP', 'intro_paused=true');
+    await press('Enter', 'intro_paused=false');
+    await press('KeyR', 'intro_still=true');
+    await press('KeyR', 'intro_still=false');
+    await press('KeyM', 'audio music=false effects=false');
+    await press('KeyN', 'audio music=false effects=true');
+    await press('KeyM', 'audio music=true effects=true');
+    await press('KeyN', 'audio music=true effects=false');
+    assert.equal(shown().length, 1, 'Intro controls advanced the scene');
+    for (let n = 2; n <= beats.length; n++) {
+      await press(n % 2 ? 'Space' : 'Enter', beat(n));
+      if (['tiny', 'stars'].includes(beats[n-1].shot)) await shot(n);
+    }
+    assert.equal((await readMusic()).time, clock, 'Music progressed during the intro');
+    assert(!markers.slice(start).some(m => m.includes('FLATSPELL playing=')), 'Early gameplay');
+    await dismiss('intro_end=play', async next => {
+      await expect('playing=Bedroom practice=false', next, Date.now() + 20_000);
+      await sound('playing');
+    });
+    const bedroom = await capture('bedroom', previous);
+    assert(!markers.slice(start).some(m => /FLATSPELL (attack|jump|upcast)\b/.test(m)),
+      'Intro input leaked into gameplay');
+    return bedroom;
+  }
+  const bedroom = await newGame();
   const version = await canvas.evaluate(element => {
     const gl = element.getContext('webgl2');
     return gl && !gl.isContextLost() && gl.getParameter(gl.VERSION);
@@ -369,6 +416,7 @@ async function exercise(page, log) {
   await expect('ready', previous, Date.now() + 30_000);
   await canvas.focus();
   await press('Enter', 'playing=Bedroom practice=false active=Iulia');
+  assert(!markers.slice(previous).some(m => m.includes('FLATSPELL intro=')), 'Continue opened the intro');
   assert.deepEqual(await preferences(), { music: false, effects: false });
   await press('KeyN', 'audio music=false effects=true');
   assert.equal((await readMusic()).starts, 0, 'Reload ignored music preference');
@@ -446,7 +494,7 @@ async function exercise(page, log) {
   await capture('kitchen', lounge);
   await expect('won', kitchenStart);
   await capture('won');
-  assert(!markers.slice(replay).some(m => m.includes('FLATSPELL talk=')), 'Dialogue interrupted replay');
+  assert(!markers.slice(replay).some(m => /FLATSPELL (talk|intro)=/.test(m)), 'Story interrupted replay');
   const cues = (await readEffects()).slice(baseline);
   const counts = {};
   for (const shot of cues) counts[shot.cue] = (counts[shot.cue] ?? 0) + 1;
@@ -490,19 +538,31 @@ async function exercise(page, log) {
     }
   });
   await page.setViewportSize({width:480,height:270});
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.reload({waitUntil:'domcontentloaded'});
   await expect('ready', small, Date.now() + 30_000);
   await canvas.focus();
+  async function compact(name) {
+    await frames();
+    const frame = measure(await canvas.screenshot({path:join(logs, 'web-' + name + '-small.png')}));
+    assert.equal(frame.width, 480);
+    assert.equal(frame.height, 270);
+    assert(frame.colours > 45, 'Missing small ' + name + ' frame');
+  }
   await click(397,13,label(history.length));
-  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-  const compact = await canvas.screenshot({path:join(logs,'web-notes-small.png')});
-  const frame = measure(compact);
-  assert.equal(frame.width,480);
-  assert.equal(frame.height,270);
-  assert(frame.colours>45,'Missing small notes frame');
+  await compact('notes');
   await press('Escape','menu=Title');
   assert.equal(await current(),checkpoint,'Release notes changed the campaign');
   assert.equal(await backup(),restored,'Release notes changed the backup');
+  await click(104, 35, beat(1));
+  await compact('intro');
+  // The first toggle turns off the browser's reduced-motion default.
+  await press('KeyR', 'intro_still=false');
+  await press('KeyR', 'intro_still=true');
+  const skipped = await press('Escape', 'intro_end=title');
+  await expect('menu=Title', skipped, Date.now() + 20_000);
+  assert.equal(await current(), checkpoint, 'Watching the intro changed the campaign');
+  assert.equal(await backup(), restored, 'Watching the intro changed the backup');
   await click(365, 216, 'playing=Bedroom practice=false');
   await press('KeyP', 'paused=true');
   assert.equal((await readMusic()).starts, 0, 'Audio fallback failed');
@@ -524,9 +584,11 @@ try {
       '--disable-background-networking', '--no-proxy-server', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
     ],
   });
-  page = await browser.newPage({ viewport: { width: 1200, height: 675 }, serviceWorkers: 'block' });
+  page = await browser.newPage({
+    viewport: { width: 1200, height: 675 }, serviceWorkers: 'block', reducedMotion: 'no-preference',
+  });
   await exercise(page, log);
-  console.log('Chrome passed WebGL 2, loop and audio controls, dialogue, release notes at both sizes, menus, room switching, reload, backup, transfers, controls and three-room replay. See logs/web-*.png');
+  console.log('Chrome passed WebGL 2, loop and audio controls, intro, dialogue, release notes at both sizes, menus, room switching, reload, backup, transfers, controls and three-room replay. See logs/web-*.png');
 } catch (reason) {
   log(reason.stack || String(reason));
   console.error(transcript.slice(-30).join('\n'));

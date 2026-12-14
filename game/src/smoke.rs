@@ -1,7 +1,11 @@
 //! Native visual replays for make test-native and make test-app.
+pub mod opening;
 pub mod talk;
 
-use crate::{Session, WIDTH, menu::Action};
+use crate::{
+    Session, WIDTH,
+    menu::{Action, Page},
+};
 use bevy::{
     prelude::*,
     render::view::screenshot::{Screenshot, save_to_disk},
@@ -129,7 +133,11 @@ pub fn capture(
                 session.choose(Action::Continue);
             } else {
                 session.choose(Action::Start);
+                assert_eq!(session.menu.page, Some(Page::Intro));
+                // Skip on this same render to preserve gameplay preview timing.
+                session.choose(Action::Back);
             }
+            assert_eq!(session.menu.page, None);
         }
         155 => snap("bedroom"),
         163 => snap("swap"),
@@ -155,7 +163,10 @@ pub fn capture(
         250 => session.choose(Action::Notes),
         260 => snap("notes"),
         265 => session.choose(Action::Back),
-        270 => session.choose(Action::Replay),
+        270 => {
+            session.choose(Action::Replay);
+            assert!(session.replay && session.menu.page.is_none());
+        }
         _ => {}
     }
     let g = &session.game;

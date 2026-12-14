@@ -1,0 +1,159 @@
+{
+  "triggers": {
+    "new_game": true,
+    "title_replay": true,
+    "skip_seen": true
+  },
+  "beats": [
+    {
+      "id": "deal",
+      "line": {
+        "speaker": "Iulia",
+        "text": [
+          "Friends with benefits, rule number one.",
+          "I roll the joint. You make pancakes."
+        ]
+      },
+      "shot": "bedside",
+      "poses": [
+        "idle",
+        "wave"
+      ],
+      "ticks": 36,
+      "stage": {
+        "zoom": 1.05,
+        "pan": 0,
+        "size": 142,
+        "centres": [
+          183,
+          347
+        ]
+      }
+    },
+    {
+      "id": "ash",
+      "line": {
+        "speaker": "Richie",
+        "text": [
+          "Rule two. Keep the ash off my wishing die.",
+          "It takes things literally."
+        ]
+      },
+      "shot": "roll",
+      "poses": [
+        "look",
+        "idle"
+      ],
+      "ticks": 36,
+      "stage": {
+        "zoom": 1.13,
+        "pan": 0,
+        "size": 130,
+        "centres": [
+          179,
+          350
+        ]
+      }
+    },
+    {
+      "id": "wish",
+      "line": {
+        "speaker": "Iulia",
+        "text": [
+          "Oops. I just wished we could get",
+          "a little closer."
+        ]
+      },
+      "shot": "wish",
+      "poses": [
+        "look",
+        "look"
+      ],
+      "ticks": 42,
+      "stage": {
+        "zoom": 1.16,
+        "pan": 0,
+        "size": 126,
+        "centres": [
+          192,
+          338
+        ]
+      }
+    },
+    {
+      "id": "lamp",
+      "line": {
+        "speaker": "Richie",
+        "text": [
+          "Your mushroom lamp’s a lighthouse.",
+          "We’re an inch tall."
+        ]
+      },
+      "shot": "tiny",
+      "poses": [
+        "look",
+        "idle"
+      ],
+      "ticks": 42,
+      "stage": {
+        "zoom": 1.59,
+        "pan": 0,
+        "size": 50,
+        "centres": [
+          198,
+          247
+        ]
+      }
+    },
+    {
+      "id": "kitchen",
+      "line": {
+        "speaker": "Iulia",
+        "text": [
+          "The other die’s in the kitchen.",
+          "We can wish ourselves big again."
+        ]
+      },
+      "shot": "kitchen",
+      "poses": [
+        "idle",
+        "look"
+      ],
+      "ticks": 36,
+      "stage": {
+        "zoom": 1.27,
+        "pan": 0,
+        "size": 77,
+        "centres": [
+          93,
+          180
+        ]
+      }
+    },
+    {
+      "id": "way_out",
+      "line": {
+        "speaker": "Richie",
+        "text": [
+          "Three stars open each door.",
+          "Race you to the kitchen."
+        ]
+      },
+      "shot": "stars",
+      "poses": [
+        "cheer",
+        "wave"
+      ],
+      "ticks": 42,
+      "stage": {
+        "zoom": 1.07,
+        "pan": 0,
+        "size": 73,
+        "centres": [
+          68,
+          137
+        ]
+      }
+    }
+  ]
+}

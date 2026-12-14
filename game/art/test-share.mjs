@@ -59,7 +59,8 @@ try {
   await canvas.screenshot({path:resolve('logs/public-notes.png')});
   await press('Escape','menu=Title');
   console.log('Shared game matched',latest);
-  await click(365,201,'playing=Bedroom');
+  await click(365,201,'intro=1/');
+  await press('Escape','playing=Bedroom practice=false');
   await press('KeyD','move');
   await press('KeyQ','active=Iulia');
   await press('KeyP','paused=true');

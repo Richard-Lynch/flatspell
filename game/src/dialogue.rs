@@ -19,6 +19,19 @@ pub struct Conversation {
     pub lines: Vec<Line>,
 }
 
+impl Line {
+    pub fn valid(&self) -> bool {
+        !self.speaker.is_empty()
+            && (1..=2).contains(&self.text.len())
+            && self.text.iter().all(|s| {
+                s.trim() == s
+                    && !s.is_empty()
+                    && s.chars().count() <= 45
+                    && !s.chars().any(char::is_control)
+            })
+    }
+}
+
 fn parse(raw: &str) -> Result<Vec<Conversation>, String> {
     let scenes: Vec<Conversation> = serde_json::from_str(raw).map_err(|e| e.to_string())?;
     for (index, scene) in scenes.iter().enumerate() {
@@ -37,15 +50,7 @@ fn parse(raw: &str) -> Result<Vec<Conversation>, String> {
             return Err(format!("{room} needs one to twelve turns"));
         }
         for (turn, line) in scene.lines.iter().enumerate() {
-            if line.speaker.is_empty()
-                || !(1..=2).contains(&line.text.len())
-                || line.text.iter().any(|s| {
-                    s.trim() != s
-                        || s.is_empty()
-                        || s.chars().count() > 45
-                        || s.chars().any(char::is_control)
-                })
-            {
+            if !line.valid() {
                 return Err(format!(
                     "{room} turn {} needs a speaker and one or two short rows",
                     turn + 1

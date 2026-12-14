@@ -5,6 +5,10 @@ last saved tick, including the leader, items, hearts, Buddy, enemies and
 spells in flight. A defeat returns you to the last door when you continue.
 Finishing the apartment changes Continue to **View ending**.
 
+The game saves the first Bedroom checkpoint before the [opening](story.md).
+If you stop during the scene, choose **Continue** to play or **Watch intro**
+to watch from the beginning. The replay never writes to either save slot.
+
 ## Play a different room
 
 ![The room picker](rooms.png)

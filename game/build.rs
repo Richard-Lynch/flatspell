@@ -4,6 +4,8 @@
 mod dialogue;
 #[path = "tools/manifest.rs"]
 mod manifest;
+#[path = "src/opening.rs"]
+mod opening;
 #[path = "src/releases.rs"]
 mod releases;
 
@@ -42,6 +44,7 @@ fn main() {
     println!("cargo:rerun-if-changed=releases.json");
     releases::catalogue();
     println!("cargo:rerun-if-changed=dialogue.json");
+    println!("cargo:rerun-if-changed=opening.json");
     println!("cargo:rerun-if-changed=assets");
     println!("cargo:rerun-if-changed=levels");
     println!("cargo:rerun-if-changed=tools/manifest.rs");
@@ -115,6 +118,27 @@ fn main() {
         let name = room["name"].as_str().expect("Missing room name");
         dialogue::lines(name, false);
         rooms.push(name.to_owned());
+    }
+    for beat in &opening::script().beats {
+        assert!(
+            names.contains(&&beat.line.speaker),
+            "Unknown speaker in opening beat {}",
+            beat.id
+        );
+        if beat.shot == opening::Shot::Kitchen {
+            assert!(
+                rooms.iter().any(|room| room == "Kitchen"),
+                "Opening needs the Kitchen"
+            );
+        }
+        for (player, pose) in players.iter().zip(beat.poses) {
+            let clip = format!("{pose:?}").to_lowercase();
+            assert!(
+                player.clips.iter().any(|a| a.name == clip),
+                "Missing {clip} for {}",
+                player.name
+            );
+        }
     }
     for scene in dialogue::catalogue() {
         assert!(

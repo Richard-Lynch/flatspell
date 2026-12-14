@@ -12,6 +12,7 @@ mod menu;
 mod menu_view;
 #[cfg(not(target_arch = "wasm32"))]
 mod native_save;
+mod opening;
 mod releases;
 #[path = "../tests/route/mod.rs"]
 mod route;
@@ -94,6 +95,8 @@ fn main() {
         .add_systems(Startup, smoke::target.after(stage::setup));
         if std::env::args().any(|arg| arg == "--talk") {
             smoke::talk::install(&mut app);
+        } else if std::env::args().any(|arg| arg == "--opening") {
+            smoke::opening::install(&mut app);
         } else {
             app.add_systems(
                 PreUpdate,

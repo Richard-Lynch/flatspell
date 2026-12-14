@@ -1,4 +1,5 @@
 """Run the desktop client and verify that this run produced fresh frames."""
+from contextlib import contextmanager
 import json
 import os
 import re
@@ -22,31 +23,58 @@ def run(exe, cwd, out, saves, *args):
     )
 
 
-def talk(exe, prefix):
+@contextmanager
+def scene(exe, prefix, name, labels):
     # A separate process keeps the normal replay, previews and relaunch save intact.
-    transcript = LOGS / f"{prefix}-talk.log"
+    transcript = LOGS / f"{prefix}-{name}.log"
     with tempfile.TemporaryDirectory(dir=LOGS) as temp:
         work = Path(temp)
         (work / "logs").mkdir()
         with transcript.open("w") as out:
-            result = run(exe, work, out, work, "--talk")
+            result = run(exe, work, out, work, f"--{name}")
         log = transcript.read_text()
+        if result.returncode or "panic" in log:
+            sys.exit(log[-3500:] + f"\n{name} failed. See {transcript}")
+        yield work, log, transcript
+        for label in labels:
+            frame = work / "logs" / f"native-{label}.png"
+            if not frame.is_file() or frame.stat().st_size < 20_000:
+                sys.exit(f"Missing or blank {label} capture. See {transcript}")
+            shutil.copyfile(frame, LOGS / f"{prefix}-{label}.png")
+
+
+def talk(exe, prefix):
+    with scene(exe, prefix, "talk", ("talk", "talk-next")) as (work, log, transcript):
         turns = [
             f"Bedroom line={n}/5 speaker={speaker}"
             for n, speaker in enumerate(("Iulia", "Richie", "Iulia", "Richie", "Iulia"), 1)
         ]
         observed = re.findall(r"FLATSPELL talk=(closed|Bedroom line=\d+/\d+ speaker=\w+(?= tick=\d+))", log)
-        if (result.returncode or "FLATSPELL dialogue verified" not in log
+        if ("FLATSPELL dialogue verified" not in log
                 or observed != [*turns, "closed", *turns[:2], "closed"]):
             sys.exit(log[-3500:] + f"\nDialogue proof failed. See {transcript}")
         if any((work / name).exists() for name in ("save.json", "backup.json")):
             sys.exit("Bedroom practice wrote a campaign save")
-        for label in ("talk", "talk-next"):
-            frame = work / "logs" / f"native-{label}.png"
-            if not frame.is_file() or frame.stat().st_size < 20_000:
-                sys.exit(f"Missing or blank dialogue capture. See {transcript}")
-            shutil.copyfile(frame, LOGS / f"{prefix}-{label}.png")
     print(f"Dialogue completed and skipped. See logs/{prefix}-talk*.png")
+
+
+def opening(exe, prefix):
+    count = len(json.loads((ROOT / "game/opening.json").read_bytes())["beats"])
+    labels = ("intro", "intro-small", "intro-stars", "intro-play")
+    with scene(exe, prefix, "opening", labels) as (work, log, transcript):
+        for marker in (
+            f"intro=1/{count}", "intro_paused=true", "intro_paused=false",
+            "intro_still=true", "intro_still=false", "intro_end=title",
+            *(f"intro={n}/{count}" for n in range(1, count + 1)),
+            "intro_end=play", "playing=Bedroom practice=false", "opening verified",
+        ):
+            _, found, log = log.partition(f"FLATSPELL {marker}")
+            if not found:
+                sys.exit(f"Missing or out-of-order {marker}. See {transcript}")
+        state = json.loads((work / "save.json").read_bytes())["state"]
+        if state["room"] != 0 or state["tick"] != 0 or (work / "backup.json").exists():
+            sys.exit(f"Expected one fresh Bedroom save after the opening. See {transcript}")
+    print(f"Opening preview skipped and New game completed. See logs/{prefix}-intro*.png")
 
 
 def check_save(folder):
@@ -82,6 +110,7 @@ def native():
     subprocess.run(["node", "game/art/check-frames.mjs"], cwd=ROOT, check=True)
     print("Desktop replay won. See logs/native-*.png")
     talk(exe, "native")
+    opening(exe, "native")
 
 
 def packaged():
@@ -104,6 +133,7 @@ def packaged():
         print(f"Packaged app restored the exact saved tick ({tick}) on relaunch.")
     print("Packaged build completed the three-room replay.")
     talk(BUNDLE / PROGRAM, "app")
+    opening(BUNDLE / PROGRAM, "app")
 
 
 if __name__ == "__main__":

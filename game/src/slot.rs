@@ -182,6 +182,38 @@ impl Slot {
 mod tests {
     use super::*;
     #[test]
+    fn preview_works_without_a_save_and_continue_bypasses_an_interrupted_intro() {
+        use crate::{
+            Session,
+            menu::{Action, Page},
+        };
+        let mut s = Session::default();
+        s.menu.open(Page::Title);
+        let preview = |s: &Session| {
+            s.menu
+                .buttons()
+                .iter()
+                .any(|b| b.action == Action::WatchIntro)
+        };
+        assert!(preview(&s));
+        s.choose(Action::WatchIntro);
+        s.choose(Action::Back);
+        assert!(s.menu.slot.current.is_none());
+        s.choose(Action::Start);
+        assert_eq!(s.menu.page, Some(Page::Intro));
+        let json = s.menu.slot.current.as_ref().unwrap().save_json().unwrap();
+        assert_eq!(json, Game::new().save_json().unwrap());
+
+        let mut reopened = Session::default();
+        reopened.menu.slot = Slot::load(Ok(Some(json.clone())), Ok(None));
+        reopened.menu.open(Page::Title);
+        assert!(preview(&reopened));
+        reopened.choose(Action::Continue);
+        assert!(!reopened.paused());
+        assert_eq!(reopened.game.save_json().unwrap(), json);
+    }
+
+    #[test]
     fn slot_summary_distinguishes_a_single_collectible() {
         let mut game = Game::new();
         game.nugs = 1;

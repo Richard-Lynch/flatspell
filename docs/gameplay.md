@@ -10,7 +10,8 @@ compiled into the game, so rebuild after editing it.
 
 Select **New game** or **Continue**. For a single room, use **Choose room**
 from the title or pause menu. [Practice and saves](saves.md) explains how
-to return to a campaign.
+to return to a campaign. [The opening scene](story.md) leads directly to
+the first jump. Hold D and jump with W to land on the stack of books.
 
 Collect the three stars in each room, then walk through the glowing door on
 the right. Follow the nuggets to find good jumping spots. Only the leader

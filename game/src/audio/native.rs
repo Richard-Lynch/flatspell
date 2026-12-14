@@ -449,6 +449,7 @@ mod tests {
             wait();
         };
         session.choose(Action::Start);
+        session.choose(Action::Back);
         sync(&session, &mut output);
         session.pause();
         sync(&session, &mut output);
