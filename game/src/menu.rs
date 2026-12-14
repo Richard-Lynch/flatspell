@@ -315,16 +315,14 @@ impl Menu {
 
 /// Map the pointer through the same 16:9 viewport as stage::fit, ignoring letterboxes.
 pub fn pointer(window: &Window, pos: Vec2) -> Option<Vec2> {
-    let size = window.size();
-    let logical = vec2(WIDTH, HEIGHT);
-    let scale = (size / logical).min_element();
-    if scale <= 0. {
+    let (origin, extent) = crate::stage::viewport(window.physical_size())?;
+    // Both Window::cursor_position and Touch::position are in logical pixels.
+    let offset = pos * window.scale_factor() - origin.as_vec2();
+    if !offset.cmpge(Vec2::ZERO).all() || !offset.cmplt(extent.as_vec2()).all() {
         return None;
     }
-    let point = (pos - 0.5 * (size - logical * scale)) / scale;
-    Rect::from_corners(Vec2::ZERO, logical)
-        .contains(point)
-        .then_some(vec2(point.x, HEIGHT - point.y))
+    let point = offset / extent.as_vec2() * vec2(WIDTH, HEIGHT);
+    Some(vec2(point.x, HEIGHT - point.y))
 }
 
 impl Session {
@@ -600,4 +598,44 @@ mod history_tests {
             assert_eq!(slots(&s), initial);
         }
     }
+}
+
+#[test]
+fn both_cameras_and_pointer_share_physical_edges_after_resizing() {
+    let mut app = App::new();
+    app.add_systems(Update, crate::stage::fit);
+    let id = app.world_mut().spawn(Window::default()).id();
+    let cameras = [0, 1].map(|_| app.world_mut().spawn(Camera::default()).id());
+    for (size, scale, corner, view) in [
+        (uvec2(1920, 1080), 2., UVec2::ZERO, uvec2(1920, 1080)),
+        (uvec2(1001, 1000), 1.25, uvec2(0, 218), uvec2(1001, 563)),
+        (uvec2(2301, 1080), 1.5, uvec2(190, 0), uvec2(1920, 1080)),
+        (uvec2(960, 540), 1., UVec2::ZERO, uvec2(960, 540)),
+    ] {
+        let mut window = app.world_mut().get_mut::<Window>(id).unwrap();
+        window.resolution.set_scale_factor(scale);
+        window.resolution.set_physical_resolution(size.x, size.y);
+        app.update();
+        for camera in cameras {
+            let viewport = &app.world().get::<Camera>(camera).unwrap().viewport;
+            assert_eq!(
+                viewport
+                    .as_ref()
+                    .map(|v| (v.physical_position, v.physical_size)),
+                (size != view).then_some((corner, view))
+            );
+        }
+        let window = app.world().get::<Window>(id).unwrap();
+        let at = |p: Vec2| pointer(window, (corner.as_vec2() + p) / scale);
+        let half = view.as_vec2() * 0.5;
+        assert!(at(half).unwrap().distance(vec2(240., 135.)) < 0.001);
+        for axis in [Vec2::X, Vec2::Y] {
+            let edge = (Vec2::ONE - axis) * half;
+            assert!(at(edge - 0.5 * axis).is_none());
+            assert!(at(edge + 0.5 * axis).is_some());
+            assert!(at(view.as_vec2() - edge - 0.5 * axis).is_some());
+            assert!(at(view.as_vec2() - edge + 0.5 * axis).is_none());
+        }
+    }
+    assert_eq!(crate::stage::viewport(uvec2(0, 1080)), None);
 }

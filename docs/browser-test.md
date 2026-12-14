@@ -13,9 +13,9 @@ check of [the test script](../game/art/test-web.mjs).
 ## What a passing run covers
 
 The test serves the built files on an ephemeral loopback port and blocks
-requests outside that origin. Chrome renders WebGL 2 through SwiftShader
-at a viewport size of 1200 × 675. This exercises the browser graphics path
-even on a machine without a GPU. It does not benchmark hardware performance.
+requests outside that origin. Chrome renders WebGL 2 through SwiftShader.
+The gameplay checks start at 1200 × 675 and the compact menu checks use
+480 × 270.
 
 1. Check the title and browse every release. Measure the labels and notes with
    the bundled semibold font. Check Back and Escape restore the release notes
@@ -42,6 +42,17 @@ even on a machine without a GPU. It does not benchmark hardware performance.
    check the compact frame and return to the title. With browser audio disabled
    and reduced motion requested, choose Watch intro, check the still default,
    skip back to the title and compare both slots byte for byte.
+6. Launch Chrome again with the Lite profile and a 960 × 540 viewport at
+   double pixel density. Check that the physical canvas and WebGL drawing
+   buffer both measure 1920 × 1080. Click **Choose room** and inspect
+   `logs/web-rooms-2x.png` at that resolution.
+
+## Compare display sizes
+
+Run `make fidelity-web` separately to compare 1920 × 1080 and 960 × 540.
+It also checks 960 × 540 at double pixel density and tests pointer targets
+after resizing. See [display quality](fidelity.md) for the captures and
+measurements. SwiftShader timings reflect software rendering.
 
 ## Diagnosing failures
 
@@ -49,7 +60,8 @@ Read `logs/web-test.log` for the console transcript and the last expected
 event. Check `logs/web-failure.png` if Chrome was able to capture a frame.
 Successful checkpoints write `logs/web-bedroom.png`, `logs/web-paused.png`,
 `logs/web-lounge.png`, `logs/web-kitchen.png` and `logs/web-won.png`.
-The test allows six minutes for startup, controls and replay.
+The test allows six minutes for startup, controls and replay, plus
+90 seconds for the HiDPI check.
 
 The marker checks use console messages containing `FLATSPELL`. Update the
 matching expectations in the test when renaming these events or rooms.

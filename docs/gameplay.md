@@ -70,11 +70,14 @@ To change a default, set it in `Tuning::default` in
 [movement.rs](../game/src/movement.rs). **F8** starts a fresh replay with
 the default tuning. Press **F8** again to take over at the current location.
 
+Movement uses a 480 × 270 playfield. At 1920 × 1080, one game unit spans
+four display pixels. Resizing the window leaves jump distances unchanged.
+
 The [client](../game/src/controls.rs) translates a button press into `Input`.
 Once per simulation tick, [`Game::step`](../game/src/sim.rs) passes it to
 [`Player::advance`](../game/src/movement.rs). At 60 ticks per second, pressing
-jump gives an upward speed of 340 pixels per second. Gravity removes about
-12.67 pixels per second of that speed every tick. After movement the game
+jump gives an upward speed of 340 units per second. Gravity removes about
+12.67 units per second of that speed every tick. After movement the game
 checks for Buddy, collects loot, marks a newly unlocked door, resolves spells
 and checks for damage before allowing the player through the door.
 
@@ -86,10 +89,10 @@ and checks for damage before allowing the player through the door.
 | Change the short jump | `Player::advance` | Releasing jump caps upward speed at 45% of takeoff speed |
 | Change input forgiveness | `COYOTE_TICKS`, `BUFFER_TICKS` | Six ticks to jump after leaving an edge, eight ticks to remember an early press |
 
-A held jump from rest rises about 73 pixels. At full running speed you travel
-about 128 pixels before returning to the same height. Put the next ledge closer
+A held jump from rest rises about 73 units. At full running speed you travel
+about 128 units before returning to the same height. Put the next ledge closer
 if it is higher. To wall jump, brush a solid side while airborne and press jump
-again. You slide down at up to 72 pixels per second and kick off away from the
+again. You slide down at up to 72 units per second and kick off away from the
 wall. The game briefly locks steering so holding towards the wall still works.
 
 A mushroom is a `spring` platform. Jump onto its cap and land from above to
@@ -180,7 +183,7 @@ The next cast can begin 26 ticks after the previous one started.
 `Game::fight` resolves hits before enemy contact. Each shot stores seven past
 positions for its trail. Short-lived `Impact` records carry an `Effect`, a
 position, a radius and an age. For a new effect, create its record when the
-event happens, select the drawing in [draw.rs](../game/src/draw.rs) and
+event happens, select the drawing in [effects.rs](../game/src/effects.rs) and
 check both its start and expiry in a simulation test. See [sprites](sprites.md)
 for drawing and timing a clip.
 
@@ -212,8 +215,9 @@ Inspect `logs/native-sofa.png`, `logs/native-buddy.png` and
    pairs each level with its backdrops and generates `ROOMS` in order.
    `ROOM_COUNT` and the win condition follow the list length. Use a matching
    lowercase scene key and JSON filename.
-3. Register five drawings in [rooms.mjs](../game/art/rooms.mjs) so `room(name)`
-   recognises `attic` and `attic-2` through `attic-5`. Reuse existing drawing
+3. Register five drawings in [rooms.mjs](../game/art/rooms.mjs) so
+   `room(name, panelSize)` recognises `attic` and `attic-2` through `attic-5`.
+   Each panel splits into [strips](scenery.md). Reuse existing drawing
    functions while designing the map. Run `make art-rooms manifest`.
    `Room::validate` checks bounds, patrols, doors, trails and star count.
    Only playing the route can tell you whether the jumps work.
@@ -252,8 +256,8 @@ of solid objects and leave an escape route.
 
 For a new species, add a variant to `EnemyKind` in `level.rs`. Add its motion in
 `Enemy::advance` and collision height in `Enemy::height` in `sim.rs`. The current
-motion tuple means cycle length in ticks, moving ticks, rise in pixels and
-speed in pixels per second. A fluttering beetle could start at
+motion tuple means cycle length in ticks, moving ticks, rise in units and
+speed in units per second. A fluttering beetle could start at
 `(48, 48, 8.0, 60.0)`. Budget for the body height plus rise in
 `Room::validate`. Wisps use 60 units and the other species use 36.
 

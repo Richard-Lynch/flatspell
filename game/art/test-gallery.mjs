@@ -7,6 +7,21 @@ import { chromium } from 'playwright-core';
 
 const url = new URL('../../data/art/index.html', import.meta.url);
 const atlas = JSON.parse(await readFile(new URL('atlas.json',url)));
+// Match the decoded crop and its physical display size, including on HiDPI monitors.
+async function checkPixels(section, [w,h], [u,v]) {
+  const displayed = await section.locator('.window img').evaluate(async image => {
+    await image.decode();
+    const {width,height} = image.getBoundingClientRect();
+    return [image.naturalWidth, image.naturalHeight,
+      Math.round(width * devicePixelRatio), Math.round(height * devicePixelRatio)];
+  });
+  assert.deepEqual(displayed,[w,h,w,h]);
+  assert.equal(await section.locator('.pixels').getAttribute('aria-pressed'),'true');
+  assert.equal(await section.locator('.measure').textContent(),
+    `${w} × ${h} px · ${u} × ${v} units · ${Number((w/u).toFixed(2))}×`);
+}
+const crops = new Map(atlas.sheets.flatMap(sheet => sheet.frames.map(({name,rect}) =>
+  [name,[rect.slice(2),sheet.logical]])));
 const browser = await chromium.launch({
   ...(process.env.CHROME_BIN ? { executablePath: process.env.CHROME_BIN } : { channel: 'chrome' }),
   headless:true,
@@ -22,6 +37,9 @@ try {
   const name = () => pose.getAttribute('alt');
   assert.equal(await name(), 'richie-run-1');
   await page.screenshot({path:fileURLToPath(new URL('../../logs/gallery.png',import.meta.url))});
+  const stage = page.locator('#stage');
+  await stage.getByRole('button',{name:/1:1 pixels/}).click();
+  await checkPixels(stage,...crops.get(await name()));
   await page.locator('#prev').click();
   assert.equal(await name(), 'richie-run-16');
   await page.locator('#next').click();
@@ -85,13 +103,25 @@ try {
     assert.equal(await page.isDisabled('#play'),count === 1);
     await frames.last().click();
     assert.equal(await name(), poses.at(-1));
+    await checkPixels(stage,...crops.get(poses.at(-1)));
     assert.equal(await page.locator('#sheet').getAttribute('href'),files.get(poses.at(-1)));
     await page.locator('#strip img').evaluateAll(images => Promise.all(images.map(img => img.decode())));
   }
+  await stage.locator('.pixels').click();
+  assert.equal(await stage.locator('.pixels').getAttribute('aria-pressed'),'false');
   await page.goto(url.href+'#brush-buddy/cheer');
   await page.waitForFunction(() => document.querySelector('#pose').alt === 'brush-buddy-cheer-1');
   await page.screenshot({path:fileURLToPath(new URL('../../logs/gallery-buddy.png',import.meta.url))});
   assert.equal(await page.locator('#tiles a').count(), atlas.props.length);
+  const props = page.locator('#propStage');
+  await props.locator('.pixels').click();
+  await checkPixels(props,...crops.get(atlas.props[0]));
+  const lastProp = atlas.props.at(-1);
+  await page.getByRole('button',{name:'Preview ' + lastProp,exact:true}).press('Enter');
+  assert.equal(await page.locator('#tiles [aria-pressed=true] img').getAttribute('src'),'props/'+lastProp+'.png');
+  assert.equal(await page.locator('#propFile').getAttribute('href'),'props/'+lastProp+'.png');
+  assert.equal(await page.locator('#propImage').getAttribute('alt'),lastProp);
+  await checkPixels(props,...crops.get(lastProp));
   await page.locator('#effectJump').click();
   assert.equal(await name(),effects[0].clips[0].frames[0]);
   await page.locator('#castJump').click();
@@ -103,10 +133,12 @@ try {
   for (const [i,panels] of atlas.panels.entries()) {
     const room = page.locator('#scenes article').nth(i);
     assert.equal(panels[0],atlas.scenes[i]);
+    await room.locator('.pixels').click();
     const check = async n => {
       const file = panels[n];
       assert.equal(await room.locator('output').textContent(),`${n + 1} / ${panels.length}`);
       assert.equal(await room.locator('.landscape img').getAttribute('src'),file+'.png');
+      await checkPixels(room,atlas.panel_size,atlas.panel_logical);
       assert.equal(await room.locator('.png').getAttribute('href'),file+'.png');
       assert.equal(await room.locator('.svg').getAttribute('href'),file+'.svg');
       assert.equal(await room.locator('[aria-pressed=true] img').getAttribute('src'),file+'.png');
@@ -127,6 +159,21 @@ try {
   await page.selectOption('#actor','fixtures');
   assert.equal(await name(),atlas.actors.find(a=>a.id==='fixtures').clips[0].frames[0]);
   assert(await page.evaluate(() => document.body.scrollWidth <= window.innerWidth), 'Mobile overflow');
+  const retina = await browser.newPage({viewport:{width:375,height:812},deviceScaleFactor:2,
+    reducedMotion:'reduce',offline:true});
+  await retina.goto(url.href+'#magic/roll');
+  const die = retina.locator('#stage');
+  await die.locator('.pixels').click();
+  assert.equal(await die.locator('img').getAttribute('alt'),'magic-roll-1');
+  await checkPixels(die,...crops.get('magic-roll-1'));
+  const bedroom = retina.locator('#scenes article').first();
+  await bedroom.locator('.pixels').click();
+  await checkPixels(bedroom,atlas.panel_size,atlas.panel_logical);
+  assert(await bedroom.locator('.landscape').evaluate(box => box.scrollWidth > box.clientWidth && box.scrollLeft > 0));
+  await bedroom.locator('.pixels').click();
+  assert(await bedroom.locator('.landscape').evaluate(box => box.scrollWidth === box.clientWidth));
+  assert(await retina.evaluate(() => document.body.scrollWidth <= window.innerWidth),'HiDPI overflow');
+  await retina.close();
   assert.deepEqual(errors,[]);
   console.log(`Offline viewer passed ${sets.length} animations, controls, ${atlas.panels.flat().length} room panels and ${atlas.props.length} props.`);
 } finally {

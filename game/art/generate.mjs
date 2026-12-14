@@ -11,7 +11,8 @@ import { outline } from './outline.mjs';
 import { withFavicon } from './star-icon.mjs';
 import { props } from './props.mjs';
 import { room } from './rooms.mjs';
-import { atlas, manifestText, pages, panels } from './layout.mjs';
+import { encode, gutters, parts, splitPanel } from './packing.mjs';
+import { atlas, manifestText, pages, panels, panelSize } from './layout.mjs';
 
 const scenes = panels.flat();
 const task = process.argv[2];
@@ -20,23 +21,61 @@ const exportDir = fileURLToPath(new URL('../../data/art', import.meta.url));
 const sprites = Object.fromEntries(atlas.sheets.map(sheet => [sheet.file.slice(0,-4),sheet]));
 const characters = pages.map(p => p.name);
 const groups = { ...Object.fromEntries(pages.map(p => [p.name, () => actors(p)])),
-  props, ...Object.fromEntries(scenes.map(n => [n, () => room(n)])) };
+  props, ...Object.fromEntries(scenes.map(n => [n, () => room(n,panelSize)])) };
 const names = Object.keys(groups);
 
 function generate(dest, selection) {
   mkdirSync(dest, {recursive:true});
+  const write = (id, png) => {
+    if (task === 'rooms') console.log(id,png.length,'bytes');
+    if (task !== 'export') assert(png.length < 500*1024,id+' exceeds 500 KiB. Reduce page rows or increase panel columns.');
+    writeFileSync(join(dest,id+'.png'),png);
+  };
   for (const name of selection) {
-    const source = groups[name]();
+    const source = groups[name](), sheet = sprites[name];
     assert(!/NaN|undefined|<image\b|<script\b/.test(source), 'Bad geometry or external content in ' + name);
     const render = new Resvg(source, {font: {loadSystemFonts:false}}).render();
-    const png = outline(render.asPng(), sprites[name]);
-    if (task === "rooms") console.log(name, png.length, "bytes");
-    assert.deepEqual([render.width,render.height], sprites[name]?.size ?? [1440,405], name + ' dimensions');
-    assert(png.length < 500*1024, name + ' would exceed the repository file limit. Reduce rows per sheet.');
-    writeFileSync(join(dest, name+'.png'), png);
-    if (task === 'export') writeFileSync(join(dest, name+'.svg'), source);
+    assert.deepEqual([render.width,render.height],sheet?.size ?? panelSize,name+' dimensions');
+    const image = PNG.sync.read(outline(render.asPng(),sheet));
+    if (sheet) write(name,encode(gutters(image,sheet)));
+    else if (task === 'export') write(name,encode(image,true));
+    else {
+      const ids=parts(name);
+      let index=0;
+      for (const strip of splitPanel(image)) write(ids[index++],encode(strip,true));
+    }
+    if (task === 'export') writeFileSync(join(dest,name+'.svg'),source);
   }
-  writeFileSync(join(dest, 'atlas.json'), manifestText());
+  writeFileSync(join(dest,'atlas.json'),manifestText());
+}
+
+// Retire only PNG files explicitly listed in the previous generated manifest.
+function outputs(manifest) {
+  return [
+    ...manifest.sheets.map(s=>s.file),
+    ...manifest.panels.flat().flatMap(panel=>manifest.version===1?[panel+'.png']:
+      Array.from({length:manifest.panel_columns},(_,i)=>`${panel}-part-${i+1}.png`)),
+  ];
+}
+
+// The offline book exports complete panels alongside their SVG sources.
+// A fresh checkout or recovery from an invalid manifest needs no deletion.
+function retired(dir, book = false) {
+  function files(m) {
+    if (!book) return outputs(m);
+    const base = [...m.sheets.map(s => s.file.slice(0,-4)), ...m.panels.flat()];
+    return base.flatMap(id => [id+'.png', id+'.svg']);
+  }
+  const keep = new Set(files(atlas));
+  try {
+    const prior = JSON.parse(readFileSync(join(dir,'atlas.json'),'utf8'));
+    if (![1,2].includes(prior.version) || prior.panel_columns > 64) return [];
+    if (book && !readFileSync(join(dir,'index.html'),'utf8').includes('<title>Flatspell · Art book</title>')) return [];
+    return files(prior).filter(file => /^[a-z][a-z0-9-]*\.(?:png|svg)$/.test(file) && !keep.has(file));
+  } catch (error) {
+    if (error.code === 'ENOENT' || error instanceof SyntaxError || error instanceof TypeError) return [];
+    throw error;
+  }
 }
 
 function inspectFrames(dir, write) {
@@ -44,6 +83,7 @@ function inspectFrames(dir, write) {
   const clipped=[];
   for (const [sheet, {file,frames}] of Object.entries(sprites)) {
     const image = PNG.sync.read(readFileSync(join(dir,file)));
+    gutters(image,sprites[sheet],true);
     const folder = join(dir, sheet === 'props' ? 'props' : 'actors');
     if (write) mkdirSync(folder, {recursive:true});
     for (const {name,rect:[x,y,w,h]} of frames) {
@@ -75,8 +115,9 @@ function check() {
     generate(first,names);
     generate(second,names);
     const total=inspectFrames(first,false);
-    for (const name of names) {
-      const a=readFileSync(join(first,name+'.png')), b=readFileSync(join(second,name+'.png'));
+    for (const file of outputs(atlas)) {
+      const name=file.slice(0,-4);
+      const a=readFileSync(join(first,file)), b=readFileSync(join(second,file));
       assert(a.equals(b),name+' does not regenerate byte for byte');
       const committed=readFileSync(join(assets,name+'.png'));
       // SIMD on ARM and x86 can round some anti-aliased edges differently.
@@ -100,16 +141,20 @@ function check() {
 }
 
 function gallery() {
+  const obsolete = retired(exportDir, true);
   generate(exportDir,names);
   inspectFrames(exportDir,true);
   const layout=readFileSync(new URL('./gallery.html',import.meta.url),'utf8');
   writeFileSync(join(exportDir,'index.html'),withFavicon(layout.replace('/*MANIFEST*/',manifestText().trimEnd())));
+  for (const file of obsolete) rmSync(join(exportDir,file),{force:true});
   console.log('Open '+join(exportDir,'index.html'));
 }
 
 if (task==='timing') {
   const prior = JSON.parse(readFileSync(join(assets,'atlas.json')));
-  assert.deepEqual(prior.sheets,atlas.sheets,'Changed frame layout. Run make art.');
+  for (const key of ['version','sheets','panel_columns','panel_size','panels']) {
+    assert.deepEqual(prior[key],atlas[key],'Changed '+key+'. Run make art.');
+  }
   writeFileSync(join(assets,'atlas.json'),manifestText());
   for(const actor of atlas.actors) {
     const lengths = actor.clips.map(c => c.name+' '+(c.ticks.reduce((a,b)=>a+b,0)/atlas.tick_hz).toFixed(2)+'s');
@@ -121,6 +166,12 @@ else if (task==='export') gallery();
 else {
   const selection={all:names,rooms:scenes,actors:characters,props:['props']}[task];
   if (!selection) throw Error('Unknown asset group');
+  const obsolete=retired(assets);
+  assert(!obsolete.length || task==='all','Use make art to repack sheets');
   generate(assets,selection);
+  for (const file of obsolete) {
+    assert(/^[a-z][a-z0-9-]*\.png$/.test(file),'Invalid prior file');
+    rmSync(join(assets,file),{force:true});
+  }
   console.log('Regenerated '+selection.join(', '));
 }

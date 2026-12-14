@@ -82,6 +82,7 @@
     dialog.onclose = () => canvas.focus();
 
     // Keep browser APIs here. Rust owns save validation and confirmation.
+    globalThis.flatspellQuality = () => new URLSearchParams(location.search).get('quality') ?? 'auto';
     globalThis.flatspellReducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
     globalThis.flatspellSave = {
       readAudio: () => localStorage.getItem('flatspell.audio.v1'),

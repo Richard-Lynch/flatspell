@@ -74,7 +74,13 @@ fn main() {
         .map(|row| {
             let files = row
                 .iter()
-                .map(|n| embed(&format!("{n}.png")))
+                .map(|n| {
+                    let strips = (0..atlas.panel_columns)
+                        .map(|col| embed(&manifest::panel_file(n, col)))
+                        .collect::<Vec<_>>()
+                        .join(",");
+                    format!("&[{strips}]")
+                })
                 .collect::<Vec<_>>()
                 .join(",");
             format!("&[{files}]")
@@ -85,7 +91,35 @@ fn main() {
     writeln!(out, "pub const SIZES: &[[u32;2]] = &{sizes:?};").unwrap();
     writeln!(
         out,
-        "pub const ROOMS: [&[&[u8]];flatspell::ROOM_COUNT] = [{rooms}];"
+        "pub const ROOMS: [&[Panel];flatspell::ROOM_COUNT] = [{rooms}];"
+    )
+    .unwrap();
+    let anchors = atlas
+        .sheets
+        .iter()
+        .map(|s| {
+            [
+                s.anchor[0] as f32 / s.logical[0] as f32,
+                s.anchor[1] as f32 / s.logical[1] as f32,
+            ]
+        })
+        .collect::<Vec<_>>();
+    let portrait = atlas.portrait.map(|n| n / 48.);
+    let widest = sizes
+        .iter()
+        .flatten()
+        .copied()
+        .chain(atlas.panel_size)
+        .max()
+        .unwrap();
+    writeln!(out, "pub const MAX_EDGE:u32={widest};").unwrap();
+    writeln!(out, "pub const QUALITY:&str={:?};", atlas.profiles.default).unwrap();
+    writeln!(out, "pub const ANCHORS:&[[f32;2]]=&{anchors:?};").unwrap();
+    writeln!(out, "pub const PORTRAIT:[f32;4]={portrait:?};").unwrap();
+    writeln!(
+        out,
+        "const _:()=assert!(crate::WIDTH as u32=={} && crate::HEIGHT as u32=={});",
+        atlas.viewport[0], atlas.viewport[1]
     )
     .unwrap();
     // Keep stills available to the gallery even where the client uses a clip.

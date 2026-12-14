@@ -4,8 +4,7 @@ use crate::{Session, debug::Stats, hud, stage::Art};
 use bevy::{camera::visibility::RenderLayers, prelude::*, text::FontWeight};
 use flatspell::{EnemyKind, Player, Room};
 
-use crate::atlas::{Region, actor, bunny, magic, moth, prop, wisp};
-const FONT: f32 = 36.;
+use crate::atlas::{ANCHORS, PORTRAIT, Region, actor, bunny, magic, moth, prop, wisp};
 const MINT: Color = Color::srgb(0.54, 1., 0.87);
 
 struct Label {
@@ -17,6 +16,7 @@ struct Label {
 
 #[derive(Default)]
 pub struct Frame {
+    display_scale: Option<f32>,
     pictures: Vec<(Sprite, Transform)>,
     labels: Vec<Label>,
 }
@@ -27,7 +27,16 @@ impl Frame {
     }
 
     pub fn text(&mut self, text: impl Into<String>, x: f32, y: f32, size: f32, colour: Color) {
-        let font_px = if size >= 18. { 144. } else { FONT };
+        // Text2d multiplies this request by the window scale during rasterization.
+        // Target three physical glyph sizes across resizes and monitor changes.
+        let physical = if size <= 12. {
+            48.
+        } else if size <= 28. {
+            112.
+        } else {
+            208.
+        };
+        let font_px = physical / self.display_scale.unwrap_or(1.);
         self.labels.push(Label {
             font_px,
             text: text.into(),
@@ -64,7 +73,7 @@ impl Frame {
             Sprite {
                 image: art.sheets[tile.page].clone(),
                 custom_size: Some(size),
-                rect: Some(tile.bounds()),
+                rect: Some(tile.crop(art.detail.scale())),
                 ..default()
             },
             Transform::from_translation(at.extend(self.depth())),
@@ -73,7 +82,22 @@ impl Frame {
     }
 
     pub fn tile(&mut self, art: &Art, tile: Region, x: f32, y: f32, w: f32, h: f32) -> &mut Sprite {
-        self.image(art, tile, vec2(x, y), vec2(w, h))
+        let sprite = self.image(art, tile, vec2(x, y), vec2(w, h));
+        // Keep the outline and corner radius constant on very wide labels.
+        // Insets are measured in the selected profile's actual crop pixels.
+        let inset = match tile {
+            prop::PILL | prop::BADGE => 31.,
+            prop::PANEL => 9.,
+            prop::KEY => 17.,
+            _ => return sprite,
+        };
+        let side = sprite.rect.unwrap().width();
+        sprite.image_mode = SpriteImageMode::Sliced(TextureSlicer {
+            border: BorderRect::all(side * inset / 64.),
+            max_corner_scale: if tile == prop::PANEL { 72. / side } else { 1. },
+            ..default()
+        });
+        sprite
     }
 
     pub fn turned(
@@ -93,12 +117,12 @@ impl Frame {
     pub fn portrait(&mut self, art: &Art, active: usize, centre: Vec2, size: f32, tick: u64) {
         let tile = actor::IDLE[active].frame(tick);
         let sprite = self.image(art, tile, centre, Vec2::splat(size));
-        let [x, y, w, h] = tile.rect.map(|v| v as f32);
-        let start = vec2(x, y);
-        let scale = vec2(w, h) / 192.;
+        let [x, y, w, h] = tile.rect.map(|v| v as f32 * art.detail.scale());
+        let [left, top, width, height] = PORTRAIT;
+        let origin = vec2(x + w * left, y + h * top);
         sprite.rect = Some(Rect::from_corners(
-            start + vec2(43., 18.) * scale,
-            start + vec2(149., 124.) * scale,
+            origin,
+            origin + vec2(w * width, h * height),
         ));
     }
 
@@ -193,10 +217,16 @@ impl Frame {
             } else {
                 1.
             };
-        let y = p.y + height * (22. / 48.);
         let animator = s.animation[usize::from(!leader)];
-        let sprite = self.image(art, animator.frame(actor), vec2(x, y), vec2(size, height));
-        sprite.flip_x = animator.facing_left(p);
+        let tile = animator.frame(actor);
+        let [ax, ay] = ANCHORS[tile.page];
+        let flip = animator.facing_left(p);
+        let at = vec2(
+            x + size * if flip { ax - 0.5 } else { 0.5 - ax },
+            p.y + height * (ay - 0.5),
+        );
+        let sprite = self.image(art, tile, at, vec2(size, height));
+        sprite.flip_x = flip;
         if !leader {
             sprite.color = Color::srgb(0.92, 0.89, 0.99);
             return;
@@ -250,9 +280,10 @@ pub fn paint(
     session: Res<Session>,
     stats: Res<Stats>,
     mut frame: Local<Frame>,
-    mut pictures: PicturePool,
-    mut captions: CaptionPool,
+    windows: Query<&Window>,
+    (mut pictures, mut captions): (PicturePool, CaptionPool),
 ) {
+    frame.display_scale = windows.single().ok().map(Window::scale_factor);
     if !session.menu.title_scene() {
         frame.room(&art, &session);
         if !session.paused() || session.inspecting {
@@ -307,7 +338,26 @@ pub fn paint(
             ));
         }
     }
-    for (_, _, _, _, mut visibility) in pool {
+    for (mut text, _, _, _, mut visibility) in pool {
+        // Text2d lays out even hidden labels on a DPI change. Don't rasterize
+        // stale strings in the pool at the previous monitor's font sizes.
+        if !text.0.is_empty() {
+            text.0.clear();
+        }
         visibility.set_if_neq(Visibility::Hidden);
+    }
+}
+
+#[test]
+fn labels_keep_logical_size_and_bound_the_glyph_cache_across_scales() {
+    let mut frame = Frame::default();
+    for scale in [None, Some(1.), Some(1.25), Some(2.), Some(3.)] {
+        frame.display_scale = scale;
+        for (size, physical) in [(9.5, 48.), (18., 112.), (52., 208.)] {
+            frame.text("Flatspell", 10., 10., size, Color::WHITE);
+            let label = frame.labels.pop().unwrap();
+            assert!((label.font_px * scale.unwrap_or(1.) - physical).abs() < 0.001);
+            assert!((label.font_px * label.transform.scale.y - size).abs() < 0.001);
+        }
     }
 }

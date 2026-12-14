@@ -21,6 +21,14 @@ HOST_TARGETS += init setup rust-setup web-setup game-setup build run debug relea
   art art-actors art-rooms art-setup art-props art-check test-native test-web verify
 
 HOST_TARGETS += linux-setup preview test-gallery stats test-remote
+HOST_TARGETS += fidelity-native fidelity-web fidelity-compare
+.PHONY: fidelity-native fidelity-web fidelity-compare
+fidelity-compare: ## compare two capture sets and crop 1:1 details (BEFORE and AFTER labels)
+	cd game/art && node fidelity-compare.mjs
+fidelity-native: $(if $(filter 1,$(FIDELITY_RELEASE)),release,build) ## measure desktop at two resolutions (FIDELITY_RELEASE=1 for release)
+	python3 game/tools/smoke.py fidelity "$${LABEL:-after}" "$<"
+fidelity-web: $(if $(FIDELITY_SITE),,web) ## benchmark the browser build at 1080p and smaller
+	cd game/art && FIDELITY_LABEL="$${LABEL:-after}" node fidelity-web.mjs
 HOST_TARGETS += app bundle web-zip test-app trim-tools trim-build trim-release serve-built probe
 app: release ## package the native release for this Mac or Linux host
 	python3 game/tools/bundle.py native

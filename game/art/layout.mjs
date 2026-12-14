@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 // Timing in fixed 60 Hz ticks per drawing. Each character can use its own
 // grid. Only the exported rectangles and clip names reach the game.
 const regular = (n, ticks) => Array(n).fill(ticks);
@@ -53,18 +54,19 @@ export const propNames = [
   'glow','shadow','marker','portrait','leaf','bubble','empty-star','empty-heart',
   'pill','badge','key','panel','arrow','shade','disc','gem',
 ];
-export const propGrid = { columns:8, cell:192 };
+// Layout and display size are independent of the brushes' logical drawing grid.
+const quality = JSON.parse(readFileSync(new URL('./quality.json',import.meta.url)));
+const {drawing,target,profiles,portrait,panel_columns,padding} = quality;
+export const panelSize = [2*target[0], target[1]];
+export const propGrid = drawing.props;
 export const scenes = ['bedroom','lounge','kitchen'];
 export const panels = scenes.map(room =>
   [room, ...[2,3,4,5].map(number=>room+'-'+number)]);
 export const groups = [
-  { name:'richie', actors:['richie'], columns:5, rows:4, cell:192 },
-  { name:'iulia', actors:['iulia'], columns:5, rows:4, cell:192 },
-  { name:'pests', actors:['bunny','moth'], columns:4, rows:4, cell:192 },
-  { name:'wisp', actors:['wisp'], columns:5, rows:2, cell:160 },
-  { name:'brush-buddy', actors:['brush-buddy'], columns:8, rows:6, cell:152 },
-  ...['magic','loot','fixtures','ambient'].map(name =>
-    ({name, actors:[name], columns:6, rows:5, cell:name==='ambient'?108:144})),
+  ...['richie','iulia'].map(name => ({name,actors:[name],...drawing.players})),
+  {name:'pests',actors:['bunny','moth'],...drawing.pests},
+  ...['wisp','brush-buddy','magic','loot','fixtures','ambient'].map(name =>
+    ({name,actors:[name],...drawing[name]})),
 ];
 
 // One-shots hold their last pose in game. The viewer gives them a short
@@ -79,11 +81,14 @@ const sequence = (id, action, ticks) => ({
 const actors = characters.map(({id,name,role,actions}) => ({
   id,name,role, clips:Object.entries(actions).map(([action,ticks]) => sequence(id,action,ticks)),
 }));
-function sheet(name, names, {columns,cell}) {
+function sheet(name, names, {columns,cell,anchor}) {
+  const side = name==='props' ? 64 : 48;
+  const stride = cell+2*padding;
   return {
-    file:name + '.png', size:[columns*cell,Math.ceil(names.length/columns)*cell],
+    file:name+'.png', size:[columns*stride,Math.ceil(names.length/columns)*stride],
+    logical:[side,side], anchor:anchor ?? [side/2,side/2], cell, padding,
     frames:names.map((key,i) => ({
-      name:key, rect:[(i%columns)*cell, Math.floor(i/columns)*cell,cell,cell],
+      name:key, rect:[(i%columns)*stride+padding, Math.floor(i/columns)*stride+padding,cell,cell],
     })),
   };
 }
@@ -98,7 +103,8 @@ export const pages = groups.flatMap(grid => {
 });
 
 export const atlas = {
-  version:1, tick_hz:60,
+  version:2, tick_hz:60, viewport:[480,270], target, profiles, portrait,
+  panel_logical:[960,270], panel_size:panelSize, panel_columns,
   sheets:[...pages.map(p => p.meta),sheet('props',propNames,propGrid)],
   actors, props:propNames, scenes, panels,
 };

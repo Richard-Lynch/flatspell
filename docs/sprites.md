@@ -15,15 +15,20 @@ selector, named actions, frame stepping, mirroring and speed controls. Use
 the thumbnails to pause on a drawing. Download a single transparent PNG
 below the preview or follow the top links to the current sheet, vector
 source or manifest. Bookmarks such as `#brush-buddy/peek` select a clip.
-The export also contains all individual frames. Switch to the light grid to
-check edges, or click any of the five panels in a room strip to inspect its
-full-size illustration.
+
+Open `#magic/roll` to inspect the tumbling die. Pause on a frame and switch
+on **1:1 pixels** to map each PNG pixel to one display pixel. The caption
+shows the PNG size, logical size and pixels per drawing unit. Switch to the
+light grid to see dark edges. Click a prop to preview it or its name to
+download it. Choose a room panel and scroll inside the full-resolution view.
 
 ## What to edit
 
 | Source | Purpose |
 | --- | --- |
-| [layout.mjs](../game/art/layout.mjs) | Characters, actions, frame holds, loops, sheet packing and room order |
+| [layout.mjs](../game/art/layout.mjs) | Characters, actions, frame holds, loops and room order |
+| [quality.json](../game/art/quality.json) | Render target, profiles, cell sizes, page grids, anchors, portrait crop and padding |
+| [packing.mjs](../game/art/packing.mjs) | Edge padding and room panel slices |
 | [motion.mjs](../game/art/motion.mjs) | Joint tracks, easing between poses and facial expressions |
 | [actors.mjs](../game/art/actors.mjs) | Body construction, clothing, accessories, dust bunnies and moths |
 | [buddy.mjs](../game/art/buddy.mjs) | Coiled and airborne poses, eyes, paws, tail and the brief cheek puff in Peek |
@@ -94,13 +99,17 @@ sheets, `make art-props` for HUD and objects or `make art-rooms` for
 backdrops. `make art-export` refreshes only the local preview. `make sprites`
 regenerates the checked-in character sheets and the preview.
 
-Each `groups` entry specifies actor IDs, columns, maximum rows per page
-and cell size in source pixels. Players use six 5 × 4 sheets each at 192 px
-per cell. Dust bunnies and moths share a 4 × 4 sheet, wisps use 5 × 2 at
-160 px and Buddy uses 8 × 6 at 152 px.
-The generator splits pages automatically. Reduce the rows if a PNG would
-exceed 500 KiB. Keep transparent padding around each character. Mesh faces
-share a single material, so keep their tiles together.
+Each group in `layout.mjs` uses the cell size and page grid from
+[quality.json](../game/art/quality.json). For example, a 48 × 48 player
+drawing fills a 240 × 240 pixel crop. Two extra pixels on each side repeat
+the edge colour to keep neighbouring poses out of the filtered image.
+A full page of four rows and four columns measures 976 × 976 pixels.
+Each player uses eight pages.
+
+Keep a transparent margin inside each character crop. If a sheet reaches
+500 KiB, reduce its row count. Keep the furniture tiles together for their
+shared material. Run `make art` after repacking so the generator can
+retire files listed in the previous manifest.
 
 [generate.mjs](../game/art/generate.mjs) renders SVG paths using the locked
 resvg dependency with system fonts disabled. The recipe is offline once
@@ -113,17 +122,18 @@ architectures and requires an exact manifest match.
 
 [atlas.json](../game/assets/atlas.json) contains one entry per sheet with
 its file, dimensions and named rectangles in `[left, top, width, height]`
-source pixels. Each actor has a role and named clips with ordered frame keys,
-tick holds and a loop flag. A clip can cross sheets. The schema allows
-different cell sizes, arbitrary non-overlapping crops and frame reuse.
+source pixels, excluding the border. Each actor has a role and named clips
+with ordered frame keys, tick holds and a loop flag. A clip can reuse frames
+or span sheets. Keep the same logical anchor across an actor’s pages.
 
 [build.rs](../game/build.rs) runs the [validator](../game/tools/manifest.rs)
-before compiling. It checks PNG headers and sizes, identifiers, links,
-timing, crops, overlaps, unused frames, matching player actions and the
-shared terrain material. Room keys pair `levels/NAME.json` with the ordered
-`panels` list, starting with `assets/NAME.png`. The build generates typed Rust tables in Cargo's output
-directory. [atlas.rs](../game/src/atlas.rs) samples those tables. Both
-clients use the same data, with no runtime manifest fetch.
+before compiling. Crops can vary in position and size. Keep them square
+with even coordinates, even sides and at least two pixels of padding on
+each edge. The padding must also be even so the lighter profile can halve
+the sheet without rounding. The checks cover overlaps including padding,
+PNG sizes, anchors, portrait bounds, frame links, timing and room slices.
+The build pairs `levels/NAME.json` with its ordered [panels](scenery.md)
+and generates the tables used by [both clients](../game/src/atlas.rs).
 
 `make manifest` tests the parser against the real files, bad manifests and
 a deliberately irregular layout. `make check` adds generated-file comparisons

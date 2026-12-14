@@ -37,6 +37,8 @@ const HEIGHT: f32 = 270.;
 use atlas::NAMES;
 
 fn main() {
+    #[cfg(not(target_arch = "wasm32"))]
+    let launched = std::time::Instant::now();
     let mut app = App::new();
     #[cfg(not(target_arch = "wasm32"))]
     let testing = std::env::args().any(|a| a == "--smoke");
@@ -45,7 +47,12 @@ fn main() {
     let window = WindowPlugin {
         primary_window: Some(Window {
             title: "Flatspell".into(),
-            resolution: WindowResolution::new(1200, 675).with_scale_factor_override(1.),
+            // Let the backend apply its monitor scale. On a 2× display the
+            // initial desktop surface is 1920 × 1080 physical pixels.
+            #[cfg(not(target_arch = "wasm32"))]
+            resolution: WindowResolution::new(960, 540),
+            #[cfg(target_arch = "wasm32")]
+            resolution: WindowResolution::new(1200, 675),
             canvas: Some("#game".into()),
             fit_canvas_to_parent: true,
             prevent_default_event_handling: true,
@@ -72,6 +79,8 @@ fn main() {
     } else {
         app.add_plugins(DefaultPlugins.set(window))
             .add_systems(Update, stage::fit);
+        #[cfg(not(target_arch = "wasm32"))]
+        app.add_systems(Update, fullscreen.before(stage::fit));
     }
     app.add_plugins(FrameTimeDiagnosticsPlugin::default())
         .insert_resource(ClearColor(Color::srgb_u8(20, 13, 38)))
@@ -80,7 +89,7 @@ fn main() {
         .add_systems(Startup, stage::setup)
         .add_systems(PreUpdate, controls::sample.after(InputSystems))
         .add_systems(FixedUpdate, controls::advance)
-        .add_systems(Update, (stage::follow, draw::paint));
+        .add_systems(Update, (stage::follow, stage::stream, draw::paint));
 
     if !testing {
         audio::install(&mut app);
@@ -103,7 +112,46 @@ fn main() {
                 smoke::swap_key.after(InputSystems).before(controls::sample),
             )
             .add_systems(Last, smoke::capture);
+            smoke::fidelity::install(&mut app, launched);
         }
     }
     app.run();
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn fullscreen(keys: Res<ButtonInput<KeyCode>>, mut window: Single<&mut Window>) {
+    use bevy::window::{MonitorSelection, WindowMode};
+    if keys.just_pressed(KeyCode::F11) {
+        window.mode = match window.mode {
+            WindowMode::Windowed => WindowMode::BorderlessFullscreen(MonitorSelection::Current),
+            _ => WindowMode::Windowed,
+        };
+    }
+}
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[test]
+fn fullscreen_toggles_on_distinct_presses() {
+    use bevy::window::{MonitorSelection, WindowMode};
+    let mut app = App::new();
+    app.init_resource::<ButtonInput<KeyCode>>()
+        .add_systems(Update, fullscreen);
+    let id = app.world_mut().spawn(Window::default()).id();
+    let full = WindowMode::BorderlessFullscreen(MonitorSelection::Current);
+    for (pressed, expected) in [
+        (true, full),
+        (true, full),
+        (false, full),
+        (true, WindowMode::Windowed),
+    ] {
+        let mut keys = app.world_mut().resource_mut::<ButtonInput<KeyCode>>();
+        keys.clear();
+        if pressed {
+            keys.press(KeyCode::F11);
+        } else {
+            keys.release(KeyCode::F11);
+        }
+        app.update();
+        assert_eq!(app.world().get::<Window>(id).unwrap().mode, expected);
+    }
 }

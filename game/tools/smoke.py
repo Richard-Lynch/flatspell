@@ -14,6 +14,10 @@ from bundle import BUNDLE, PROGRAM
 
 ROOT = Path(__file__).resolve().parents[2]
 LOGS = ROOT / "logs"
+FRAMES = (
+    "title", "notes", "controls", "rooms", "practice", "files", "confirm", "bedroom", "swap", "stats", "paused", "jump", "sofa", "buddy", "lounge", "kitchen",
+    "die", "missile", "upcast", "slide", "slam", "spring", "chest", "treasure", "door", "won",
+)
 
 
 def run(exe, cwd, out, saves, *args):
@@ -99,10 +103,7 @@ def native():
     before_replay = log.split("FLATSPELL replay", 1)[0]
     if before_replay.count("FLATSPELL active=") != 1 or "FLATSPELL active=Iulia" not in before_replay:
         sys.exit("Expected one Q swap to Iulia before replay")
-    for label in [
-        "title", "notes", "controls", "rooms", "practice", "files", "confirm", "bedroom", "swap", "stats", "paused", "jump", "sofa", "buddy", "lounge", "kitchen",
-        "die", "missile", "upcast", "slide", "slam", "spring", "chest", "treasure", "door", "won",
-    ]:
+    for label in FRAMES:
         frame = LOGS / f"native-{label}.png"
         if not frame.is_file() or frame.stat().st_mtime < started or frame.stat().st_size < 20_000:
             sizes = {f.name: f.stat().st_size for f in LOGS.glob("native-*.png")}
@@ -111,6 +112,37 @@ def native():
     print("Desktop replay won. See logs/native-*.png")
     talk(exe, "native")
     opening(exe, "native")
+
+
+def fidelity():
+    from native_fidelity import report
+
+    label = sys.argv[2]
+    if not re.fullmatch("[a-zA-Z0-9_-]+", label):
+        sys.exit("Use a simple run label such as before or after")
+    # Make passes the prerequisite it actually built, independent of the label.
+    profile = {"build": "debug", "release": "release"}[sys.argv[3]]
+    exe = ROOT / "data/target" / profile / "flatspell"
+    if label in ("lite", "release-lite", "full", "release-full"):
+        os.environ.setdefault("FLATSPELL_QUALITY", label.removeprefix("release-"))
+    requested = os.environ.get("FLATSPELL_QUALITY", "auto")
+    if requested not in ("auto", "full", "lite"):
+        sys.exit("FLATSPELL_QUALITY must be auto, full or lite")
+    for size in ("1920x1080", "960x540"):
+        output = LOGS / "fidelity" / label / f"native-{size}"
+        output.mkdir(parents=True, exist_ok=True)
+        transcript = output / "run.log"
+        with tempfile.TemporaryDirectory(dir=LOGS) as temp:
+            work = Path(temp)
+            frames = work / "logs"
+            frames.mkdir()
+            with transcript.open("w") as out:
+                result = run(exe, work, out, work, f"--fidelity={size}")
+            log = transcript.read_text()
+            if result.returncode or "FLATSPELL won" not in log or "panic" in log:
+                sys.exit(log[-3000:] + f"\nNative measurement failed. See {transcript}")
+            check_save(work)
+            report(frames, output, size, FRAMES, log, profile, requested)
 
 
 def packaged():
@@ -137,4 +169,4 @@ def packaged():
 
 
 if __name__ == "__main__":
-    {"native": native, "packaged": packaged}[sys.argv[1]]()
+    {"native": native, "packaged": packaged, "fidelity": fidelity}[sys.argv[1]]()

@@ -10,7 +10,10 @@ pub struct Region {
 
 impl Region {
     pub fn bounds(self) -> Rect {
-        let [x, y, w, h] = self.rect.map(|v| v as f32);
+        self.crop(1.)
+    }
+    pub fn crop(self, scale: f32) -> Rect {
+        let [x, y, w, h] = self.rect.map(|v| v as f32 * scale);
         Rect::new(x + 0.5, y + 0.5, x + w - 0.5, y + h - 0.5)
     }
 }
@@ -43,6 +46,9 @@ impl Clip {
         })
     }
 }
+
+/// One panorama stored as independently checked vertical strips.
+pub type Panel = &'static [&'static [u8]];
 
 include!(concat!(env!("OUT_DIR"), "/atlas.rs"));
 
