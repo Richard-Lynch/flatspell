@@ -44,6 +44,12 @@ fn main() {
     if testing {
         app.add_plugins(
             DefaultPlugins
+                // A software Vulkan adapter may still be compiling at the first capture.
+                // Make offscreen tests wait for actual pipelines on every platform.
+                .set(bevy::render::RenderPlugin {
+                    synchronous_pipeline_compilation: true,
+                    ..default()
+                })
                 .set(WindowPlugin {
                     primary_window: None,
                     exit_condition: bevy::window::ExitCondition::DontExit,

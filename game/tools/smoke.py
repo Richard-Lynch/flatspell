@@ -28,7 +28,8 @@ def native():
     for label in ["bedroom", "stats", "paused", "jump", "sofa", "buddy", "lounge", "kitchen", "won"]:
         frame = LOGS / f"native-{label}.png"
         if not frame.is_file() or frame.stat().st_mtime < started or frame.stat().st_size < 20_000:
-            sys.exit(f"Missing or blank capture: {frame}")
+            sizes = {f.name: f.stat().st_size for f in LOGS.glob("native-*.png")}
+            sys.exit(f"{log[-4500:]}\nFrames: {sizes}\nMissing or blank capture: {frame}")
     subprocess.run(["node", "game/art/check-frames.mjs"], cwd=ROOT, check=True)
     print("Desktop replay won. See logs/native-*.png")
 
