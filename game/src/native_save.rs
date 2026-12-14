@@ -28,13 +28,15 @@ fn directory() -> Option<PathBuf> {
     }
 }
 
+const AUDIO_FILE: &str = "audio.json";
+
 pub fn read_audio() -> Option<String> {
-    load(&directory()?.join("audio.json")).ok()
+    load(&directory()?.join(AUDIO_FILE)).ok()
 }
 
 pub fn write_audio(json: &str) {
     if let Some(dir) = directory() {
-        let _ = save(&dir.join("audio.json"), json);
+        let _ = save(&dir.join(AUDIO_FILE), json);
     }
 }
 
@@ -175,17 +177,29 @@ fn choose(export: bool) -> Result<Option<PathBuf>, ()> {
     }
 }
 
+// A portable export must never collide with the game's own files, even on a
+// case-insensitive disk or via an alias for the application data directory.
+fn reserved(path: &Path, dir: &Path) -> bool {
+    let Some(parent) = path.parent() else {
+        return true;
+    };
+    let same = parent == dir
+        || matches!((parent.canonicalize(), dir.canonicalize()),
+        (Ok(a), Ok(b)) if a == b);
+    same && path.file_name().is_some_and(|file| {
+        ["save.json", "backup.json", "exchange.json", AUDIO_FILE]
+            .iter()
+            .any(|name| file.eq_ignore_ascii_case(std::ffi::OsStr::new(name)))
+    })
+}
+
 fn selected(stdout: &[u8]) -> Result<Option<PathBuf>, ()> {
     let path = PathBuf::from(
         std::str::from_utf8(stdout)
             .map_err(|_| ())?
             .trim_end_matches('\n'),
     );
-    if !path.is_absolute()
-        || path == file(false)?
-        || path == file(true)?
-        || path == file(false)?.with_file_name("exchange.json")
-    {
+    if !path.is_absolute() || reserved(&path, &directory().ok_or(())?) {
         return Err(());
     }
     Ok(Some(path))
@@ -208,6 +222,22 @@ pub fn import() -> Result<Option<String>, ()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn portable_exports_cannot_replace_preferences_or_internal_slots() {
+        let dir = env::temp_dir();
+        for name in [
+            "audio.json",
+            "AuDio.JSON",
+            "SAVE.json",
+            "backup.json",
+            "exchange.json",
+        ] {
+            assert!(reserved(&dir.join(name), &dir));
+        }
+        assert!(!reserved(&dir.join("campaign.json"), &dir));
+        assert!(!reserved(&dir.join("elsewhere/audio.json"), &dir));
+    }
+
     #[test]
     fn blocked_primary_or_backup_leaves_both_runs_intact() {
         let root = env::temp_dir().join(format!("flatspell-swap-test-{}", std::process::id()));

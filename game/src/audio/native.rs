@@ -1,12 +1,12 @@
-//! One output stream for the lifetime of the client. Only its callback owns the
-//! playhead, so retries, room changes and repeated updates cannot restart it.
+//! One stream at a time. The callback owns the playhead and publishes a resume
+//! position in case the operating system disconnects the output device.
 use cpal::{
     FromSample, SampleFormat, SizedSample, Stream, StreamConfig,
     traits::{DeviceTrait, HostTrait, StreamTrait},
 };
 use std::sync::{
     Arc,
-    atomic::{AtomicU8, Ordering::Relaxed},
+    atomic::{AtomicBool, AtomicU8, AtomicUsize, Ordering::Relaxed},
 };
 
 const PLAYING: u8 = 1;
@@ -16,30 +16,30 @@ const EFFECTS: u8 = 4;
 #[derive(Default)]
 struct Controls {
     flags: AtomicU8,
+    cursor: AtomicUsize,
+    lost: AtomicBool,
     #[cfg(test)]
-    cursor: std::sync::atomic::AtomicU64,
+    audible: AtomicBool,
     #[cfg(test)]
-    audible: std::sync::atomic::AtomicBool,
+    before_wrap: AtomicBool,
     #[cfg(test)]
-    before_wrap: std::sync::atomic::AtomicBool,
-    #[cfg(test)]
-    after_wrap: std::sync::atomic::AtomicBool,
+    after_wrap: AtomicBool,
 }
 
 pub(super) struct Output {
     controls: Arc<Controls>,
-    _stream: Option<Stream>,
+    stream: Option<Stream>,
+    samples: Arc<[f32]>,
+    rate: u32,
 }
 
 impl Output {
     pub(super) fn new(samples: Vec<f32>, rate: u32) -> Self {
-        let controls = Arc::new(Controls::default());
-        let stream = open(samples, rate, controls.clone())
-            .inspect_err(|error| eprintln!("Playing without audio ({error})"))
-            .ok();
         Self {
-            controls,
-            _stream: stream,
+            controls: Arc::default(),
+            stream: None,
+            samples: samples.into(),
+            rate,
         }
     }
 
@@ -48,13 +48,23 @@ impl Output {
         let flags = (u8::from(playing) * PLAYING)
             | (u8::from(music) * MUSIC)
             | (u8::from(effects) * EFFECTS);
-        self.controls.flags.store(flags, Relaxed);
+        let was = self.controls.flags.swap(flags, Relaxed);
+        if self.controls.lost.swap(false, Relaxed) {
+            self.stream = None;
+        }
+        // Open on first play. After a device error only retry on resume or
+        // unmute, so a machine without a device never polls it at frame rate.
+        if self.stream.is_none() && playing && (music || effects) && flags & !was != 0 {
+            self.stream = open(self.samples.clone(), self.rate, self.controls.clone())
+                .inspect_err(|error| eprintln!("Playing without audio ({error})"))
+                .ok();
+        }
     }
 }
 
 type AudioResult = Result<Stream, Box<dyn std::error::Error>>;
 
-fn open(samples: Vec<f32>, rate: u32, controls: Arc<Controls>) -> AudioResult {
+fn open(samples: Arc<[f32]>, rate: u32, controls: Arc<Controls>) -> AudioResult {
     if samples.is_empty() || rate == 0 {
         return Err("invalid music data".into());
     }
@@ -66,7 +76,8 @@ fn open(samples: Vec<f32>, rate: u32, controls: Arc<Controls>) -> AudioResult {
     if config.sample_rate == 0 || config.channels == 0 {
         return Err("invalid audio device configuration".into());
     }
-    let track = Track::new(samples, rate, config.sample_rate);
+    let mut track = Track::new(samples, rate, config.sample_rate);
+    track.phase = controls.cursor.load(Relaxed) as u64 * track.output_rate;
     match output.sample_format() {
         SampleFormat::F32 => track.start::<f32>(&device, &config, controls),
         SampleFormat::F64 => track.start::<f64>(&device, &config, controls),
@@ -85,7 +96,7 @@ fn open(samples: Vec<f32>, rate: u32, controls: Arc<Controls>) -> AudioResult {
 }
 
 struct Track {
-    samples: Vec<f32>,
+    samples: Arc<[f32]>,
     // Position in source frames is phase / output_rate. Integer steps retain
     // the fractional remainder across callbacks and across the loop boundary.
     phase: u64,
@@ -96,9 +107,9 @@ struct Track {
 }
 
 impl Track {
-    fn new(samples: Vec<f32>, rate: u32, output_rate: u32) -> Self {
+    fn new(samples: impl Into<Arc<[f32]>>, rate: u32, output_rate: u32) -> Self {
         Self {
-            samples,
+            samples: samples.into(),
             phase: 0,
             source_rate: u64::from(rate),
             output_rate: u64::from(output_rate),
@@ -113,6 +124,7 @@ impl Track {
         config: &StreamConfig,
         controls: Arc<Controls>,
     ) -> AudioResult {
+        let errors = controls.clone();
         let channels = usize::from(config.channels);
         #[cfg(test)]
         let mut wrapped = false;
@@ -122,11 +134,13 @@ impl Track {
                 #[cfg(test)]
                 let previous = self.phase;
                 self.render(output, channels, controls.flags.load(Relaxed));
+                controls
+                    .cursor
+                    .store((self.phase / self.output_rate) as usize, Relaxed);
                 // The opt-in device test observes whole non-silent callbacks on
                 // both sides of a wrap, then sends silence to the device.
                 #[cfg(test)]
                 {
-                    controls.cursor.store(self.phase, Relaxed);
                     controls
                         .audible
                         .store(output.iter().any(|&s| s != T::EQUILIBRIUM), Relaxed);
@@ -143,7 +157,7 @@ impl Track {
                     output.fill(T::EQUILIBRIUM);
                 }
             },
-            |error| eprintln!("Audio stream error ({error})"),
+            move |_| errors.lost.store(true, Relaxed),
             None,
         )?;
         stream.play()?;
@@ -247,7 +261,6 @@ mod tests {
         let samples = theme();
         let duration = Duration::from_secs_f64(samples.len() as f64 / f64::from(RATE));
         let mut output = Output::new(samples, RATE);
-        assert!(output._stream.is_some(), "no audio stream available");
         let start = Instant::now();
         use crate::{
             Session,
@@ -266,6 +279,7 @@ mod tests {
         sync(&session, &mut output);
         session.pause();
         sync(&session, &mut output);
+        assert!(output.stream.is_some(), "no audio stream available");
         let paused = phase();
         wait();
         assert_eq!(phase(), paused, "pause failed to hold the cursor");
@@ -291,7 +305,18 @@ mod tests {
         sync(&session, &mut output);
         assert!(session.audio.effects);
         assert!(controls.audible.load(Relaxed), "restore failed");
-        println!("Native device passed pause, resume, retry, room switch and independent mute");
+        let uninterrupted = phase();
+        // Simulate the driver's error callback, then use the real output again.
+        controls.lost.store(true, Relaxed);
+        session.pause();
+        sync(&session, &mut output);
+        assert!(output.stream.is_none());
+        session.pause();
+        sync(&session, &mut output);
+        assert!(output.stream.is_some() && phase() > uninterrupted);
+        println!(
+            "Native device passed pause, resume, retry, room switch, independent mute and stream recovery"
+        );
         while !output.controls.after_wrap.load(Relaxed) {
             assert!(
                 start.elapsed() < duration + Duration::from_secs(8),

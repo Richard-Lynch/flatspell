@@ -38,8 +38,9 @@ Reverb tails wrap back to the beginning. The same percussion seed is used
 on every run. No audio files need to be fetched or bundled separately.
 
 The [native callback](../game/src/audio/native.rs) reads one buffer at the
-device rate. Fractional position survives each callback and loop. The
-[browser](../game/web/index.html) creates one looping source after activation
+device rate. Fractional position survives each callback and loop. The callback records its position in source samples. After a device
+error, resume or unmute to open the default output at that position.
+The [browser](../game/web/index.html) creates one looping source after activation
 and suspends its clock on pause or when the tab is hidden. The simulation
 only tells the player when the game is active. Retrying and changing rooms
 reuse the same player.
@@ -50,7 +51,7 @@ reuse the same player.
   without a device.
 - `make test-audio-device` takes about 35 seconds on a desktop with an
   output device. It checks the real callback across pause, retry, a room
-  change, mute and a loop. The last step of each callback replaces the
+  change, mute, a simulated stream loss, reopening and a loop. The last step of each callback replaces the
   signal with silence before sending it to the speakers.
 - `make test-web` checks the actual gain output in Chrome, a frozen pause
   clock, preference recovery, one loop across rooms and the fallback when
