@@ -54,9 +54,9 @@ function measure(png, previous) {
 
 // Match the game's semibold Fredoka at its raster size, then scale into
 // the 480 x 270 playfield. Length caps alone miss lines full of wide glyphs.
-async function checkNoteWidths(page, history) {
+async function checkTextWidths(page, history, dialogue) {
   const font = (await readFile(new URL('../assets/Fredoka.ttf', import.meta.url))).toString('base64');
-  const overflow = await page.evaluate(async ({ font, history }) => {
+  const overflow = await page.evaluate(async ({ font, history, dialogue }) => {
     const face = new FontFace('Notes', Uint8Array.from(atob(font), ch=>ch.charCodeAt(0)), { weight:'100 900' });
     document.fonts.add(await face.load());
     const context = document.createElement('canvas').getContext('2d');
@@ -69,10 +69,22 @@ async function checkNoteWidths(page, history) {
       if (!fits(tag, 8.6, 112) || !fits(item.title, 15, 336)
         || item.lines.some(line => !fits(line,10.5,336))) problems.push(tag);
     }
+    for (const scene of dialogue) {
+      for (const [index, { speaker, text }] of scene.lines.entries()) {
+        const label = scene.room + (scene.buddy ? ' with Buddy' : '') + ' turn ' + (index + 1);
+        if (!['Richie', 'Iulia'].includes(speaker) || !fits(speaker, 12.2, 75)) {
+          problems.push(label + ' speaker ' + speaker);
+        }
+        if (!Array.isArray(text) || !text.length || text.length > 2 ||
+            text.some(row => !row.trim() || /[\r\n]/.test(row) || !fits(row, 12.3, 283))) {
+          problems.push(label + ' text ' + JSON.stringify(text));
+        }
+      }
+    }
     document.fonts.delete(face);
     return problems;
-  }, {font, history});
-  assert.deepEqual(overflow, [], 'Shorten the overflowing title label or release notes');
+  }, {font, history, dialogue});
+  assert.deepEqual(overflow, [], 'Check the title label, release notes and dialogue layout');
 }
 
 async function exercise(page, log) {
@@ -120,7 +132,7 @@ async function exercise(page, log) {
   }
 
   const canvas = page.locator('canvas#game');
-  async function capture(name, previous) {
+  async function capture(name, previous, minimumChange = .1) {
     const end = Math.min(deadline, Date.now() + 20_000);
     let details;
     do {
@@ -129,7 +141,7 @@ async function exercise(page, log) {
       const frame = measure(png, previous);
       details = `${frame.width}×${frame.height}, ${frame.colours} colours`;
       if (previous) details += `, ${(frame.changed * 100).toFixed(1)}% changed`;
-      if (frame.colours >= 100 && (!previous || frame.changed > .1)) {
+      if (frame.colours >= 100 && (!previous || frame.changed > minimumChange)) {
         log(`${name} rendered (${details})`);
         await writeFile(join(logs, `web-${name}.png`), png);
         return frame.data;
@@ -176,7 +188,8 @@ async function exercise(page, log) {
   assert.equal((await readMusic()).starts, 0, 'Music started without activation');
   assert.equal(await current(), null, 'Empty title must not write to storage');
   const history = JSON.parse(await readFile(new URL('../releases.json',import.meta.url),'utf8'));
-  await checkNoteWidths(page, history);
+  const dialogue = JSON.parse(await readFile(new URL('../dialogue.json', import.meta.url), 'utf8'));
+  await checkTextWidths(page, history, dialogue);
   const label = n => `release=${n} version=${history[n-1].version}`;
   await click(397,13,label(history.length));
   await capture('notes',title);
@@ -250,6 +263,68 @@ async function exercise(page, log) {
   assert((await readMusic()).states.includes('suspended'), 'No pause event');
   await press('KeyN', 'audio music=true effects=true');
   await checkEffect('Jump', null, 'KeyW');
+
+  // Exercise optional dialogue in practice. Keep the campaign and its controls
+  // checks independent, with effects enabled here to catch leaked gameplay input.
+  await press('KeyP', 'paused=true');
+  await click(240, 117, 'menu=Rooms');
+  await click(97, 134, 'playing=Bedroom practice=true');
+  await sound('playing');
+  const turns = dialogue.find(scene => scene.room === 'Bedroom' && !scene.buddy).lines;
+  assert.deepEqual(turns.map(t => t.speaker), ['Iulia', 'Richie', 'Iulia', 'Richie', 'Iulia']);
+  const turn = i => `talk=Bedroom line=${i+1}/${turns.length} speaker=${turns[i].speaker} tick=`;
+  const talkStart = markers.length;
+  const effectStart = (await readEffects()).length;
+  const spoken = () => markers.slice(talkStart).filter(m => m.includes('FLATSPELL talk='));
+  // Let the game consume held inputs and render the new page before inspecting it.
+  const frames = () => page.evaluate(() => new Promise(resolve =>
+    requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(resolve)))));
+  async function holdSpace(marker, check) {
+    const since = markers.length;
+    await page.keyboard.down('Space');
+    try {
+      await expect(marker, since, Date.now() + 20_000);
+      await frames();
+      await check();
+    } finally {
+      await page.keyboard.up('Space');
+    }
+  }
+
+  await press('KeyT', turn(0));
+  await sound('paused');
+  const heldAt = (await readMusic()).time;
+  await frames();
+  const firstPage = await capture('talk');
+  await holdSpace(turn(1), async () => {
+    // The apartment is stationary. Only the portrait and text need to change.
+    await capture('talk-next', firstPage, .004);
+    assert.equal(spoken().length, 2, 'Held Space advanced more than one turn');
+  });
+  for (let i = 2; i < turns.length; i++) await press('Enter', turn(i));
+  const ticks = spoken().map(m => m.match(/\btick=(\d+)/)?.[1]);
+  assert(ticks[0] && ticks.length === turns.length && ticks.every(t => t === ticks[0]),
+    'Dialogue skipped a turn or advanced the simulation: ' + JSON.stringify(ticks));
+  assert.equal((await readMusic()).time, heldAt, 'Music progressed during dialogue');
+
+  // Hold jump across the last page and keep the closing Space down into play.
+  await page.keyboard.down('KeyW');
+  try {
+    await frames();
+    await holdSpace('talk=closed', () => sound('playing'));
+  } finally {
+    await page.keyboard.up('KeyW');
+  }
+  assert.equal(spoken().length, turns.length + 1, 'Unexpected dialogue transition');
+  await press('KeyT', turn(0));
+  await sound('paused');
+  await press('Escape', 'talk=closed');
+  await sound('playing');
+  assert.equal(spoken().length, turns.length + 3, 'Escape did not skip the conversation');
+  assert(!markers.slice(talkStart).some(m => /FLATSPELL (attack|jump|upcast)\b/.test(m)),
+    'Dialogue input leaked into gameplay');
+  assert(!(await readEffects()).slice(effectStart).some(e => ['Jump', 'Die', 'Missile'].includes(e.cue)),
+    'Dialogue triggered a gameplay sound');
   await press('KeyN', 'audio music=true effects=false');
   await sound('playing');
   await press('KeyP', 'paused=true');
@@ -371,6 +446,7 @@ async function exercise(page, log) {
   await capture('kitchen', lounge);
   await expect('won', kitchenStart);
   await capture('won');
+  assert(!markers.slice(replay).some(m => m.includes('FLATSPELL talk=')), 'Dialogue interrupted replay');
   const cues = (await readEffects()).slice(baseline);
   const counts = {};
   for (const shot of cues) counts[shot.cue] = (counts[shot.cue] ?? 0) + 1;
@@ -450,7 +526,7 @@ try {
   });
   page = await browser.newPage({ viewport: { width: 1200, height: 675 }, serviceWorkers: 'block' });
   await exercise(page, log);
-  console.log('Chrome passed WebGL 2, loop and audio controls, release notes at both sizes, menus, room switching, reload, backup, transfers, controls and three-room replay. See logs/web-*.png');
+  console.log('Chrome passed WebGL 2, loop and audio controls, dialogue, release notes at both sizes, menus, room switching, reload, backup, transfers, controls and three-room replay. See logs/web-*.png');
 } catch (reason) {
   log(reason.stack || String(reason));
   console.error(transcript.slice(-30).join('\n'));

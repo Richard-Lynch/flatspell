@@ -15,6 +15,7 @@ pub enum Page {
     Controls,
     Files,
     Notes,
+    Talk,
     Confirm(Action),
 }
 
@@ -39,6 +40,7 @@ pub enum Action {
     Notes,
     Older,
     Newer,
+    NextLine,
     Back,
     Confirm,
 }
@@ -65,6 +67,7 @@ impl Action {
             Self::Notes => "Release notes",
             Self::Older => "Older",
             Self::Newer => "Newer",
+            Self::NextLine => "Next",
             Self::Back => "Back",
             Self::Confirm => "Confirm",
         }
@@ -84,6 +87,7 @@ pub struct Menu {
     cursor: Option<Vec2>,
     pub tilted: bool,
     pub release: usize,
+    pub talk_line: usize,
 }
 
 pub struct Button {
@@ -104,7 +108,10 @@ impl Button {
 
 impl Menu {
     pub fn open(&mut self, page: Page) {
-        if matches!(page, Page::Pause | Page::Title | Page::Dead | Page::Won) {
+        if matches!(
+            page,
+            Page::Pause | Page::Title | Page::Dead | Page::Won | Page::Talk
+        ) {
             self.root = page;
         } else if !matches!(page, Page::Confirm(_)) && !matches!(self.page, Some(Page::Confirm(_)))
         {
@@ -157,6 +164,10 @@ impl Menu {
                     30.,
                 );
                 items.push(Button::new(Notes, 397., 13., 128., 18.));
+            }
+            Page::Talk => {
+                items.push(Button::new(NextLine, 304., 73., 138., 24.));
+                items.push(Button::new(Back, 175., 73., 96., 24.));
             }
             Page::Notes => {
                 if self.release + 1 < crate::releases::catalogue().len() {
@@ -251,6 +262,11 @@ impl Menu {
         if keys.just_pressed(Escape) || tap(Pad::East) {
             return Some(Action::Back);
         }
+        if self.page == Some(Page::Talk) {
+            // Navigation taps must never select Skip by accident.
+            return (keys.any_just_pressed([Enter, NumpadEnter, Space]) || tap(Pad::South))
+                .then_some(Action::NextLine);
+        }
         if keys.any_just_pressed([KeyS, ArrowDown, KeyD, ArrowRight])
             || tap(Pad::DPadDown)
             || tap(Pad::DPadRight)
@@ -336,7 +352,9 @@ impl Session {
         let slot = &mut self.menu.slot;
         info!("FLATSPELL choose={action:?}");
         match action {
+            NextLine => self.advance_talk(false),
             Back => match page {
+                Page::Talk => self.advance_talk(true),
                 Page::Pause => self.pause(),
                 Page::Title => {}
                 Page::Dead | Page::Won => self.choose(Title),

@@ -24,6 +24,7 @@ cooldown, so you can change lead even during a jump.
 | **S** or **↓** | Duck or crawl. Press while running to slide under an electric arc. Press in mid-air as Richie to slam down |
 | **Space** | Cast a die as Richie or a forward missile as Iulia. Hold to repeat |
 | **E** | Cast Iulia's missile straight up |
+| **T** | Start a conversation |
 | **Q** | Switch the leader once per press, including mid-jump |
 | **M** or **N** | Toggle [music or effects](audio.md) independently |
 | **R** | Retry the room. After winning, use the title screen to start another run |
@@ -35,6 +36,28 @@ keeps the same leader until you release it and press again.
 On a controller, use the left stick or D-pad for movement and ducking. The
 four face buttons jump (bottom), cast (left), switch (top) and cast upwards
 (right). Start pauses play.
+
+## Talk to each other
+
+Press **T** or the left bumper in a live room. The apartment freezes while
+[Iulia](talk.png) and [Richie](talk-next.png) chat. You can read at your own
+pace even in mid-jump. Try the Lounge before and after collecting Brush Buddy.
+Talk is unavailable during the replay and movement inspector.
+
+- Advance with Space, Enter or the bottom face button. Use Escape or the right
+  face button to skip. You can also click or tap the buttons.
+- P or Start closes the exchange and opens Pause. A held jump or cast needs
+  a fresh press after you return to play.
+- Press T again during play to start from the first line. The conversation
+  position is temporary and stays out of your save.
+
+To change an exchange, edit [dialogue.json](../game/dialogue.json). Each room
+needs a default entry with its exact level name. Add another with `"buddy": true`
+to change the conversation after Buddy joins. Give each of the 1–12 turns a
+`speaker` from the player manifest and a `text` array of one or two rows.
+Choose the break yourself and keep each row to 45 characters or fewer.
+The build checks room names, speakers and row limits. `make test-web`
+measures the actual text with the game font to catch wide lines.
 
 ## Follow a single jump
 

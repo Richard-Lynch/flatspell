@@ -71,5 +71,15 @@
       "The door chimes when you get all three stars.",
       "N toggles effects. M still controls music."
     ]
+  },
+  {
+    "version": "0.1.6",
+    "title": "Pancakes for two",
+    "lines": [
+      "Press T to chat in any room.",
+      "The world waits while you read.",
+      "Space continues. Esc skips the chat.",
+      "Try the lounge again with Brush Buddy."
+    ]
   }
 ]

@@ -1,5 +1,7 @@
 //! Check dimensions and animation references before either client can compile.
 //! Only the small, typed tables are used during play. No runtime JSON lookup.
+#[path = "src/dialogue.rs"]
+mod dialogue;
 #[path = "tools/manifest.rs"]
 mod manifest;
 #[path = "src/releases.rs"]
@@ -39,6 +41,7 @@ fn embed(file: &str) -> String {
 fn main() {
     println!("cargo:rerun-if-changed=releases.json");
     releases::catalogue();
+    println!("cargo:rerun-if-changed=dialogue.json");
     println!("cargo:rerun-if-changed=assets");
     println!("cargo:rerun-if-changed=levels");
     println!("cargo:rerun-if-changed=tools/manifest.rs");
@@ -105,6 +108,28 @@ fn main() {
         .filter(|a| a.role == Role::Player)
         .collect::<Vec<_>>();
     let names = players.iter().map(|p| &p.name).collect::<Vec<_>>();
+    let mut rooms = Vec::new();
+    for id in &atlas.scenes {
+        let file = fs::read_to_string(format!("levels/{id}.json")).unwrap();
+        let room = serde_json::from_str::<serde_json::Value>(&file).unwrap();
+        let name = room["name"].as_str().expect("Missing room name");
+        dialogue::lines(name, false);
+        rooms.push(name.to_owned());
+    }
+    for scene in dialogue::catalogue() {
+        assert!(
+            rooms.contains(&scene.room),
+            "Unknown room in dialogue.json: {}",
+            scene.room
+        );
+        for line in &scene.lines {
+            assert!(
+                names.contains(&&line.speaker),
+                "Unknown speaker in dialogue.json: {}",
+                line.speaker
+            );
+        }
+    }
     writeln!(out, "pub const NAMES: [&str;2] = {names:?};").unwrap();
     writeln!(out, "pub mod actor {{ use super::{{Clip,Region}};").unwrap();
     for action in &players[0].clips {

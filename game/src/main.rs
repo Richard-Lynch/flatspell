@@ -4,6 +4,7 @@ mod atlas;
 mod audio;
 mod controls;
 mod debug;
+mod dialogue;
 mod draw;
 mod effects;
 mod hud;
@@ -90,12 +91,16 @@ fn main() {
             std::time::Duration::from_millis(4),
         ))
         .insert_resource(bevy::time::TimeUpdateStrategy::FixedTimesteps(4))
-        .add_systems(Startup, smoke::target.after(stage::setup))
-        .add_systems(
-            PreUpdate,
-            smoke::swap_key.after(InputSystems).before(controls::sample),
-        )
-        .add_systems(Last, smoke::capture);
+        .add_systems(Startup, smoke::target.after(stage::setup));
+        if std::env::args().any(|arg| arg == "--talk") {
+            smoke::talk::install(&mut app);
+        } else {
+            app.add_systems(
+                PreUpdate,
+                smoke::swap_key.after(InputSystems).before(controls::sample),
+            )
+            .add_systems(Last, smoke::capture);
+        }
     }
     app.run();
 }

@@ -23,7 +23,7 @@ pub fn draw(f: &mut Frame, a: &Art, s: &Session, stats: &Stats) {
 
     f.tile(a, prop::PILL, 70., 249., 121., 24.);
     f.tile(a, prop::PORTRAIT, 23., 249., 30., 30.);
-    f.portrait(a, g.active, vec2(23., 250.));
+    f.portrait(a, g.active, vec2(23., 250.), 20., 0);
     f.text(NAMES[g.active], 55., 249.2, 10., CREAM);
     let capacity = usize::from(g.tuning.max_hp);
     let d = 51. / capacity.max(1) as f32;
@@ -203,13 +203,14 @@ fn controls(f: &mut Frame, a: &Art, pad: bool, active: usize) {
         ("E", "B", "Upcast")
     };
     for (centre, (key, button, action)) in [
-        (39., ("A  D", "Stick", "Move")),
-        (98., ("W", "A", "Jump")),
-        (166., ("S", "Down", "Duck / Slide")),
-        (241., ("Space", "X", "Cast")),
-        (310., special),
-        (372., ("Q", "Y", "Swap")),
-        (435., ("P", "Start", "Pause")),
+        (34., ("A  D", "Stick", "Move")),
+        (89., ("W", "A", "Jump")),
+        (151., ("S", "Down", "Duck / Slide")),
+        (221., ("Space", "X", "Cast")),
+        (282., special),
+        (338., ("Q", "Y", "Swap")),
+        (387., ("T", "LB", "Talk")),
+        (444., ("P", "Start", "Pause")),
     ] {
         let key = if pad { button } else { key };
         let width = (key.len() as f32 * 4.3 + 8.).max(13.);

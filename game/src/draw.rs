@@ -90,9 +90,9 @@ impl Frame {
         sprite
     }
 
-    pub fn portrait(&mut self, art: &Art, active: usize, centre: Vec2) {
-        let tile = actor::IDLE[active].frames[0];
-        let sprite = self.image(art, tile, centre, vec2(20., 20.));
+    pub fn portrait(&mut self, art: &Art, active: usize, centre: Vec2, size: f32, tick: u64) {
+        let tile = actor::IDLE[active].frame(tick);
+        let sprite = self.image(art, tile, centre, Vec2::splat(size));
         let [x, y, w, h] = tile.rect.map(|v| v as f32);
         let start = vec2(x, y);
         let scale = vec2(w, h) / 192.;

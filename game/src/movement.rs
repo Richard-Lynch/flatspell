@@ -123,6 +123,11 @@ impl Player {
         }
     }
 
+    /// Handing control to a conversation cancels an unconsumed landing jump.
+    pub fn cancel_buffered_jump(&mut self) {
+        self.jump_buffer = 0;
+    }
+
     pub fn height(&self) -> f32 {
         if self.crouching || self.slamming {
             CROUCH_HEIGHT
