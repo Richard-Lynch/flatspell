@@ -1,0 +1,24 @@
+// Reject a blank render pass or stale screenshot even when the simulation wins.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { PNG } from 'pngjs';
+
+let start;
+for (const name of [
+  'bedroom', 'stats', 'paused', 'jump', 'sofa', 'buddy', 'lounge', 'kitchen',
+  'die', 'missile', 'upcast', 'slide', 'slam', 'spring', 'chest', 'treasure', 'door', 'won',
+]) {
+  const path = new URL('../../logs/native-' + name + '.png', import.meta.url);
+  const { width, height, data } = PNG.sync.read(readFileSync(path));
+  const colours = new Set();
+  let changed = 0;
+  for (let i = 0; i < data.length; i += 4 * 19) {
+    const r = data[i], g = data[i+1], b = data[i+2];
+    colours.add(((r >> 4) << 8) | ((g >> 4) << 4) | (b >> 4));
+    if (start && Math.abs(start[i]-r)+Math.abs(start[i+1]-g)+Math.abs(start[i+2]-b) > 50) changed++;
+  }
+  assert(colours.size > 100, name + ' has too few colours');
+  if (start) assert(changed > width * height / 19 * 0.01, name + ' is stale');
+  else start = data;
+  console.log(name, width, height, colours.size, 'colours');
+}

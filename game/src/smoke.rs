@@ -1,0 +1,157 @@
+//! Native visual replay. Invoked by make test-native only.
+use crate::{Session, WIDTH};
+use bevy::{
+    prelude::*,
+    render::view::screenshot::{Screenshot, save_to_disk},
+};
+use flatspell::{Effect, HazardKind, PickupKind, Spell, Status};
+use std::collections::HashSet;
+
+/// A GPU texture keeps captures valid when the desktop window is covered.
+/// Both live game cameras still run their normal render passes.
+pub fn target(
+    mut images: ResMut<Assets<Image>>,
+    mut targets: Query<&mut bevy::camera::RenderTarget, With<Camera>>,
+) {
+    let surface = images.add(Image::new_target_texture(
+        1200,
+        675,
+        bevy::render::render_resource::TextureFormat::Rgba8UnormSrgb,
+        None,
+    ));
+    for mut target in &mut targets {
+        *target = surface.clone().into();
+    }
+}
+
+#[derive(Default)]
+pub struct Progress {
+    frame: usize,
+    next_room: usize,
+    sleeping: bool,
+    awake: bool,
+    moments: HashSet<&'static str>,
+    finished: usize,
+}
+
+/// The replay advances four ticks per render. Look for sustained poses and
+/// effects, never a one-tick button press or the exact instant of impact.
+fn moment(s: &Session, taken: &mut HashSet<&'static str>) -> Option<&'static str> {
+    let g = &s.game;
+    let p = g.player;
+    let shot = |spell, vertical, age| {
+        g.projectiles.iter().any(|q| {
+            q.spell == spell
+                && (q.vx == 0.) == vertical
+                && q.age >= age
+                && (24.0..WIDTH - 24.).contains(&(q.x - s.scroll))
+                && (g.room.floor + 8.0..222.).contains(&q.y)
+        })
+    };
+    let impact = |kind| {
+        g.impacts
+            .iter()
+            .any(|i| i.kind == kind && (6..16).contains(&i.age))
+    };
+    let slide = p.slide_ticks > 0
+        && g.room.hazards.iter().any(|h| {
+            h.kind == HazardKind::Arc
+                && (p.x - h.x - h.w * 0.5).abs() < 10.
+                && p.y + p.height() <= h.y
+        });
+    let door = s.door_seen.is_some_and(|at| g.tick - at >= 40)
+        && (60.0..160.).contains(&(g.room.exit - p.x));
+    // Leave enough space between the opened chest and the trailing flatmate.
+    let chest = g
+        .opened
+        .iter()
+        .any(|c| c.x > g.room.width * 0.5 && (48.0..100.).contains(&(p.x - c.x)));
+    let treasure = g.room_index == 2
+        && p.x > g.room.width * 0.6
+        && g.pickups
+            .iter()
+            .any(|item| item.kind == PickupKind::Chest && (70.0..112.).contains(&(item.x - p.x)));
+    // Only one readback per render target in a frame.
+    [
+        ("slam", impact(Effect::Slam)),
+        ("slide", slide),
+        ("upcast", g.active == 1 && shot(Spell::Missile, true, 5)),
+        ("die", g.active == 0 && shot(Spell::Die, false, 15)),
+        ("missile", g.active == 1 && shot(Spell::Missile, false, 15)),
+        ("spring", impact(Effect::Spring)),
+        ("chest", chest),
+        ("treasure", treasure),
+        ("door", door),
+    ]
+    .into_iter()
+    .find_map(|(label, visible)| (visible && taken.insert(label)).then_some(label))
+}
+
+pub fn capture(
+    mut commands: Commands,
+    target: Single<&bevy::camera::RenderTarget, With<Camera2d>>,
+    mut session: ResMut<Session>,
+    mut progress: Local<Progress>,
+    mut exit: MessageWriter<AppExit>,
+) {
+    progress.frame += 1;
+    let mut snap = |label: &str| {
+        commands
+            .spawn(Screenshot::image(target.as_image().unwrap().clone()))
+            .observe(save_to_disk(format!("logs/native-{label}.png")));
+    };
+    match progress.frame {
+        55 => snap("bedroom"),
+        65 => {
+            session.inspecting = true;
+            session.boxes = true;
+        }
+        80 => snap("stats"),
+        85 => {
+            session.inspecting = false;
+            session.boxes = false;
+        }
+        95 => session.pause(),
+        105 => snap("paused"),
+        115 => session.demo(),
+        _ => {}
+    }
+    let g = &session.game;
+    if session.replay && g.room.buddy.is_some() {
+        if !progress.sleeping && !g.buddy {
+            progress.sleeping = true;
+            snap("sofa");
+            return;
+        } else if !progress.awake && g.buddy && g.tick >= 38 {
+            progress.awake = true;
+            snap("buddy");
+            return;
+        }
+    }
+    if session.replay && progress.next_room == g.room_index && g.tick > 62 {
+        let name = if g.room_index == 0 {
+            "jump".into()
+        } else {
+            g.room.name.to_lowercase()
+        };
+        snap(&name);
+        progress.next_room += 1;
+    } else if session.replay
+        && let Some(label) = moment(&session, &mut progress.moments)
+    {
+        info!(
+            "FLATSPELL capture={label} room={} tick={} x={:.0}",
+            g.room.name, g.tick, g.player.x
+        );
+        snap(label);
+    }
+    if g.status == Status::Won {
+        progress.finished += 1;
+        if progress.finished == 10 {
+            snap("won");
+        }
+        if progress.finished == 35 {
+            exit.write(AppExit::Success);
+        }
+    }
+}

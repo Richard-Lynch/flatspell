@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#140d26">
+  <title>Flatspell</title>
+  <link rel="icon" href="data:,">
+  <style>
+    * { box-sizing: border-box }
+    body { margin: 0; background: #140d26; min-height: 100dvh; display: grid; place-items: center;
+           color: #ffe1ac; font: 600 1.05rem system-ui; overflow: hidden }
+    main { position: relative; width: min(100vw, 177.77778dvh); aspect-ratio: 16/9 }
+    canvas { width: 100%; height: 100%; display: block; outline: none; touch-action: none }
+    #notice { position: absolute; inset: 0; display: grid; place-content: center; text-align: center;
+              background: radial-gradient(ellipse, #4c2c4e, #140d26 72%); pointer-events: none }
+    h1 { font-size: clamp(36px, 7vw, 96px); margin: .15em; letter-spacing: -.045em }
+    p { margin: 1em; line-height: 1.55; color: #fbe6d2 }
+    span { color: #84f9dc }
+  </style>
+</head>
+<body>
+  <main>
+    <canvas id="game" tabindex="0" aria-label="Flatspell. A and D to move, W to jump, S to crouch or slide, Space to cast, J to swap, S in midair to slam as Richie, E to fire upwards as Iulia, P to pause."></canvas>
+    <div id="notice" role="status">
+      <span>✦　★　✦</span>
+      <h1>Flatspell</h1>
+      <p>Waking up the apartment…</p>
+    </div>
+  </main>
+  <script type="module">
+    const canvas = document.querySelector('#game');
+    const notice = document.querySelector('#notice');
+    try {
+      if (!document.createElement('canvas').getContext('webgl2')) throw Error('WebGL 2 unavailable');
+      const { default: start } = await import('./flatspell.js');
+      await start();
+      canvas.focus();
+      notice.remove();
+    } catch (error) {
+      console.error(error);
+      notice.querySelector('p').textContent = 'Unable to start. Use a WebGL 2 browser and open the URL printed by make serve.';
+    }
+  </script>
+</body>
+</html>

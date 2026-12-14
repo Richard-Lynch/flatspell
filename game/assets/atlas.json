@@ -1,0 +1,1982 @@
+{
+  "version": 1,
+  "tick_hz": 60,
+  "sheets": [
+    {
+      "file": "richie-1.png",
+      "size": [960, 768],
+      "frames": [
+        {"name": "richie-idle-1", "rect": [0, 0, 192, 192]},
+        {"name": "richie-idle-2", "rect": [192, 0, 192, 192]},
+        {"name": "richie-idle-3", "rect": [384, 0, 192, 192]},
+        {"name": "richie-idle-4", "rect": [576, 0, 192, 192]},
+        {"name": "richie-idle-5", "rect": [768, 0, 192, 192]},
+        {"name": "richie-idle-6", "rect": [0, 192, 192, 192]},
+        {"name": "richie-idle-7", "rect": [192, 192, 192, 192]},
+        {"name": "richie-idle-8", "rect": [384, 192, 192, 192]},
+        {"name": "richie-idle-9", "rect": [576, 192, 192, 192]},
+        {"name": "richie-idle-10", "rect": [768, 192, 192, 192]},
+        {"name": "richie-idle-11", "rect": [0, 384, 192, 192]},
+        {"name": "richie-idle-12", "rect": [192, 384, 192, 192]},
+        {"name": "richie-run-1", "rect": [384, 384, 192, 192]},
+        {"name": "richie-run-2", "rect": [576, 384, 192, 192]},
+        {"name": "richie-run-3", "rect": [768, 384, 192, 192]},
+        {"name": "richie-run-4", "rect": [0, 576, 192, 192]},
+        {"name": "richie-run-5", "rect": [192, 576, 192, 192]},
+        {"name": "richie-run-6", "rect": [384, 576, 192, 192]},
+        {"name": "richie-run-7", "rect": [576, 576, 192, 192]},
+        {"name": "richie-run-8", "rect": [768, 576, 192, 192]}
+      ]
+    },
+    {
+      "file": "richie-2.png",
+      "size": [960, 768],
+      "frames": [
+        {"name": "richie-run-9", "rect": [0, 0, 192, 192]},
+        {"name": "richie-run-10", "rect": [192, 0, 192, 192]},
+        {"name": "richie-run-11", "rect": [384, 0, 192, 192]},
+        {"name": "richie-run-12", "rect": [576, 0, 192, 192]},
+        {"name": "richie-run-13", "rect": [768, 0, 192, 192]},
+        {"name": "richie-run-14", "rect": [0, 192, 192, 192]},
+        {"name": "richie-run-15", "rect": [192, 192, 192, 192]},
+        {"name": "richie-run-16", "rect": [384, 192, 192, 192]},
+        {"name": "richie-rise-1", "rect": [576, 192, 192, 192]},
+        {"name": "richie-rise-2", "rect": [768, 192, 192, 192]},
+        {"name": "richie-rise-3", "rect": [0, 384, 192, 192]},
+        {"name": "richie-rise-4", "rect": [192, 384, 192, 192]},
+        {"name": "richie-rise-5", "rect": [384, 384, 192, 192]},
+        {"name": "richie-rise-6", "rect": [576, 384, 192, 192]},
+        {"name": "richie-fall-1", "rect": [768, 384, 192, 192]},
+        {"name": "richie-fall-2", "rect": [0, 576, 192, 192]},
+        {"name": "richie-fall-3", "rect": [192, 576, 192, 192]},
+        {"name": "richie-fall-4", "rect": [384, 576, 192, 192]},
+        {"name": "richie-fall-5", "rect": [576, 576, 192, 192]},
+        {"name": "richie-fall-6", "rect": [768, 576, 192, 192]}
+      ]
+    },
+    {
+      "file": "richie-3.png",
+      "size": [960, 768],
+      "frames": [
+        {"name": "richie-cling-1", "rect": [0, 0, 192, 192]},
+        {"name": "richie-cling-2", "rect": [192, 0, 192, 192]},
+        {"name": "richie-cling-3", "rect": [384, 0, 192, 192]},
+        {"name": "richie-cling-4", "rect": [576, 0, 192, 192]},
+        {"name": "richie-cling-5", "rect": [768, 0, 192, 192]},
+        {"name": "richie-cling-6", "rect": [0, 192, 192, 192]},
+        {"name": "richie-cling-7", "rect": [192, 192, 192, 192]},
+        {"name": "richie-cling-8", "rect": [384, 192, 192, 192]},
+        {"name": "richie-hurt-1", "rect": [576, 192, 192, 192]},
+        {"name": "richie-hurt-2", "rect": [768, 192, 192, 192]},
+        {"name": "richie-hurt-3", "rect": [0, 384, 192, 192]},
+        {"name": "richie-hurt-4", "rect": [192, 384, 192, 192]},
+        {"name": "richie-hurt-5", "rect": [384, 384, 192, 192]},
+        {"name": "richie-hurt-6", "rect": [576, 384, 192, 192]},
+        {"name": "richie-cast-1", "rect": [768, 384, 192, 192]},
+        {"name": "richie-cast-2", "rect": [0, 576, 192, 192]},
+        {"name": "richie-cast-3", "rect": [192, 576, 192, 192]},
+        {"name": "richie-cast-4", "rect": [384, 576, 192, 192]},
+        {"name": "richie-cast-5", "rect": [576, 576, 192, 192]},
+        {"name": "richie-cast-6", "rect": [768, 576, 192, 192]}
+      ]
+    },
+    {
+      "file": "richie-4.png",
+      "size": [960, 768],
+      "frames": [
+        {"name": "richie-cast-7", "rect": [0, 0, 192, 192]},
+        {"name": "richie-cast-8", "rect": [192, 0, 192, 192]},
+        {"name": "richie-cast-9", "rect": [384, 0, 192, 192]},
+        {"name": "richie-cast-10", "rect": [576, 0, 192, 192]},
+        {"name": "richie-land-1", "rect": [768, 0, 192, 192]},
+        {"name": "richie-land-2", "rect": [0, 192, 192, 192]},
+        {"name": "richie-land-3", "rect": [192, 192, 192, 192]},
+        {"name": "richie-land-4", "rect": [384, 192, 192, 192]},
+        {"name": "richie-cheer-1", "rect": [576, 192, 192, 192]},
+        {"name": "richie-cheer-2", "rect": [768, 192, 192, 192]},
+        {"name": "richie-cheer-3", "rect": [0, 384, 192, 192]},
+        {"name": "richie-cheer-4", "rect": [192, 384, 192, 192]},
+        {"name": "richie-cheer-5", "rect": [384, 384, 192, 192]},
+        {"name": "richie-cheer-6", "rect": [576, 384, 192, 192]},
+        {"name": "richie-cheer-7", "rect": [768, 384, 192, 192]},
+        {"name": "richie-cheer-8", "rect": [0, 576, 192, 192]},
+        {"name": "richie-cheer-9", "rect": [192, 576, 192, 192]},
+        {"name": "richie-cheer-10", "rect": [384, 576, 192, 192]},
+        {"name": "richie-wave-1", "rect": [576, 576, 192, 192]},
+        {"name": "richie-wave-2", "rect": [768, 576, 192, 192]}
+      ]
+    },
+    {
+      "file": "richie-5.png",
+      "size": [960, 768],
+      "frames": [
+        {"name": "richie-wave-3", "rect": [0, 0, 192, 192]},
+        {"name": "richie-wave-4", "rect": [192, 0, 192, 192]},
+        {"name": "richie-wave-5", "rect": [384, 0, 192, 192]},
+        {"name": "richie-wave-6", "rect": [576, 0, 192, 192]},
+        {"name": "richie-wave-7", "rect": [768, 0, 192, 192]},
+        {"name": "richie-wave-8", "rect": [0, 192, 192, 192]},
+        {"name": "richie-wave-9", "rect": [192, 192, 192, 192]},
+        {"name": "richie-wave-10", "rect": [384, 192, 192, 192]},
+        {"name": "richie-look-1", "rect": [576, 192, 192, 192]},
+        {"name": "richie-look-2", "rect": [768, 192, 192, 192]},
+        {"name": "richie-look-3", "rect": [0, 384, 192, 192]},
+        {"name": "richie-look-4", "rect": [192, 384, 192, 192]},
+        {"name": "richie-look-5", "rect": [384, 384, 192, 192]},
+        {"name": "richie-look-6", "rect": [576, 384, 192, 192]},
+        {"name": "richie-look-7", "rect": [768, 384, 192, 192]},
+        {"name": "richie-look-8", "rect": [0, 576, 192, 192]},
+        {"name": "richie-crouch-1", "rect": [192, 576, 192, 192]},
+        {"name": "richie-crouch-2", "rect": [384, 576, 192, 192]},
+        {"name": "richie-crouch-3", "rect": [576, 576, 192, 192]},
+        {"name": "richie-crouch-4", "rect": [768, 576, 192, 192]}
+      ]
+    },
+    {
+      "file": "richie-6.png",
+      "size": [960, 768],
+      "frames": [
+        {"name": "richie-crouch-5", "rect": [0, 0, 192, 192]},
+        {"name": "richie-crouch-6", "rect": [192, 0, 192, 192]},
+        {"name": "richie-slide-1", "rect": [384, 0, 192, 192]},
+        {"name": "richie-slide-2", "rect": [576, 0, 192, 192]},
+        {"name": "richie-slide-3", "rect": [768, 0, 192, 192]},
+        {"name": "richie-slide-4", "rect": [0, 192, 192, 192]},
+        {"name": "richie-slide-5", "rect": [192, 192, 192, 192]},
+        {"name": "richie-slide-6", "rect": [384, 192, 192, 192]},
+        {"name": "richie-slide-7", "rect": [576, 192, 192, 192]},
+        {"name": "richie-slide-8", "rect": [768, 192, 192, 192]},
+        {"name": "richie-special-1", "rect": [0, 384, 192, 192]},
+        {"name": "richie-special-2", "rect": [192, 384, 192, 192]},
+        {"name": "richie-special-3", "rect": [384, 384, 192, 192]},
+        {"name": "richie-special-4", "rect": [576, 384, 192, 192]},
+        {"name": "richie-special-5", "rect": [768, 384, 192, 192]},
+        {"name": "richie-special-6", "rect": [0, 576, 192, 192]},
+        {"name": "richie-special-7", "rect": [192, 576, 192, 192]},
+        {"name": "richie-special-8", "rect": [384, 576, 192, 192]},
+        {"name": "richie-special-9", "rect": [576, 576, 192, 192]},
+        {"name": "richie-special-10", "rect": [768, 576, 192, 192]}
+      ]
+    },
+    {
+      "file": "iulia-1.png",
+      "size": [960, 768],
+      "frames": [
+        {"name": "iulia-idle-1", "rect": [0, 0, 192, 192]},
+        {"name": "iulia-idle-2", "rect": [192, 0, 192, 192]},
+        {"name": "iulia-idle-3", "rect": [384, 0, 192, 192]},
+        {"name": "iulia-idle-4", "rect": [576, 0, 192, 192]},
+        {"name": "iulia-idle-5", "rect": [768, 0, 192, 192]},
+        {"name": "iulia-idle-6", "rect": [0, 192, 192, 192]},
+        {"name": "iulia-idle-7", "rect": [192, 192, 192, 192]},
+        {"name": "iulia-idle-8", "rect": [384, 192, 192, 192]},
+        {"name": "iulia-idle-9", "rect": [576, 192, 192, 192]},
+        {"name": "iulia-idle-10", "rect": [768, 192, 192, 192]},
+        {"name": "iulia-idle-11", "rect": [0, 384, 192, 192]},
+        {"name": "iulia-idle-12", "rect": [192, 384, 192, 192]},
+        {"name": "iulia-run-1", "rect": [384, 384, 192, 192]},
+        {"name": "iulia-run-2", "rect": [576, 384, 192, 192]},
+        {"name": "iulia-run-3", "rect": [768, 384, 192, 192]},
+        {"name": "iulia-run-4", "rect": [0, 576, 192, 192]},
+        {"name": "iulia-run-5", "rect": [192, 576, 192, 192]},
+        {"name": "iulia-run-6", "rect": [384, 576, 192, 192]},
+        {"name": "iulia-run-7", "rect": [576, 576, 192, 192]},
+        {"name": "iulia-run-8", "rect": [768, 576, 192, 192]}
+      ]
+    },
+    {
+      "file": "iulia-2.png",
+      "size": [960, 768],
+      "frames": [
+        {"name": "iulia-run-9", "rect": [0, 0, 192, 192]},
+        {"name": "iulia-run-10", "rect": [192, 0, 192, 192]},
+        {"name": "iulia-run-11", "rect": [384, 0, 192, 192]},
+        {"name": "iulia-run-12", "rect": [576, 0, 192, 192]},
+        {"name": "iulia-run-13", "rect": [768, 0, 192, 192]},
+        {"name": "iulia-run-14", "rect": [0, 192, 192, 192]},
+        {"name": "iulia-run-15", "rect": [192, 192, 192, 192]},
+        {"name": "iulia-run-16", "rect": [384, 192, 192, 192]},
+        {"name": "iulia-rise-1", "rect": [576, 192, 192, 192]},
+        {"name": "iulia-rise-2", "rect": [768, 192, 192, 192]},
+        {"name": "iulia-rise-3", "rect": [0, 384, 192, 192]},
+        {"name": "iulia-rise-4", "rect": [192, 384, 192, 192]},
+        {"name": "iulia-rise-5", "rect": [384, 384, 192, 192]},
+        {"name": "iulia-rise-6", "rect": [576, 384, 192, 192]},
+        {"name": "iulia-fall-1", "rect": [768, 384, 192, 192]},
+        {"name": "iulia-fall-2", "rect": [0, 576, 192, 192]},
+        {"name": "iulia-fall-3", "rect": [192, 576, 192, 192]},
+        {"name": "iulia-fall-4", "rect": [384, 576, 192, 192]},
+        {"name": "iulia-fall-5", "rect": [576, 576, 192, 192]},
+        {"name": "iulia-fall-6", "rect": [768, 576, 192, 192]}
+      ]
+    },
+    {
+      "file": "iulia-3.png",
+      "size": [960, 768],
+      "frames": [
+        {"name": "iulia-cling-1", "rect": [0, 0, 192, 192]},
+        {"name": "iulia-cling-2", "rect": [192, 0, 192, 192]},
+        {"name": "iulia-cling-3", "rect": [384, 0, 192, 192]},
+        {"name": "iulia-cling-4", "rect": [576, 0, 192, 192]},
+        {"name": "iulia-cling-5", "rect": [768, 0, 192, 192]},
+        {"name": "iulia-cling-6", "rect": [0, 192, 192, 192]},
+        {"name": "iulia-cling-7", "rect": [192, 192, 192, 192]},
+        {"name": "iulia-cling-8", "rect": [384, 192, 192, 192]},
+        {"name": "iulia-hurt-1", "rect": [576, 192, 192, 192]},
+        {"name": "iulia-hurt-2", "rect": [768, 192, 192, 192]},
+        {"name": "iulia-hurt-3", "rect": [0, 384, 192, 192]},
+        {"name": "iulia-hurt-4", "rect": [192, 384, 192, 192]},
+        {"name": "iulia-hurt-5", "rect": [384, 384, 192, 192]},
+        {"name": "iulia-hurt-6", "rect": [576, 384, 192, 192]},
+        {"name": "iulia-cast-1", "rect": [768, 384, 192, 192]},
+        {"name": "iulia-cast-2", "rect": [0, 576, 192, 192]},
+        {"name": "iulia-cast-3", "rect": [192, 576, 192, 192]},
+        {"name": "iulia-cast-4", "rect": [384, 576, 192, 192]},
+        {"name": "iulia-cast-5", "rect": [576, 576, 192, 192]},
+        {"name": "iulia-cast-6", "rect": [768, 576, 192, 192]}
+      ]
+    },
+    {
+      "file": "iulia-4.png",
+      "size": [960, 768],
+      "frames": [
+        {"name": "iulia-cast-7", "rect": [0, 0, 192, 192]},
+        {"name": "iulia-cast-8", "rect": [192, 0, 192, 192]},
+        {"name": "iulia-cast-9", "rect": [384, 0, 192, 192]},
+        {"name": "iulia-cast-10", "rect": [576, 0, 192, 192]},
+        {"name": "iulia-land-1", "rect": [768, 0, 192, 192]},
+        {"name": "iulia-land-2", "rect": [0, 192, 192, 192]},
+        {"name": "iulia-land-3", "rect": [192, 192, 192, 192]},
+        {"name": "iulia-land-4", "rect": [384, 192, 192, 192]},
+        {"name": "iulia-cheer-1", "rect": [576, 192, 192, 192]},
+        {"name": "iulia-cheer-2", "rect": [768, 192, 192, 192]},
+        {"name": "iulia-cheer-3", "rect": [0, 384, 192, 192]},
+        {"name": "iulia-cheer-4", "rect": [192, 384, 192, 192]},
+        {"name": "iulia-cheer-5", "rect": [384, 384, 192, 192]},
+        {"name": "iulia-cheer-6", "rect": [576, 384, 192, 192]},
+        {"name": "iulia-cheer-7", "rect": [768, 384, 192, 192]},
+        {"name": "iulia-cheer-8", "rect": [0, 576, 192, 192]},
+        {"name": "iulia-cheer-9", "rect": [192, 576, 192, 192]},
+        {"name": "iulia-cheer-10", "rect": [384, 576, 192, 192]},
+        {"name": "iulia-wave-1", "rect": [576, 576, 192, 192]},
+        {"name": "iulia-wave-2", "rect": [768, 576, 192, 192]}
+      ]
+    },
+    {
+      "file": "iulia-5.png",
+      "size": [960, 768],
+      "frames": [
+        {"name": "iulia-wave-3", "rect": [0, 0, 192, 192]},
+        {"name": "iulia-wave-4", "rect": [192, 0, 192, 192]},
+        {"name": "iulia-wave-5", "rect": [384, 0, 192, 192]},
+        {"name": "iulia-wave-6", "rect": [576, 0, 192, 192]},
+        {"name": "iulia-wave-7", "rect": [768, 0, 192, 192]},
+        {"name": "iulia-wave-8", "rect": [0, 192, 192, 192]},
+        {"name": "iulia-wave-9", "rect": [192, 192, 192, 192]},
+        {"name": "iulia-wave-10", "rect": [384, 192, 192, 192]},
+        {"name": "iulia-look-1", "rect": [576, 192, 192, 192]},
+        {"name": "iulia-look-2", "rect": [768, 192, 192, 192]},
+        {"name": "iulia-look-3", "rect": [0, 384, 192, 192]},
+        {"name": "iulia-look-4", "rect": [192, 384, 192, 192]},
+        {"name": "iulia-look-5", "rect": [384, 384, 192, 192]},
+        {"name": "iulia-look-6", "rect": [576, 384, 192, 192]},
+        {"name": "iulia-look-7", "rect": [768, 384, 192, 192]},
+        {"name": "iulia-look-8", "rect": [0, 576, 192, 192]},
+        {"name": "iulia-crouch-1", "rect": [192, 576, 192, 192]},
+        {"name": "iulia-crouch-2", "rect": [384, 576, 192, 192]},
+        {"name": "iulia-crouch-3", "rect": [576, 576, 192, 192]},
+        {"name": "iulia-crouch-4", "rect": [768, 576, 192, 192]}
+      ]
+    },
+    {
+      "file": "iulia-6.png",
+      "size": [960, 768],
+      "frames": [
+        {"name": "iulia-crouch-5", "rect": [0, 0, 192, 192]},
+        {"name": "iulia-crouch-6", "rect": [192, 0, 192, 192]},
+        {"name": "iulia-slide-1", "rect": [384, 0, 192, 192]},
+        {"name": "iulia-slide-2", "rect": [576, 0, 192, 192]},
+        {"name": "iulia-slide-3", "rect": [768, 0, 192, 192]},
+        {"name": "iulia-slide-4", "rect": [0, 192, 192, 192]},
+        {"name": "iulia-slide-5", "rect": [192, 192, 192, 192]},
+        {"name": "iulia-slide-6", "rect": [384, 192, 192, 192]},
+        {"name": "iulia-slide-7", "rect": [576, 192, 192, 192]},
+        {"name": "iulia-slide-8", "rect": [768, 192, 192, 192]},
+        {"name": "iulia-special-1", "rect": [0, 384, 192, 192]},
+        {"name": "iulia-special-2", "rect": [192, 384, 192, 192]},
+        {"name": "iulia-special-3", "rect": [384, 384, 192, 192]},
+        {"name": "iulia-special-4", "rect": [576, 384, 192, 192]},
+        {"name": "iulia-special-5", "rect": [768, 384, 192, 192]},
+        {"name": "iulia-special-6", "rect": [0, 576, 192, 192]},
+        {"name": "iulia-special-7", "rect": [192, 576, 192, 192]},
+        {"name": "iulia-special-8", "rect": [384, 576, 192, 192]},
+        {"name": "iulia-special-9", "rect": [576, 576, 192, 192]},
+        {"name": "iulia-special-10", "rect": [768, 576, 192, 192]}
+      ]
+    },
+    {
+      "file": "pests.png",
+      "size": [768, 768],
+      "frames": [
+        {"name": "bunny-hop-1", "rect": [0, 0, 192, 192]},
+        {"name": "bunny-hop-2", "rect": [192, 0, 192, 192]},
+        {"name": "bunny-hop-3", "rect": [384, 0, 192, 192]},
+        {"name": "bunny-hop-4", "rect": [576, 0, 192, 192]},
+        {"name": "bunny-hop-5", "rect": [0, 192, 192, 192]},
+        {"name": "bunny-hop-6", "rect": [192, 192, 192, 192]},
+        {"name": "bunny-hop-7", "rect": [384, 192, 192, 192]},
+        {"name": "bunny-hop-8", "rect": [576, 192, 192, 192]},
+        {"name": "moth-fly-1", "rect": [0, 384, 192, 192]},
+        {"name": "moth-fly-2", "rect": [192, 384, 192, 192]},
+        {"name": "moth-fly-3", "rect": [384, 384, 192, 192]},
+        {"name": "moth-fly-4", "rect": [576, 384, 192, 192]},
+        {"name": "moth-fly-5", "rect": [0, 576, 192, 192]},
+        {"name": "moth-fly-6", "rect": [192, 576, 192, 192]},
+        {"name": "moth-fly-7", "rect": [384, 576, 192, 192]},
+        {"name": "moth-fly-8", "rect": [576, 576, 192, 192]}
+      ]
+    },
+    {
+      "file": "wisp.png",
+      "size": [800, 320],
+      "frames": [
+        {"name": "wisp-flicker-1", "rect": [0, 0, 160, 160]},
+        {"name": "wisp-flicker-2", "rect": [160, 0, 160, 160]},
+        {"name": "wisp-flicker-3", "rect": [320, 0, 160, 160]},
+        {"name": "wisp-flicker-4", "rect": [480, 0, 160, 160]},
+        {"name": "wisp-flicker-5", "rect": [640, 0, 160, 160]},
+        {"name": "wisp-flicker-6", "rect": [0, 160, 160, 160]},
+        {"name": "wisp-flicker-7", "rect": [160, 160, 160, 160]},
+        {"name": "wisp-flicker-8", "rect": [320, 160, 160, 160]},
+        {"name": "wisp-flicker-9", "rect": [480, 160, 160, 160]},
+        {"name": "wisp-flicker-10", "rect": [640, 160, 160, 160]}
+      ]
+    },
+    {
+      "file": "brush-buddy.png",
+      "size": [1216, 912],
+      "frames": [
+        {"name": "brush-buddy-sleep-1", "rect": [0, 0, 152, 152]},
+        {"name": "brush-buddy-sleep-2", "rect": [152, 0, 152, 152]},
+        {"name": "brush-buddy-sleep-3", "rect": [304, 0, 152, 152]},
+        {"name": "brush-buddy-sleep-4", "rect": [456, 0, 152, 152]},
+        {"name": "brush-buddy-sleep-5", "rect": [608, 0, 152, 152]},
+        {"name": "brush-buddy-sleep-6", "rect": [760, 0, 152, 152]},
+        {"name": "brush-buddy-sleep-7", "rect": [912, 0, 152, 152]},
+        {"name": "brush-buddy-sleep-8", "rect": [1064, 0, 152, 152]},
+        {"name": "brush-buddy-peek-1", "rect": [0, 152, 152, 152]},
+        {"name": "brush-buddy-peek-2", "rect": [152, 152, 152, 152]},
+        {"name": "brush-buddy-peek-3", "rect": [304, 152, 152, 152]},
+        {"name": "brush-buddy-peek-4", "rect": [456, 152, 152, 152]},
+        {"name": "brush-buddy-peek-5", "rect": [608, 152, 152, 152]},
+        {"name": "brush-buddy-peek-6", "rect": [760, 152, 152, 152]},
+        {"name": "brush-buddy-peek-7", "rect": [912, 152, 152, 152]},
+        {"name": "brush-buddy-peek-8", "rect": [1064, 152, 152, 152]},
+        {"name": "brush-buddy-hop-1", "rect": [0, 304, 152, 152]},
+        {"name": "brush-buddy-hop-2", "rect": [152, 304, 152, 152]},
+        {"name": "brush-buddy-hop-3", "rect": [304, 304, 152, 152]},
+        {"name": "brush-buddy-hop-4", "rect": [456, 304, 152, 152]},
+        {"name": "brush-buddy-hop-5", "rect": [608, 304, 152, 152]},
+        {"name": "brush-buddy-hop-6", "rect": [760, 304, 152, 152]},
+        {"name": "brush-buddy-hop-7", "rect": [912, 304, 152, 152]},
+        {"name": "brush-buddy-hop-8", "rect": [1064, 304, 152, 152]},
+        {"name": "brush-buddy-hop-9", "rect": [0, 456, 152, 152]},
+        {"name": "brush-buddy-hop-10", "rect": [152, 456, 152, 152]},
+        {"name": "brush-buddy-float-1", "rect": [304, 456, 152, 152]},
+        {"name": "brush-buddy-float-2", "rect": [456, 456, 152, 152]},
+        {"name": "brush-buddy-float-3", "rect": [608, 456, 152, 152]},
+        {"name": "brush-buddy-float-4", "rect": [760, 456, 152, 152]},
+        {"name": "brush-buddy-float-5", "rect": [912, 456, 152, 152]},
+        {"name": "brush-buddy-float-6", "rect": [1064, 456, 152, 152]},
+        {"name": "brush-buddy-float-7", "rect": [0, 608, 152, 152]},
+        {"name": "brush-buddy-float-8", "rect": [152, 608, 152, 152]},
+        {"name": "brush-buddy-cheer-1", "rect": [304, 608, 152, 152]},
+        {"name": "brush-buddy-cheer-2", "rect": [456, 608, 152, 152]},
+        {"name": "brush-buddy-cheer-3", "rect": [608, 608, 152, 152]},
+        {"name": "brush-buddy-cheer-4", "rect": [760, 608, 152, 152]},
+        {"name": "brush-buddy-cheer-5", "rect": [912, 608, 152, 152]},
+        {"name": "brush-buddy-cheer-6", "rect": [1064, 608, 152, 152]},
+        {"name": "brush-buddy-cheer-7", "rect": [0, 760, 152, 152]},
+        {"name": "brush-buddy-cheer-8", "rect": [152, 760, 152, 152]},
+        {"name": "brush-buddy-sweep-1", "rect": [304, 760, 152, 152]},
+        {"name": "brush-buddy-sweep-2", "rect": [456, 760, 152, 152]},
+        {"name": "brush-buddy-sweep-3", "rect": [608, 760, 152, 152]},
+        {"name": "brush-buddy-sweep-4", "rect": [760, 760, 152, 152]},
+        {"name": "brush-buddy-sweep-5", "rect": [912, 760, 152, 152]},
+        {"name": "brush-buddy-sweep-6", "rect": [1064, 760, 152, 152]}
+      ]
+    },
+    {
+      "file": "magic-1.png",
+      "size": [864, 720],
+      "frames": [
+        {"name": "magic-roll-1", "rect": [0, 0, 144, 144]},
+        {"name": "magic-roll-2", "rect": [144, 0, 144, 144]},
+        {"name": "magic-roll-3", "rect": [288, 0, 144, 144]},
+        {"name": "magic-roll-4", "rect": [432, 0, 144, 144]},
+        {"name": "magic-roll-5", "rect": [576, 0, 144, 144]},
+        {"name": "magic-roll-6", "rect": [720, 0, 144, 144]},
+        {"name": "magic-roll-7", "rect": [0, 144, 144, 144]},
+        {"name": "magic-roll-8", "rect": [144, 144, 144, 144]},
+        {"name": "magic-roll-9", "rect": [288, 144, 144, 144]},
+        {"name": "magic-roll-10", "rect": [432, 144, 144, 144]},
+        {"name": "magic-roll-11", "rect": [576, 144, 144, 144]},
+        {"name": "magic-roll-12", "rect": [720, 144, 144, 144]},
+        {"name": "magic-roll-13", "rect": [0, 288, 144, 144]},
+        {"name": "magic-roll-14", "rect": [144, 288, 144, 144]},
+        {"name": "magic-roll-15", "rect": [288, 288, 144, 144]},
+        {"name": "magic-roll-16", "rect": [432, 288, 144, 144]},
+        {"name": "magic-missile-1", "rect": [576, 288, 144, 144]},
+        {"name": "magic-missile-2", "rect": [720, 288, 144, 144]},
+        {"name": "magic-missile-3", "rect": [0, 432, 144, 144]},
+        {"name": "magic-missile-4", "rect": [144, 432, 144, 144]},
+        {"name": "magic-missile-5", "rect": [288, 432, 144, 144]},
+        {"name": "magic-missile-6", "rect": [432, 432, 144, 144]},
+        {"name": "magic-missile-7", "rect": [576, 432, 144, 144]},
+        {"name": "magic-missile-8", "rect": [720, 432, 144, 144]},
+        {"name": "magic-missile-9", "rect": [0, 576, 144, 144]},
+        {"name": "magic-missile-10", "rect": [144, 576, 144, 144]},
+        {"name": "magic-missile-11", "rect": [288, 576, 144, 144]},
+        {"name": "magic-missile-12", "rect": [432, 576, 144, 144]},
+        {"name": "magic-dive-1", "rect": [576, 576, 144, 144]},
+        {"name": "magic-dive-2", "rect": [720, 576, 144, 144]}
+      ]
+    },
+    {
+      "file": "magic-2.png",
+      "size": [864, 720],
+      "frames": [
+        {"name": "magic-dive-3", "rect": [0, 0, 144, 144]},
+        {"name": "magic-dive-4", "rect": [144, 0, 144, 144]},
+        {"name": "magic-dive-5", "rect": [288, 0, 144, 144]},
+        {"name": "magic-dive-6", "rect": [432, 0, 144, 144]},
+        {"name": "magic-dive-7", "rect": [576, 0, 144, 144]},
+        {"name": "magic-dive-8", "rect": [720, 0, 144, 144]},
+        {"name": "magic-dive-9", "rect": [0, 144, 144, 144]},
+        {"name": "magic-dive-10", "rect": [144, 144, 144, 144]},
+        {"name": "magic-ember-1", "rect": [288, 144, 144, 144]},
+        {"name": "magic-ember-2", "rect": [432, 144, 144, 144]},
+        {"name": "magic-ember-3", "rect": [576, 144, 144, 144]},
+        {"name": "magic-ember-4", "rect": [720, 144, 144, 144]},
+        {"name": "magic-ember-5", "rect": [0, 288, 144, 144]},
+        {"name": "magic-ember-6", "rect": [144, 288, 144, 144]},
+        {"name": "magic-ember-7", "rect": [288, 288, 144, 144]},
+        {"name": "magic-ember-8", "rect": [432, 288, 144, 144]},
+        {"name": "magic-ember-9", "rect": [576, 288, 144, 144]},
+        {"name": "magic-ember-10", "rect": [720, 288, 144, 144]},
+        {"name": "magic-ember-11", "rect": [0, 432, 144, 144]},
+        {"name": "magic-ember-12", "rect": [144, 432, 144, 144]},
+        {"name": "magic-bloom-1", "rect": [288, 432, 144, 144]},
+        {"name": "magic-bloom-2", "rect": [432, 432, 144, 144]},
+        {"name": "magic-bloom-3", "rect": [576, 432, 144, 144]},
+        {"name": "magic-bloom-4", "rect": [720, 432, 144, 144]},
+        {"name": "magic-bloom-5", "rect": [0, 576, 144, 144]},
+        {"name": "magic-bloom-6", "rect": [144, 576, 144, 144]},
+        {"name": "magic-bloom-7", "rect": [288, 576, 144, 144]},
+        {"name": "magic-bloom-8", "rect": [432, 576, 144, 144]},
+        {"name": "magic-bloom-9", "rect": [576, 576, 144, 144]},
+        {"name": "magic-bloom-10", "rect": [720, 576, 144, 144]}
+      ]
+    },
+    {
+      "file": "magic-3.png",
+      "size": [864, 720],
+      "frames": [
+        {"name": "magic-bloom-11", "rect": [0, 0, 144, 144]},
+        {"name": "magic-bloom-12", "rect": [144, 0, 144, 144]},
+        {"name": "magic-slam-1", "rect": [288, 0, 144, 144]},
+        {"name": "magic-slam-2", "rect": [432, 0, 144, 144]},
+        {"name": "magic-slam-3", "rect": [576, 0, 144, 144]},
+        {"name": "magic-slam-4", "rect": [720, 0, 144, 144]},
+        {"name": "magic-slam-5", "rect": [0, 144, 144, 144]},
+        {"name": "magic-slam-6", "rect": [144, 144, 144, 144]},
+        {"name": "magic-slam-7", "rect": [288, 144, 144, 144]},
+        {"name": "magic-slam-8", "rect": [432, 144, 144, 144]},
+        {"name": "magic-slam-9", "rect": [576, 144, 144, 144]},
+        {"name": "magic-slam-10", "rect": [720, 144, 144, 144]},
+        {"name": "magic-slam-11", "rect": [0, 288, 144, 144]},
+        {"name": "magic-slam-12", "rect": [144, 288, 144, 144]},
+        {"name": "magic-shimmer-1", "rect": [288, 288, 144, 144]},
+        {"name": "magic-shimmer-2", "rect": [432, 288, 144, 144]},
+        {"name": "magic-shimmer-3", "rect": [576, 288, 144, 144]},
+        {"name": "magic-shimmer-4", "rect": [720, 288, 144, 144]},
+        {"name": "magic-shimmer-5", "rect": [0, 432, 144, 144]},
+        {"name": "magic-shimmer-6", "rect": [144, 432, 144, 144]},
+        {"name": "magic-shimmer-7", "rect": [288, 432, 144, 144]},
+        {"name": "magic-shimmer-8", "rect": [432, 432, 144, 144]},
+        {"name": "magic-shimmer-9", "rect": [576, 432, 144, 144]},
+        {"name": "magic-shimmer-10", "rect": [720, 432, 144, 144]},
+        {"name": "magic-shimmer-11", "rect": [0, 576, 144, 144]},
+        {"name": "magic-shimmer-12", "rect": [144, 576, 144, 144]}
+      ]
+    },
+    {
+      "file": "loot-1.png",
+      "size": [864, 720],
+      "frames": [
+        {"name": "loot-nug-1", "rect": [0, 0, 144, 144]},
+        {"name": "loot-nug-2", "rect": [144, 0, 144, 144]},
+        {"name": "loot-nug-3", "rect": [288, 0, 144, 144]},
+        {"name": "loot-nug-4", "rect": [432, 0, 144, 144]},
+        {"name": "loot-nug-5", "rect": [576, 0, 144, 144]},
+        {"name": "loot-nug-6", "rect": [720, 0, 144, 144]},
+        {"name": "loot-nug-7", "rect": [0, 144, 144, 144]},
+        {"name": "loot-nug-8", "rect": [144, 144, 144, 144]},
+        {"name": "loot-nug-9", "rect": [288, 144, 144, 144]},
+        {"name": "loot-nug-10", "rect": [432, 144, 144, 144]},
+        {"name": "loot-nug-11", "rect": [576, 144, 144, 144]},
+        {"name": "loot-nug-12", "rect": [720, 144, 144, 144]},
+        {"name": "loot-star-1", "rect": [0, 288, 144, 144]},
+        {"name": "loot-star-2", "rect": [144, 288, 144, 144]},
+        {"name": "loot-star-3", "rect": [288, 288, 144, 144]},
+        {"name": "loot-star-4", "rect": [432, 288, 144, 144]},
+        {"name": "loot-star-5", "rect": [576, 288, 144, 144]},
+        {"name": "loot-star-6", "rect": [720, 288, 144, 144]},
+        {"name": "loot-star-7", "rect": [0, 432, 144, 144]},
+        {"name": "loot-star-8", "rect": [144, 432, 144, 144]},
+        {"name": "loot-star-9", "rect": [288, 432, 144, 144]},
+        {"name": "loot-star-10", "rect": [432, 432, 144, 144]},
+        {"name": "loot-star-11", "rect": [576, 432, 144, 144]},
+        {"name": "loot-star-12", "rect": [720, 432, 144, 144]},
+        {"name": "loot-heart-1", "rect": [0, 576, 144, 144]},
+        {"name": "loot-heart-2", "rect": [144, 576, 144, 144]},
+        {"name": "loot-heart-3", "rect": [288, 576, 144, 144]},
+        {"name": "loot-heart-4", "rect": [432, 576, 144, 144]},
+        {"name": "loot-heart-5", "rect": [576, 576, 144, 144]},
+        {"name": "loot-heart-6", "rect": [720, 576, 144, 144]}
+      ]
+    },
+    {
+      "file": "loot-2.png",
+      "size": [864, 720],
+      "frames": [
+        {"name": "loot-heart-7", "rect": [0, 0, 144, 144]},
+        {"name": "loot-heart-8", "rect": [144, 0, 144, 144]},
+        {"name": "loot-magnet-1", "rect": [288, 0, 144, 144]},
+        {"name": "loot-magnet-2", "rect": [432, 0, 144, 144]},
+        {"name": "loot-magnet-3", "rect": [576, 0, 144, 144]},
+        {"name": "loot-magnet-4", "rect": [720, 0, 144, 144]},
+        {"name": "loot-magnet-5", "rect": [0, 144, 144, 144]},
+        {"name": "loot-magnet-6", "rect": [144, 144, 144, 144]},
+        {"name": "loot-magnet-7", "rect": [288, 144, 144, 144]},
+        {"name": "loot-magnet-8", "rect": [432, 144, 144, 144]},
+        {"name": "loot-magnet-9", "rect": [576, 144, 144, 144]},
+        {"name": "loot-magnet-10", "rect": [720, 144, 144, 144]},
+        {"name": "loot-chest-1", "rect": [0, 288, 144, 144]},
+        {"name": "loot-chest-2", "rect": [144, 288, 144, 144]},
+        {"name": "loot-chest-3", "rect": [288, 288, 144, 144]},
+        {"name": "loot-chest-4", "rect": [432, 288, 144, 144]},
+        {"name": "loot-chest-5", "rect": [576, 288, 144, 144]},
+        {"name": "loot-chest-6", "rect": [720, 288, 144, 144]},
+        {"name": "loot-chest-7", "rect": [0, 432, 144, 144]},
+        {"name": "loot-chest-8", "rect": [144, 432, 144, 144]},
+        {"name": "loot-chest-9", "rect": [288, 432, 144, 144]},
+        {"name": "loot-chest-10", "rect": [432, 432, 144, 144]},
+        {"name": "loot-opening-1", "rect": [576, 432, 144, 144]},
+        {"name": "loot-opening-2", "rect": [720, 432, 144, 144]},
+        {"name": "loot-opening-3", "rect": [0, 576, 144, 144]},
+        {"name": "loot-opening-4", "rect": [144, 576, 144, 144]},
+        {"name": "loot-opening-5", "rect": [288, 576, 144, 144]},
+        {"name": "loot-opening-6", "rect": [432, 576, 144, 144]},
+        {"name": "loot-opening-7", "rect": [576, 576, 144, 144]},
+        {"name": "loot-opening-8", "rect": [720, 576, 144, 144]}
+      ]
+    },
+    {
+      "file": "loot-3.png",
+      "size": [864, 144],
+      "frames": [
+        {"name": "loot-opening-9", "rect": [0, 0, 144, 144]},
+        {"name": "loot-opening-10", "rect": [144, 0, 144, 144]}
+      ]
+    },
+    {
+      "file": "fixtures-1.png",
+      "size": [864, 720],
+      "frames": [
+        {"name": "fixtures-sealed-1", "rect": [0, 0, 144, 144]},
+        {"name": "fixtures-sealed-2", "rect": [144, 0, 144, 144]},
+        {"name": "fixtures-sealed-3", "rect": [288, 0, 144, 144]},
+        {"name": "fixtures-sealed-4", "rect": [432, 0, 144, 144]},
+        {"name": "fixtures-sealed-5", "rect": [576, 0, 144, 144]},
+        {"name": "fixtures-sealed-6", "rect": [720, 0, 144, 144]},
+        {"name": "fixtures-sealed-7", "rect": [0, 144, 144, 144]},
+        {"name": "fixtures-sealed-8", "rect": [144, 144, 144, 144]},
+        {"name": "fixtures-sealed-9", "rect": [288, 144, 144, 144]},
+        {"name": "fixtures-sealed-10", "rect": [432, 144, 144, 144]},
+        {"name": "fixtures-sealed-11", "rect": [576, 144, 144, 144]},
+        {"name": "fixtures-sealed-12", "rect": [720, 144, 144, 144]},
+        {"name": "fixtures-unlock-1", "rect": [0, 288, 144, 144]},
+        {"name": "fixtures-unlock-2", "rect": [144, 288, 144, 144]},
+        {"name": "fixtures-unlock-3", "rect": [288, 288, 144, 144]},
+        {"name": "fixtures-unlock-4", "rect": [432, 288, 144, 144]},
+        {"name": "fixtures-unlock-5", "rect": [576, 288, 144, 144]},
+        {"name": "fixtures-unlock-6", "rect": [720, 288, 144, 144]},
+        {"name": "fixtures-unlock-7", "rect": [0, 432, 144, 144]},
+        {"name": "fixtures-unlock-8", "rect": [144, 432, 144, 144]},
+        {"name": "fixtures-unlock-9", "rect": [288, 432, 144, 144]},
+        {"name": "fixtures-unlock-10", "rect": [432, 432, 144, 144]},
+        {"name": "fixtures-portal-1", "rect": [576, 432, 144, 144]},
+        {"name": "fixtures-portal-2", "rect": [720, 432, 144, 144]},
+        {"name": "fixtures-portal-3", "rect": [0, 576, 144, 144]},
+        {"name": "fixtures-portal-4", "rect": [144, 576, 144, 144]},
+        {"name": "fixtures-portal-5", "rect": [288, 576, 144, 144]},
+        {"name": "fixtures-portal-6", "rect": [432, 576, 144, 144]},
+        {"name": "fixtures-portal-7", "rect": [576, 576, 144, 144]},
+        {"name": "fixtures-portal-8", "rect": [720, 576, 144, 144]}
+      ]
+    },
+    {
+      "file": "fixtures-2.png",
+      "size": [864, 720],
+      "frames": [
+        {"name": "fixtures-portal-9", "rect": [0, 0, 144, 144]},
+        {"name": "fixtures-portal-10", "rect": [144, 0, 144, 144]},
+        {"name": "fixtures-portal-11", "rect": [288, 0, 144, 144]},
+        {"name": "fixtures-portal-12", "rect": [432, 0, 144, 144]},
+        {"name": "fixtures-spill-1", "rect": [576, 0, 144, 144]},
+        {"name": "fixtures-spill-2", "rect": [720, 0, 144, 144]},
+        {"name": "fixtures-spill-3", "rect": [0, 144, 144, 144]},
+        {"name": "fixtures-spill-4", "rect": [144, 144, 144, 144]},
+        {"name": "fixtures-spill-5", "rect": [288, 144, 144, 144]},
+        {"name": "fixtures-spill-6", "rect": [432, 144, 144, 144]},
+        {"name": "fixtures-spill-7", "rect": [576, 144, 144, 144]},
+        {"name": "fixtures-spill-8", "rect": [720, 144, 144, 144]},
+        {"name": "fixtures-spill-9", "rect": [0, 288, 144, 144]},
+        {"name": "fixtures-spill-10", "rect": [144, 288, 144, 144]},
+        {"name": "fixtures-spill-11", "rect": [288, 288, 144, 144]},
+        {"name": "fixtures-spill-12", "rect": [432, 288, 144, 144]},
+        {"name": "fixtures-steam-1", "rect": [576, 288, 144, 144]},
+        {"name": "fixtures-steam-2", "rect": [720, 288, 144, 144]},
+        {"name": "fixtures-steam-3", "rect": [0, 432, 144, 144]},
+        {"name": "fixtures-steam-4", "rect": [144, 432, 144, 144]},
+        {"name": "fixtures-steam-5", "rect": [288, 432, 144, 144]},
+        {"name": "fixtures-steam-6", "rect": [432, 432, 144, 144]},
+        {"name": "fixtures-steam-7", "rect": [576, 432, 144, 144]},
+        {"name": "fixtures-steam-8", "rect": [720, 432, 144, 144]},
+        {"name": "fixtures-steam-9", "rect": [0, 576, 144, 144]},
+        {"name": "fixtures-steam-10", "rect": [144, 576, 144, 144]},
+        {"name": "fixtures-steam-11", "rect": [288, 576, 144, 144]},
+        {"name": "fixtures-steam-12", "rect": [432, 576, 144, 144]},
+        {"name": "fixtures-arc-1", "rect": [576, 576, 144, 144]},
+        {"name": "fixtures-arc-2", "rect": [720, 576, 144, 144]}
+      ]
+    },
+    {
+      "file": "fixtures-3.png",
+      "size": [864, 576],
+      "frames": [
+        {"name": "fixtures-arc-3", "rect": [0, 0, 144, 144]},
+        {"name": "fixtures-arc-4", "rect": [144, 0, 144, 144]},
+        {"name": "fixtures-arc-5", "rect": [288, 0, 144, 144]},
+        {"name": "fixtures-arc-6", "rect": [432, 0, 144, 144]},
+        {"name": "fixtures-arc-7", "rect": [576, 0, 144, 144]},
+        {"name": "fixtures-arc-8", "rect": [720, 0, 144, 144]},
+        {"name": "fixtures-arc-9", "rect": [0, 144, 144, 144]},
+        {"name": "fixtures-arc-10", "rect": [144, 144, 144, 144]},
+        {"name": "fixtures-cap-1", "rect": [288, 144, 144, 144]},
+        {"name": "fixtures-cap-2", "rect": [432, 144, 144, 144]},
+        {"name": "fixtures-cap-3", "rect": [576, 144, 144, 144]},
+        {"name": "fixtures-cap-4", "rect": [720, 144, 144, 144]},
+        {"name": "fixtures-cap-5", "rect": [0, 288, 144, 144]},
+        {"name": "fixtures-cap-6", "rect": [144, 288, 144, 144]},
+        {"name": "fixtures-cap-7", "rect": [288, 288, 144, 144]},
+        {"name": "fixtures-cap-8", "rect": [432, 288, 144, 144]},
+        {"name": "fixtures-spring-1", "rect": [576, 288, 144, 144]},
+        {"name": "fixtures-spring-2", "rect": [720, 288, 144, 144]},
+        {"name": "fixtures-spring-3", "rect": [0, 432, 144, 144]},
+        {"name": "fixtures-spring-4", "rect": [144, 432, 144, 144]},
+        {"name": "fixtures-spring-5", "rect": [288, 432, 144, 144]},
+        {"name": "fixtures-spring-6", "rect": [432, 432, 144, 144]},
+        {"name": "fixtures-spring-7", "rect": [576, 432, 144, 144]},
+        {"name": "fixtures-spring-8", "rect": [720, 432, 144, 144]}
+      ]
+    },
+    {
+      "file": "ambient-1.png",
+      "size": [648, 540],
+      "frames": [
+        {"name": "ambient-firefly-1", "rect": [0, 0, 108, 108]},
+        {"name": "ambient-firefly-2", "rect": [108, 0, 108, 108]},
+        {"name": "ambient-firefly-3", "rect": [216, 0, 108, 108]},
+        {"name": "ambient-firefly-4", "rect": [324, 0, 108, 108]},
+        {"name": "ambient-firefly-5", "rect": [432, 0, 108, 108]},
+        {"name": "ambient-firefly-6", "rect": [540, 0, 108, 108]},
+        {"name": "ambient-firefly-7", "rect": [0, 108, 108, 108]},
+        {"name": "ambient-firefly-8", "rect": [108, 108, 108, 108]},
+        {"name": "ambient-leaf-1", "rect": [216, 108, 108, 108]},
+        {"name": "ambient-leaf-2", "rect": [324, 108, 108, 108]},
+        {"name": "ambient-leaf-3", "rect": [432, 108, 108, 108]},
+        {"name": "ambient-leaf-4", "rect": [540, 108, 108, 108]},
+        {"name": "ambient-leaf-5", "rect": [0, 216, 108, 108]},
+        {"name": "ambient-leaf-6", "rect": [108, 216, 108, 108]},
+        {"name": "ambient-leaf-7", "rect": [216, 216, 108, 108]},
+        {"name": "ambient-leaf-8", "rect": [324, 216, 108, 108]},
+        {"name": "ambient-leaf-9", "rect": [432, 216, 108, 108]},
+        {"name": "ambient-leaf-10", "rect": [540, 216, 108, 108]},
+        {"name": "ambient-duck-1", "rect": [0, 324, 108, 108]},
+        {"name": "ambient-duck-2", "rect": [108, 324, 108, 108]},
+        {"name": "ambient-duck-3", "rect": [216, 324, 108, 108]},
+        {"name": "ambient-duck-4", "rect": [324, 324, 108, 108]},
+        {"name": "ambient-duck-5", "rect": [432, 324, 108, 108]},
+        {"name": "ambient-duck-6", "rect": [540, 324, 108, 108]},
+        {"name": "ambient-duck-7", "rect": [0, 432, 108, 108]},
+        {"name": "ambient-duck-8", "rect": [108, 432, 108, 108]},
+        {"name": "ambient-duck-9", "rect": [216, 432, 108, 108]},
+        {"name": "ambient-duck-10", "rect": [324, 432, 108, 108]},
+        {"name": "ambient-page-1", "rect": [432, 432, 108, 108]},
+        {"name": "ambient-page-2", "rect": [540, 432, 108, 108]}
+      ]
+    },
+    {
+      "file": "ambient-2.png",
+      "size": [648, 432],
+      "frames": [
+        {"name": "ambient-page-3", "rect": [0, 0, 108, 108]},
+        {"name": "ambient-page-4", "rect": [108, 0, 108, 108]},
+        {"name": "ambient-page-5", "rect": [216, 0, 108, 108]},
+        {"name": "ambient-page-6", "rect": [324, 0, 108, 108]},
+        {"name": "ambient-page-7", "rect": [432, 0, 108, 108]},
+        {"name": "ambient-page-8", "rect": [540, 0, 108, 108]},
+        {"name": "ambient-page-9", "rect": [0, 108, 108, 108]},
+        {"name": "ambient-page-10", "rect": [108, 108, 108, 108]},
+        {"name": "ambient-sprout-1", "rect": [216, 108, 108, 108]},
+        {"name": "ambient-sprout-2", "rect": [324, 108, 108, 108]},
+        {"name": "ambient-sprout-3", "rect": [432, 108, 108, 108]},
+        {"name": "ambient-sprout-4", "rect": [540, 108, 108, 108]},
+        {"name": "ambient-sprout-5", "rect": [0, 216, 108, 108]},
+        {"name": "ambient-sprout-6", "rect": [108, 216, 108, 108]},
+        {"name": "ambient-sprout-7", "rect": [216, 216, 108, 108]},
+        {"name": "ambient-sprout-8", "rect": [324, 216, 108, 108]},
+        {"name": "ambient-sprig-1", "rect": [432, 216, 108, 108]},
+        {"name": "ambient-sprig-2", "rect": [540, 216, 108, 108]},
+        {"name": "ambient-sprig-3", "rect": [0, 324, 108, 108]},
+        {"name": "ambient-sprig-4", "rect": [108, 324, 108, 108]},
+        {"name": "ambient-sprig-5", "rect": [216, 324, 108, 108]},
+        {"name": "ambient-sprig-6", "rect": [324, 324, 108, 108]},
+        {"name": "ambient-sprig-7", "rect": [432, 324, 108, 108]},
+        {"name": "ambient-sprig-8", "rect": [540, 324, 108, 108]}
+      ]
+    },
+    {
+      "file": "props.png",
+      "size": [1536, 768],
+      "frames": [
+        {"name": "floor", "rect": [0, 0, 192, 192]},
+        {"name": "books", "rect": [192, 0, 192, 192]},
+        {"name": "box", "rect": [384, 0, 192, 192]},
+        {"name": "cushion", "rect": [576, 0, 192, 192]},
+        {"name": "table", "rect": [768, 0, 192, 192]},
+        {"name": "shelf", "rect": [960, 0, 192, 192]},
+        {"name": "top", "rect": [1152, 0, 192, 192]},
+        {"name": "side", "rect": [1344, 0, 192, 192]},
+        {"name": "star", "rect": [0, 192, 192, 192]},
+        {"name": "heart", "rect": [192, 192, 192, 192]},
+        {"name": "spark", "rect": [384, 192, 192, 192]},
+        {"name": "spell", "rect": [576, 192, 192, 192]},
+        {"name": "locked", "rect": [768, 192, 192, 192]},
+        {"name": "open", "rect": [960, 192, 192, 192]},
+        {"name": "spill", "rect": [1152, 192, 192, 192]},
+        {"name": "steam", "rect": [1344, 192, 192, 192]},
+        {"name": "glow", "rect": [0, 384, 192, 192]},
+        {"name": "shadow", "rect": [192, 384, 192, 192]},
+        {"name": "marker", "rect": [384, 384, 192, 192]},
+        {"name": "portrait", "rect": [576, 384, 192, 192]},
+        {"name": "leaf", "rect": [768, 384, 192, 192]},
+        {"name": "bubble", "rect": [960, 384, 192, 192]},
+        {"name": "empty-star", "rect": [1152, 384, 192, 192]},
+        {"name": "empty-heart", "rect": [1344, 384, 192, 192]},
+        {"name": "pill", "rect": [0, 576, 192, 192]},
+        {"name": "badge", "rect": [192, 576, 192, 192]},
+        {"name": "key", "rect": [384, 576, 192, 192]},
+        {"name": "panel", "rect": [576, 576, 192, 192]},
+        {"name": "arrow", "rect": [768, 576, 192, 192]},
+        {"name": "shade", "rect": [960, 576, 192, 192]},
+        {"name": "disc", "rect": [1152, 576, 192, 192]},
+        {"name": "gem", "rect": [1344, 576, 192, 192]}
+      ]
+    }
+  ],
+  "actors": [
+    {
+      "id": "richie",
+      "name": "Richie",
+      "role": "player",
+      "clips": [
+        {
+          "looping": true,
+          "name": "idle",
+          "ticks": [16, 12, 12, 14, 14, 12, 12, 12, 10, 4, 6, 14],
+          "frames": [
+            "richie-idle-1",
+            "richie-idle-2",
+            "richie-idle-3",
+            "richie-idle-4",
+            "richie-idle-5",
+            "richie-idle-6",
+            "richie-idle-7",
+            "richie-idle-8",
+            "richie-idle-9",
+            "richie-idle-10",
+            "richie-idle-11",
+            "richie-idle-12"
+          ]
+        },
+        {
+          "looping": true,
+          "name": "run",
+          "ticks": [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+          "frames": [
+            "richie-run-1",
+            "richie-run-2",
+            "richie-run-3",
+            "richie-run-4",
+            "richie-run-5",
+            "richie-run-6",
+            "richie-run-7",
+            "richie-run-8",
+            "richie-run-9",
+            "richie-run-10",
+            "richie-run-11",
+            "richie-run-12",
+            "richie-run-13",
+            "richie-run-14",
+            "richie-run-15",
+            "richie-run-16"
+          ]
+        },
+        {
+          "looping": false,
+          "name": "rise",
+          "ticks": [3, 3, 4, 5, 5, 6],
+          "frames": [
+            "richie-rise-1",
+            "richie-rise-2",
+            "richie-rise-3",
+            "richie-rise-4",
+            "richie-rise-5",
+            "richie-rise-6"
+          ]
+        },
+        {
+          "looping": false,
+          "name": "fall",
+          "ticks": [3, 4, 4, 5, 5, 5],
+          "frames": [
+            "richie-fall-1",
+            "richie-fall-2",
+            "richie-fall-3",
+            "richie-fall-4",
+            "richie-fall-5",
+            "richie-fall-6"
+          ]
+        },
+        {
+          "looping": true,
+          "name": "cling",
+          "ticks": [10, 9, 9, 10, 10, 4, 7, 9],
+          "frames": [
+            "richie-cling-1",
+            "richie-cling-2",
+            "richie-cling-3",
+            "richie-cling-4",
+            "richie-cling-5",
+            "richie-cling-6",
+            "richie-cling-7",
+            "richie-cling-8"
+          ]
+        },
+        {
+          "looping": false,
+          "name": "hurt",
+          "ticks": [3, 4, 5, 4, 4, 4],
+          "frames": [
+            "richie-hurt-1",
+            "richie-hurt-2",
+            "richie-hurt-3",
+            "richie-hurt-4",
+            "richie-hurt-5",
+            "richie-hurt-6"
+          ]
+        },
+        {
+          "looping": false,
+          "name": "cast",
+          "ticks": [2, 2, 2, 2, 3, 3, 3, 2, 2, 3],
+          "frames": [
+            "richie-cast-1",
+            "richie-cast-2",
+            "richie-cast-3",
+            "richie-cast-4",
+            "richie-cast-5",
+            "richie-cast-6",
+            "richie-cast-7",
+            "richie-cast-8",
+            "richie-cast-9",
+            "richie-cast-10"
+          ]
+        },
+        {
+          "looping": false,
+          "name": "land",
+          "ticks": [3, 4, 4, 4],
+          "frames": [
+            "richie-land-1",
+            "richie-land-2",
+            "richie-land-3",
+            "richie-land-4"
+          ]
+        },
+        {
+          "looping": false,
+          "name": "cheer",
+          "ticks": [6, 6, 6, 8, 9, 9, 7, 6, 6, 9],
+          "frames": [
+            "richie-cheer-1",
+            "richie-cheer-2",
+            "richie-cheer-3",
+            "richie-cheer-4",
+            "richie-cheer-5",
+            "richie-cheer-6",
+            "richie-cheer-7",
+            "richie-cheer-8",
+            "richie-cheer-9",
+            "richie-cheer-10"
+          ]
+        },
+        {
+          "looping": false,
+          "name": "wave",
+          "ticks": [7, 7, 8, 9, 8, 9, 8, 9, 7, 9],
+          "frames": [
+            "richie-wave-1",
+            "richie-wave-2",
+            "richie-wave-3",
+            "richie-wave-4",
+            "richie-wave-5",
+            "richie-wave-6",
+            "richie-wave-7",
+            "richie-wave-8",
+            "richie-wave-9",
+            "richie-wave-10"
+          ]
+        },
+        {
+          "looping": false,
+          "name": "look",
+          "ticks": [11, 5, 9, 15, 16, 10, 5, 13],
+          "frames": [
+            "richie-look-1",
+            "richie-look-2",
+            "richie-look-3",
+            "richie-look-4",
+            "richie-look-5",
+            "richie-look-6",
+            "richie-look-7",
+            "richie-look-8"
+          ]
+        },
+        {
+          "looping": true,
+          "name": "crouch",
+          "ticks": [10, 10, 12, 9, 5, 12],
+          "frames": [
+            "richie-crouch-1",
+            "richie-crouch-2",
+            "richie-crouch-3",
+            "richie-crouch-4",
+            "richie-crouch-5",
+            "richie-crouch-6"
+          ]
+        },
+        {
+          "looping": false,
+          "name": "slide",
+          "ticks": [3, 4, 4, 4, 4, 4, 4, 4],
+          "frames": [
+            "richie-slide-1",
+            "richie-slide-2",
+            "richie-slide-3",
+            "richie-slide-4",
+            "richie-slide-5",
+            "richie-slide-6",
+            "richie-slide-7",
+            "richie-slide-8"
+          ]
+        },
+        {
+          "looping": false,
+          "name": "special",
+          "ticks": [2, 2, 2, 2, 3, 3, 3, 2, 2, 3],
+          "frames": [
+            "richie-special-1",
+            "richie-special-2",
+            "richie-special-3",
+            "richie-special-4",
+            "richie-special-5",
+            "richie-special-6",
+            "richie-special-7",
+            "richie-special-8",
+            "richie-special-9",
+            "richie-special-10"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "iulia",
+      "name": "Iulia",
+      "role": "player",
+      "clips": [
+        {
+          "looping": true,
+          "name": "idle",
+          "ticks": [16, 12, 12, 14, 14, 12, 12, 12, 10, 4, 6, 14],
+          "frames": [
+            "iulia-idle-1",
+            "iulia-idle-2",
+            "iulia-idle-3",
+            "iulia-idle-4",
+            "iulia-idle-5",
+            "iulia-idle-6",
+            "iulia-idle-7",
+            "iulia-idle-8",
+            "iulia-idle-9",
+            "iulia-idle-10",
+            "iulia-idle-11",
+            "iulia-idle-12"
+          ]
+        },
+        {
+          "looping": true,
+          "name": "run",
+          "ticks": [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+          "frames": [
+            "iulia-run-1",
+            "iulia-run-2",
+            "iulia-run-3",
+            "iulia-run-4",
+            "iulia-run-5",
+            "iulia-run-6",
+            "iulia-run-7",
+            "iulia-run-8",
+            "iulia-run-9",
+            "iulia-run-10",
+            "iulia-run-11",
+            "iulia-run-12",
+            "iulia-run-13",
+            "iulia-run-14",
+            "iulia-run-15",
+            "iulia-run-16"
+          ]
+        },
+        {
+          "looping": false,
+          "name": "rise",
+          "ticks": [3, 3, 4, 5, 5, 6],
+          "frames": [
+            "iulia-rise-1",
+            "iulia-rise-2",
+            "iulia-rise-3",
+            "iulia-rise-4",
+            "iulia-rise-5",
+            "iulia-rise-6"
+          ]
+        },
+        {
+          "looping": false,
+          "name": "fall",
+          "ticks": [3, 4, 4, 5, 5, 5],
+          "frames": [
+            "iulia-fall-1",
+            "iulia-fall-2",
+            "iulia-fall-3",
+            "iulia-fall-4",
+            "iulia-fall-5",
+            "iulia-fall-6"
+          ]
+        },
+        {
+          "looping": true,
+          "name": "cling",
+          "ticks": [10, 9, 9, 10, 10, 4, 7, 9],
+          "frames": [
+            "iulia-cling-1",
+            "iulia-cling-2",
+            "iulia-cling-3",
+            "iulia-cling-4",
+            "iulia-cling-5",
+            "iulia-cling-6",
+            "iulia-cling-7",
+            "iulia-cling-8"
+          ]
+        },
+        {
+          "looping": false,
+          "name": "hurt",
+          "ticks": [3, 4, 5, 4, 4, 4],
+          "frames": [
+            "iulia-hurt-1",
+            "iulia-hurt-2",
+            "iulia-hurt-3",
+            "iulia-hurt-4",
+            "iulia-hurt-5",
+            "iulia-hurt-6"
+          ]
+        },
+        {
+          "looping": false,
+          "name": "cast",
+          "ticks": [2, 2, 2, 2, 3, 3, 3, 2, 2, 3],
+          "frames": [
+            "iulia-cast-1",
+            "iulia-cast-2",
+            "iulia-cast-3",
+            "iulia-cast-4",
+            "iulia-cast-5",
+            "iulia-cast-6",
+            "iulia-cast-7",
+            "iulia-cast-8",
+            "iulia-cast-9",
+            "iulia-cast-10"
+          ]
+        },
+        {
+          "looping": false,
+          "name": "land",
+          "ticks": [3, 4, 4, 4],
+          "frames": [
+            "iulia-land-1",
+            "iulia-land-2",
+            "iulia-land-3",
+            "iulia-land-4"
+          ]
+        },
+        {
+          "looping": false,
+          "name": "cheer",
+          "ticks": [6, 6, 6, 8, 9, 9, 7, 6, 6, 9],
+          "frames": [
+            "iulia-cheer-1",
+            "iulia-cheer-2",
+            "iulia-cheer-3",
+            "iulia-cheer-4",
+            "iulia-cheer-5",
+            "iulia-cheer-6",
+            "iulia-cheer-7",
+            "iulia-cheer-8",
+            "iulia-cheer-9",
+            "iulia-cheer-10"
+          ]
+        },
+        {
+          "looping": false,
+          "name": "wave",
+          "ticks": [7, 7, 8, 9, 8, 9, 8, 9, 7, 9],
+          "frames": [
+            "iulia-wave-1",
+            "iulia-wave-2",
+            "iulia-wave-3",
+            "iulia-wave-4",
+            "iulia-wave-5",
+            "iulia-wave-6",
+            "iulia-wave-7",
+            "iulia-wave-8",
+            "iulia-wave-9",
+            "iulia-wave-10"
+          ]
+        },
+        {
+          "looping": false,
+          "name": "look",
+          "ticks": [11, 5, 9, 15, 16, 10, 5, 13],
+          "frames": [
+            "iulia-look-1",
+            "iulia-look-2",
+            "iulia-look-3",
+            "iulia-look-4",
+            "iulia-look-5",
+            "iulia-look-6",
+            "iulia-look-7",
+            "iulia-look-8"
+          ]
+        },
+        {
+          "looping": true,
+          "name": "crouch",
+          "ticks": [10, 10, 12, 9, 5, 12],
+          "frames": [
+            "iulia-crouch-1",
+            "iulia-crouch-2",
+            "iulia-crouch-3",
+            "iulia-crouch-4",
+            "iulia-crouch-5",
+            "iulia-crouch-6"
+          ]
+        },
+        {
+          "looping": false,
+          "name": "slide",
+          "ticks": [3, 4, 4, 4, 4, 4, 4, 4],
+          "frames": [
+            "iulia-slide-1",
+            "iulia-slide-2",
+            "iulia-slide-3",
+            "iulia-slide-4",
+            "iulia-slide-5",
+            "iulia-slide-6",
+            "iulia-slide-7",
+            "iulia-slide-8"
+          ]
+        },
+        {
+          "looping": false,
+          "name": "special",
+          "ticks": [2, 2, 2, 2, 3, 3, 3, 2, 2, 3],
+          "frames": [
+            "iulia-special-1",
+            "iulia-special-2",
+            "iulia-special-3",
+            "iulia-special-4",
+            "iulia-special-5",
+            "iulia-special-6",
+            "iulia-special-7",
+            "iulia-special-8",
+            "iulia-special-9",
+            "iulia-special-10"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bunny",
+      "name": "Dust bunny",
+      "role": "enemy",
+      "clips": [
+        {
+          "looping": true,
+          "name": "hop",
+          "ticks": [8, 10, 10, 8, 5, 9, 6, 4],
+          "frames": [
+            "bunny-hop-1",
+            "bunny-hop-2",
+            "bunny-hop-3",
+            "bunny-hop-4",
+            "bunny-hop-5",
+            "bunny-hop-6",
+            "bunny-hop-7",
+            "bunny-hop-8"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "moth",
+      "name": "Moth",
+      "role": "enemy",
+      "clips": [
+        {
+          "looping": true,
+          "name": "fly",
+          "ticks": [4, 5, 4, 5, 4, 5, 4, 5],
+          "frames": [
+            "moth-fly-1",
+            "moth-fly-2",
+            "moth-fly-3",
+            "moth-fly-4",
+            "moth-fly-5",
+            "moth-fly-6",
+            "moth-fly-7",
+            "moth-fly-8"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wisp",
+      "name": "Candle wisp",
+      "role": "enemy",
+      "clips": [
+        {
+          "looping": true,
+          "name": "flicker",
+          "ticks": [5, 5, 5, 5, 5, 5, 5, 5, 5, 5],
+          "frames": [
+            "wisp-flicker-1",
+            "wisp-flicker-2",
+            "wisp-flicker-3",
+            "wisp-flicker-4",
+            "wisp-flicker-5",
+            "wisp-flicker-6",
+            "wisp-flicker-7",
+            "wisp-flicker-8",
+            "wisp-flicker-9",
+            "wisp-flicker-10"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "brush-buddy",
+      "name": "Brush Buddy",
+      "role": "friend",
+      "clips": [
+        {
+          "looping": true,
+          "name": "sleep",
+          "ticks": [18, 18, 18, 18, 18, 18, 18, 18],
+          "frames": [
+            "brush-buddy-sleep-1",
+            "brush-buddy-sleep-2",
+            "brush-buddy-sleep-3",
+            "brush-buddy-sleep-4",
+            "brush-buddy-sleep-5",
+            "brush-buddy-sleep-6",
+            "brush-buddy-sleep-7",
+            "brush-buddy-sleep-8"
+          ]
+        },
+        {
+          "looping": false,
+          "name": "peek",
+          "ticks": [6, 5, 4, 5, 5, 10, 5, 6],
+          "frames": [
+            "brush-buddy-peek-1",
+            "brush-buddy-peek-2",
+            "brush-buddy-peek-3",
+            "brush-buddy-peek-4",
+            "brush-buddy-peek-5",
+            "brush-buddy-peek-6",
+            "brush-buddy-peek-7",
+            "brush-buddy-peek-8"
+          ]
+        },
+        {
+          "looping": false,
+          "name": "hop",
+          "ticks": [4, 3, 3, 4, 5, 5, 4, 3, 3, 4],
+          "frames": [
+            "brush-buddy-hop-1",
+            "brush-buddy-hop-2",
+            "brush-buddy-hop-3",
+            "brush-buddy-hop-4",
+            "brush-buddy-hop-5",
+            "brush-buddy-hop-6",
+            "brush-buddy-hop-7",
+            "brush-buddy-hop-8",
+            "brush-buddy-hop-9",
+            "brush-buddy-hop-10"
+          ]
+        },
+        {
+          "looping": true,
+          "name": "float",
+          "ticks": [10, 10, 10, 10, 10, 10, 5, 10],
+          "frames": [
+            "brush-buddy-float-1",
+            "brush-buddy-float-2",
+            "brush-buddy-float-3",
+            "brush-buddy-float-4",
+            "brush-buddy-float-5",
+            "brush-buddy-float-6",
+            "brush-buddy-float-7",
+            "brush-buddy-float-8"
+          ]
+        },
+        {
+          "looping": false,
+          "name": "cheer",
+          "ticks": [6, 7, 8, 10, 10, 8, 7, 7],
+          "frames": [
+            "brush-buddy-cheer-1",
+            "brush-buddy-cheer-2",
+            "brush-buddy-cheer-3",
+            "brush-buddy-cheer-4",
+            "brush-buddy-cheer-5",
+            "brush-buddy-cheer-6",
+            "brush-buddy-cheer-7",
+            "brush-buddy-cheer-8"
+          ]
+        },
+        {
+          "looping": false,
+          "name": "sweep",
+          "ticks": [6, 7, 7, 7, 7, 6],
+          "frames": [
+            "brush-buddy-sweep-1",
+            "brush-buddy-sweep-2",
+            "brush-buddy-sweep-3",
+            "brush-buddy-sweep-4",
+            "brush-buddy-sweep-5",
+            "brush-buddy-sweep-6"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "magic",
+      "name": "Spells",
+      "role": "effect",
+      "clips": [
+        {
+          "looping": true,
+          "name": "roll",
+          "ticks": [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+          "frames": [
+            "magic-roll-1",
+            "magic-roll-2",
+            "magic-roll-3",
+            "magic-roll-4",
+            "magic-roll-5",
+            "magic-roll-6",
+            "magic-roll-7",
+            "magic-roll-8",
+            "magic-roll-9",
+            "magic-roll-10",
+            "magic-roll-11",
+            "magic-roll-12",
+            "magic-roll-13",
+            "magic-roll-14",
+            "magic-roll-15",
+            "magic-roll-16"
+          ]
+        },
+        {
+          "looping": true,
+          "name": "missile",
+          "ticks": [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+          "frames": [
+            "magic-missile-1",
+            "magic-missile-2",
+            "magic-missile-3",
+            "magic-missile-4",
+            "magic-missile-5",
+            "magic-missile-6",
+            "magic-missile-7",
+            "magic-missile-8",
+            "magic-missile-9",
+            "magic-missile-10",
+            "magic-missile-11",
+            "magic-missile-12"
+          ]
+        },
+        {
+          "looping": true,
+          "name": "dive",
+          "ticks": [3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+          "frames": [
+            "magic-dive-1",
+            "magic-dive-2",
+            "magic-dive-3",
+            "magic-dive-4",
+            "magic-dive-5",
+            "magic-dive-6",
+            "magic-dive-7",
+            "magic-dive-8",
+            "magic-dive-9",
+            "magic-dive-10"
+          ]
+        },
+        {
+          "looping": false,
+          "name": "ember",
+          "ticks": [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+          "frames": [
+            "magic-ember-1",
+            "magic-ember-2",
+            "magic-ember-3",
+            "magic-ember-4",
+            "magic-ember-5",
+            "magic-ember-6",
+            "magic-ember-7",
+            "magic-ember-8",
+            "magic-ember-9",
+            "magic-ember-10",
+            "magic-ember-11",
+            "magic-ember-12"
+          ]
+        },
+        {
+          "looping": false,
+          "name": "bloom",
+          "ticks": [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+          "frames": [
+            "magic-bloom-1",
+            "magic-bloom-2",
+            "magic-bloom-3",
+            "magic-bloom-4",
+            "magic-bloom-5",
+            "magic-bloom-6",
+            "magic-bloom-7",
+            "magic-bloom-8",
+            "magic-bloom-9",
+            "magic-bloom-10",
+            "magic-bloom-11",
+            "magic-bloom-12"
+          ]
+        },
+        {
+          "looping": false,
+          "name": "slam",
+          "ticks": [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+          "frames": [
+            "magic-slam-1",
+            "magic-slam-2",
+            "magic-slam-3",
+            "magic-slam-4",
+            "magic-slam-5",
+            "magic-slam-6",
+            "magic-slam-7",
+            "magic-slam-8",
+            "magic-slam-9",
+            "magic-slam-10",
+            "magic-slam-11",
+            "magic-slam-12"
+          ]
+        },
+        {
+          "looping": false,
+          "name": "shimmer",
+          "ticks": [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+          "frames": [
+            "magic-shimmer-1",
+            "magic-shimmer-2",
+            "magic-shimmer-3",
+            "magic-shimmer-4",
+            "magic-shimmer-5",
+            "magic-shimmer-6",
+            "magic-shimmer-7",
+            "magic-shimmer-8",
+            "magic-shimmer-9",
+            "magic-shimmer-10",
+            "magic-shimmer-11",
+            "magic-shimmer-12"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "loot",
+      "name": "Treasure",
+      "role": "effect",
+      "clips": [
+        {
+          "looping": true,
+          "name": "nug",
+          "ticks": [6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6],
+          "frames": [
+            "loot-nug-1",
+            "loot-nug-2",
+            "loot-nug-3",
+            "loot-nug-4",
+            "loot-nug-5",
+            "loot-nug-6",
+            "loot-nug-7",
+            "loot-nug-8",
+            "loot-nug-9",
+            "loot-nug-10",
+            "loot-nug-11",
+            "loot-nug-12"
+          ]
+        },
+        {
+          "looping": true,
+          "name": "star",
+          "ticks": [7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7],
+          "frames": [
+            "loot-star-1",
+            "loot-star-2",
+            "loot-star-3",
+            "loot-star-4",
+            "loot-star-5",
+            "loot-star-6",
+            "loot-star-7",
+            "loot-star-8",
+            "loot-star-9",
+            "loot-star-10",
+            "loot-star-11",
+            "loot-star-12"
+          ]
+        },
+        {
+          "looping": true,
+          "name": "heart",
+          "ticks": [10, 4, 5, 4, 5, 4, 8, 29],
+          "frames": [
+            "loot-heart-1",
+            "loot-heart-2",
+            "loot-heart-3",
+            "loot-heart-4",
+            "loot-heart-5",
+            "loot-heart-6",
+            "loot-heart-7",
+            "loot-heart-8"
+          ]
+        },
+        {
+          "looping": true,
+          "name": "magnet",
+          "ticks": [6, 6, 6, 6, 6, 6, 6, 6, 6, 6],
+          "frames": [
+            "loot-magnet-1",
+            "loot-magnet-2",
+            "loot-magnet-3",
+            "loot-magnet-4",
+            "loot-magnet-5",
+            "loot-magnet-6",
+            "loot-magnet-7",
+            "loot-magnet-8",
+            "loot-magnet-9",
+            "loot-magnet-10"
+          ]
+        },
+        {
+          "looping": true,
+          "name": "chest",
+          "ticks": [9, 9, 9, 9, 9, 9, 9, 9, 9, 9],
+          "frames": [
+            "loot-chest-1",
+            "loot-chest-2",
+            "loot-chest-3",
+            "loot-chest-4",
+            "loot-chest-5",
+            "loot-chest-6",
+            "loot-chest-7",
+            "loot-chest-8",
+            "loot-chest-9",
+            "loot-chest-10"
+          ]
+        },
+        {
+          "looping": false,
+          "name": "opening",
+          "ticks": [3, 3, 3, 2, 2, 3, 3, 4, 4, 6],
+          "frames": [
+            "loot-opening-1",
+            "loot-opening-2",
+            "loot-opening-3",
+            "loot-opening-4",
+            "loot-opening-5",
+            "loot-opening-6",
+            "loot-opening-7",
+            "loot-opening-8",
+            "loot-opening-9",
+            "loot-opening-10"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fixtures",
+      "name": "Doors & hazards",
+      "role": "effect",
+      "clips": [
+        {
+          "looping": true,
+          "name": "sealed",
+          "ticks": [9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9],
+          "frames": [
+            "fixtures-sealed-1",
+            "fixtures-sealed-2",
+            "fixtures-sealed-3",
+            "fixtures-sealed-4",
+            "fixtures-sealed-5",
+            "fixtures-sealed-6",
+            "fixtures-sealed-7",
+            "fixtures-sealed-8",
+            "fixtures-sealed-9",
+            "fixtures-sealed-10",
+            "fixtures-sealed-11",
+            "fixtures-sealed-12"
+          ]
+        },
+        {
+          "looping": false,
+          "name": "unlock",
+          "ticks": [4, 4, 4, 4, 4, 4, 4, 4, 4, 4],
+          "frames": [
+            "fixtures-unlock-1",
+            "fixtures-unlock-2",
+            "fixtures-unlock-3",
+            "fixtures-unlock-4",
+            "fixtures-unlock-5",
+            "fixtures-unlock-6",
+            "fixtures-unlock-7",
+            "fixtures-unlock-8",
+            "fixtures-unlock-9",
+            "fixtures-unlock-10"
+          ]
+        },
+        {
+          "looping": true,
+          "name": "portal",
+          "ticks": [6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6],
+          "frames": [
+            "fixtures-portal-1",
+            "fixtures-portal-2",
+            "fixtures-portal-3",
+            "fixtures-portal-4",
+            "fixtures-portal-5",
+            "fixtures-portal-6",
+            "fixtures-portal-7",
+            "fixtures-portal-8",
+            "fixtures-portal-9",
+            "fixtures-portal-10",
+            "fixtures-portal-11",
+            "fixtures-portal-12"
+          ]
+        },
+        {
+          "looping": true,
+          "name": "spill",
+          "ticks": [6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6],
+          "frames": [
+            "fixtures-spill-1",
+            "fixtures-spill-2",
+            "fixtures-spill-3",
+            "fixtures-spill-4",
+            "fixtures-spill-5",
+            "fixtures-spill-6",
+            "fixtures-spill-7",
+            "fixtures-spill-8",
+            "fixtures-spill-9",
+            "fixtures-spill-10",
+            "fixtures-spill-11",
+            "fixtures-spill-12"
+          ]
+        },
+        {
+          "looping": true,
+          "name": "steam",
+          "ticks": [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4],
+          "frames": [
+            "fixtures-steam-1",
+            "fixtures-steam-2",
+            "fixtures-steam-3",
+            "fixtures-steam-4",
+            "fixtures-steam-5",
+            "fixtures-steam-6",
+            "fixtures-steam-7",
+            "fixtures-steam-8",
+            "fixtures-steam-9",
+            "fixtures-steam-10",
+            "fixtures-steam-11",
+            "fixtures-steam-12"
+          ]
+        },
+        {
+          "looping": true,
+          "name": "arc",
+          "ticks": [4, 4, 4, 4, 4, 4, 4, 4, 4, 4],
+          "frames": [
+            "fixtures-arc-1",
+            "fixtures-arc-2",
+            "fixtures-arc-3",
+            "fixtures-arc-4",
+            "fixtures-arc-5",
+            "fixtures-arc-6",
+            "fixtures-arc-7",
+            "fixtures-arc-8",
+            "fixtures-arc-9",
+            "fixtures-arc-10"
+          ]
+        },
+        {
+          "looping": true,
+          "name": "cap",
+          "ticks": [9, 9, 9, 9, 9, 9, 9, 9],
+          "frames": [
+            "fixtures-cap-1",
+            "fixtures-cap-2",
+            "fixtures-cap-3",
+            "fixtures-cap-4",
+            "fixtures-cap-5",
+            "fixtures-cap-6",
+            "fixtures-cap-7",
+            "fixtures-cap-8"
+          ]
+        },
+        {
+          "looping": false,
+          "name": "spring",
+          "ticks": [3, 3, 3, 3, 3, 3, 3, 3],
+          "frames": [
+            "fixtures-spring-1",
+            "fixtures-spring-2",
+            "fixtures-spring-3",
+            "fixtures-spring-4",
+            "fixtures-spring-5",
+            "fixtures-spring-6",
+            "fixtures-spring-7",
+            "fixtures-spring-8"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ambient",
+      "name": "Little visitors",
+      "role": "effect",
+      "clips": [
+        {
+          "looping": true,
+          "name": "firefly",
+          "ticks": [5, 5, 5, 5, 5, 5, 5, 5],
+          "frames": [
+            "ambient-firefly-1",
+            "ambient-firefly-2",
+            "ambient-firefly-3",
+            "ambient-firefly-4",
+            "ambient-firefly-5",
+            "ambient-firefly-6",
+            "ambient-firefly-7",
+            "ambient-firefly-8"
+          ]
+        },
+        {
+          "looping": true,
+          "name": "leaf",
+          "ticks": [7, 7, 7, 7, 7, 7, 7, 7, 7, 7],
+          "frames": [
+            "ambient-leaf-1",
+            "ambient-leaf-2",
+            "ambient-leaf-3",
+            "ambient-leaf-4",
+            "ambient-leaf-5",
+            "ambient-leaf-6",
+            "ambient-leaf-7",
+            "ambient-leaf-8",
+            "ambient-leaf-9",
+            "ambient-leaf-10"
+          ]
+        },
+        {
+          "looping": true,
+          "name": "duck",
+          "ticks": [8, 8, 8, 8, 8, 8, 8, 8, 8, 8],
+          "frames": [
+            "ambient-duck-1",
+            "ambient-duck-2",
+            "ambient-duck-3",
+            "ambient-duck-4",
+            "ambient-duck-5",
+            "ambient-duck-6",
+            "ambient-duck-7",
+            "ambient-duck-8",
+            "ambient-duck-9",
+            "ambient-duck-10"
+          ]
+        },
+        {
+          "looping": true,
+          "name": "page",
+          "ticks": [6, 6, 6, 6, 6, 6, 6, 6, 6, 6],
+          "frames": [
+            "ambient-page-1",
+            "ambient-page-2",
+            "ambient-page-3",
+            "ambient-page-4",
+            "ambient-page-5",
+            "ambient-page-6",
+            "ambient-page-7",
+            "ambient-page-8",
+            "ambient-page-9",
+            "ambient-page-10"
+          ]
+        },
+        {
+          "looping": true,
+          "name": "sprout",
+          "ticks": [8, 8, 8, 8, 8, 8, 8, 8],
+          "frames": [
+            "ambient-sprout-1",
+            "ambient-sprout-2",
+            "ambient-sprout-3",
+            "ambient-sprout-4",
+            "ambient-sprout-5",
+            "ambient-sprout-6",
+            "ambient-sprout-7",
+            "ambient-sprout-8"
+          ]
+        },
+        {
+          "looping": true,
+          "name": "sprig",
+          "ticks": [7, 7, 7, 7, 7, 7, 7, 7],
+          "frames": [
+            "ambient-sprig-1",
+            "ambient-sprig-2",
+            "ambient-sprig-3",
+            "ambient-sprig-4",
+            "ambient-sprig-5",
+            "ambient-sprig-6",
+            "ambient-sprig-7",
+            "ambient-sprig-8"
+          ]
+        }
+      ]
+    }
+  ],
+  "props": [
+    "floor",
+    "books",
+    "box",
+    "cushion",
+    "table",
+    "shelf",
+    "top",
+    "side",
+    "star",
+    "heart",
+    "spark",
+    "spell",
+    "locked",
+    "open",
+    "spill",
+    "steam",
+    "glow",
+    "shadow",
+    "marker",
+    "portrait",
+    "leaf",
+    "bubble",
+    "empty-star",
+    "empty-heart",
+    "pill",
+    "badge",
+    "key",
+    "panel",
+    "arrow",
+    "shade",
+    "disc",
+    "gem"
+  ],
+  "scenes": [
+    "bedroom",
+    "lounge",
+    "kitchen"
+  ],
+  "panels": [
+    [
+      "bedroom",
+      "bedroom-2",
+      "bedroom-3",
+      "bedroom-4",
+      "bedroom-5"
+    ],
+    [
+      "lounge",
+      "lounge-2",
+      "lounge-3",
+      "lounge-4",
+      "lounge-5"
+    ],
+    [
+      "kitchen",
+      "kitchen-2",
+      "kitchen-3",
+      "kitchen-4",
+      "kitchen-5"
+    ]
+  ]
+}

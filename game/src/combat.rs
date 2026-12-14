@@ -1,0 +1,193 @@
+//! Fixed-step spell trajectories and contact resolution. A projectile keeps
+//! its own spell and power after the party swaps or a chest buff expires.
+use crate::{CAST_TICKS, DT, ENEMY_HALF_WIDTH, Enemy, Game, Player, Room};
+
+/// The fourth drawing of the cast is where the hand opens.
+pub const RELEASE_TICK: u16 = CAST_TICKS - 6;
+pub const SLAM_RADIUS: f32 = 58.;
+pub const SHOT_RADIUS: f32 = 5.5;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Spell {
+    Die,
+    Missile,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct Projectile {
+    pub spell: Spell,
+    pub powered: bool,
+    pub x: f32,
+    pub y: f32,
+    pub vx: f32,
+    pub vy: f32,
+    pub age: u16,
+    pub bounces: u8,
+    pub trail: [(f32, f32); 7],
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Effect {
+    Ember,
+    Bloom,
+    Slam,
+    Bounce,
+    Spring,
+    Treasure,
+    Pickup,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct Impact {
+    pub kind: Effect,
+    pub x: f32,
+    pub y: f32,
+    pub radius: f32,
+    pub age: u16,
+}
+
+impl Impact {
+    pub fn at(kind: Effect, x: f32, y: f32, radius: f32) -> Self {
+        Self {
+            kind,
+            x,
+            y,
+            radius,
+            age: 0,
+        }
+    }
+}
+
+impl Enemy {
+    fn near(&self, x: f32, y: f32, radius: f32) -> bool {
+        let dx = ((self.x - x).abs() - ENEMY_HALF_WIDTH).max(0.);
+        let dy = y - y.clamp(self.y, self.y + self.height());
+        dx * dx + dy * dy <= radius * radius
+    }
+}
+
+impl Projectile {
+    fn cast(p: Player, active: usize, powered: bool) -> Self {
+        let (spell, vx, vy) = match (active, p.upcast) {
+            (0, _) => (Spell::Die, 215. * p.facing, 171.),
+            (_, true) => (Spell::Missile, 0., 345.),
+            _ => (Spell::Missile, 345. * p.facing, 0.),
+        };
+        let x = if vx == 0. { p.x } else { p.x + p.facing * 6. };
+        let y = p.y
+            + if vx == 0. {
+                p.height() + 2.
+            } else {
+                p.height() * 0.61
+            };
+        Self {
+            spell,
+            x,
+            y,
+            vx,
+            vy,
+            powered,
+            age: 0,
+            bounces: 0,
+            trail: [(x, y); 7],
+        }
+    }
+
+    /// A die can land on a shelf from above. Missiles fly through one-way tops.
+    /// Return false at a wall, range limit or the end of a bounce.
+    fn travel(&mut self, room: &Room, impacts: &mut Vec<Impact>) -> bool {
+        self.trail.rotate_right(1);
+        self.trail[0] = (self.x, self.y);
+        self.age += 1;
+        let r = SHOT_RADIUS;
+        let feet = self.y - r;
+        if self.spell == Spell::Die {
+            self.vy -= 675. * DT;
+        }
+        self.x += self.vx * DT;
+        self.y += self.vy * DT;
+        if self.x < r || self.x > room.width - r || self.y > 300. || self.age > 57 {
+            return false;
+        }
+        let mut floor = room.floor;
+        for b in &room.platforms {
+            if self.x + r <= b.x || self.x - r >= b.x + b.w {
+                continue;
+            }
+            if feet >= b.top() {
+                floor = floor.max(b.top());
+            } else if b.solid {
+                return false;
+            }
+        }
+        if self.spell == Spell::Die && self.y - r <= floor {
+            self.y = floor + r;
+            if self.bounces > u8::from(self.powered) {
+                return false;
+            }
+            self.bounces += 1;
+            self.vy = 104.;
+            self.vx *= 0.81;
+            impacts.push(Impact::at(Effect::Bounce, self.x, floor + 2., 13.));
+        }
+        true
+    }
+}
+
+impl Game {
+    pub(crate) fn fight(&mut self) {
+        let p = self.player;
+        if p.bounced {
+            self.impacts.push(Impact::at(Effect::Spring, p.x, p.y, 20.));
+        }
+        if p.attack == RELEASE_TICK {
+            self.projectiles
+                .push(Projectile::cast(p, self.active, self.power_ticks > 0));
+        }
+        let enemies = &mut self.enemies;
+        let before = enemies.len();
+        for e in enemies.iter_mut() {
+            e.advance(self.tick);
+        }
+        if p.slammed {
+            self.impacts
+                .push(Impact::at(Effect::Slam, p.x, p.y, SLAM_RADIUS));
+            enemies.retain(|e| !e.near(p.x, p.y, SLAM_RADIUS));
+        } else if p.slamming {
+            enemies.retain(|e| !e.near(p.x, p.y + 6., 13.));
+        }
+        self.projectiles.retain_mut(|shot| {
+            let flying = shot.travel(&self.room, &mut self.impacts);
+            let x = shot.x;
+            let y = shot.y;
+            let contact = |e: &Enemy| e.near(x, y, SHOT_RADIUS);
+            match shot.spell {
+                Spell::Die => {
+                    if flying && !enemies.iter().any(contact) {
+                        return true;
+                    }
+                    let radius = self.tuning.blast_radius * if shot.powered { 1.5 } else { 1. };
+                    self.impacts.push(Impact::at(Effect::Ember, x, y, radius));
+                    enemies.retain(|e| !e.near(x, y, radius));
+                    false
+                }
+                Spell::Missile => {
+                    if !flying {
+                        self.impacts.push(Impact::at(Effect::Bloom, x, y, 13.));
+                        return false;
+                    }
+                    if let Some(i) = enemies.iter().position(contact) {
+                        self.impacts.push(Impact::at(Effect::Bloom, x, y, 22.));
+                        if !shot.powered {
+                            enemies.remove(i);
+                            return false;
+                        }
+                        enemies.retain(|e| !contact(e));
+                    }
+                    true
+                }
+            }
+        });
+        self.hits += (before - enemies.len()) as u32;
+    }
+}

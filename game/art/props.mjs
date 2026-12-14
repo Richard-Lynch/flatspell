@@ -1,0 +1,126 @@
+// One atlas. The first row wraps the stage meshes, the rest is sprite art.
+// Each tile has a 64 by 64 drawing grid. The game stretches panels on purpose.
+import { propGrid, propNames } from './layout.mjs';
+const {cell,columns} = propGrid;
+
+const ink = '#241930';
+const honey = '#ffce77';
+const cream = '#fff4c2';
+const path = (d, f, stroke = 'none', w = 1) =>
+  `<path d="${d}" fill="${f}" stroke="${stroke}" stroke-width="${w}"/>`;
+const rect = (x, y, w, h, f, r = 0, s = 'none', sw = 1) =>
+  `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" rx="${r}" stroke="${s}" stroke-width="${sw}"/>`;
+const disc = (x, y, r, f) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`;
+const linear = (id, a, b) =>
+  `<linearGradient id="${id}" x2="0%" y2="100%"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
+const many = (n, f) => Array.from({length:n}, (_,i) => f(i)).join('');
+const sparkle = (x,y,r,c) => `<g transform="translate(${x} ${y}) scale(${r/10})">${path('M0 -10 Q1 -1 8 0 Q1 1 0 10 Q-1 1 -8 0 Q-1 -1 0 -10Z',c)}</g>`;
+const star = 'M31 5Q33 3 35 7L42 20L57 23Q62 24 58 29L47 40L49 55Q49 59 44 57L32 50L18 57Q14 59 15 53L17 40L6 29Q2 24 8 23L23 20Z';
+const heart = 'M32 57C23 51 4 37 4 22C4 7 22 2 32 15C42 2 60 7 60 22C60 37 44 49 32 57Z';
+
+function books() {
+  return rect(0,0,64,64,ink) +
+    ['#357d85','#c85350','#6b4a82'].map((c,i) => {
+      const y = [0,21,40][i], h = [21,19,24][i];
+      const left = [0,3,0][i], end = [62,64,60][i];
+      return rect(left,y,end-left,h-1,c,2,ink,1.6)
+        + rect(left+1,y+1,end-left-2,2,i===0?'#a3f1cc':'#ffbd80',1)
+        + rect(left+2,y+h-5,end-left-4,3,'#281738',1)
+        + (i===1 ? rect(5,25,55,10,'#e9ab7a',2) +
+           path('M6 27H58M12 30H28M31 30H47M8 33H52','none','#bc705c',.8) +
+           path('M42 27h7v20l-3.5 -4L42 47Z','#f34765',ink,.8)
+        : [6,10,51,55].map(x=>rect(x,y+2,1.7,h-6,'#e7a768')).join('')
+          + path(`M13 ${y+9}h12m9 0h14`,'none',honey,1) + sparkle(30,y+9,6,cream));
+    }).join('');
+}
+
+function timber(light) {
+  const slab = rect(0,0,64,64,light?'url(#plank)':'url(#grain)');
+  return slab + many(6,i=>path(`M0 ${i*11+5}q7 -4 22 0t18 0t24 0`,'none',light?'#b76764':'#352037',1.3))
+    + path('M1 3H63M7 36h11m6 14h30','none',light?'#ffcf94':'#60354a',1.3)
+    + rect(0,0,64,2,light?'#744059':'#feb379')
+    + rect(0,59,64,5,light?'#ffd494':'#180f2c');
+}
+
+function door(open) {
+  const portal = 'M9 62V26A23 23 0 1 1 55 26V62Z';
+  return path(portal,'#83506a',ink,5)
+    + path(portal,'#5e3959',open?'#80f8e0':'#edaf74',2.5)
+    + path('M15 61V26A17 17 0 1 1 49 26V61Z',open?'url(#portal)':'url(#shut)',ink,2)
+    + (open ? sparkle(28,25,10,cream)+sparkle(38,45,7,'white')+sparkle(40,19,3,cream)
+      : path('M22 54V18M42 54V18M32 10V53','none','#7b5373',1)
+        + disc(32,34,11,ink)+disc(32,34,9,honey)+disc(32,32,3,ink)
+        + path('M32 32L29 40H35Z',ink))
+    + rect(3,59,58,5,'#cb8270',1,ink,2)+rect(7,59,50,1.5,cream)
+    + sparkle(32,5,5,cream)
+    + [0,1].map(i=>`<g transform="translate(${i*64} 0) scale(${i?-1:1} 1)">`
+      +path('M10 56Q-2 48 8 41Q15 48 10 56 M9 42Q16 34 19 36Q19 43 9 42 M9 34Q0 34 1 24Q9 25 9 34','#469785',ink,1.3)
+      +disc(9,29,2,honey)+'</g>').join('');
+}
+
+function controls(w) {
+  return `<g transform="scale(${64/w} 1)">`+
+    rect(2,3,w-4,60,'#100f27',30)+rect(2,2,w-4,56,'url(#panel)',28,'#f0b077',2)
+    +path(`M28 6H${w-28}`,'none','#895371',1.7)+'</g>';
+}
+
+export function props() {
+  const tiles = [
+    timber(false), books(),
+    rect(0,0,64,64,'url(#crate)',1,ink,3)+rect(26,1,12,61,'#ffcd84')
+      +rect(0,2,64,10,'#e3955c',1,ink,1.5)+rect(25,1,14,13,'#ffdf94')
+      +rect(4,20,19,21,'#ffe9ac',1)+path('M6 22h14M6 25h9M6 27h13M6 32h8M6 34h12','none','#ac6559',1)
+      +path('M47 49V34l-4 5m4 -5 4 5m6 10V34l-4 5m4 -5 4 5M43 53H61','none','#703b54',2),
+    rect(0,0,64,64,'url(#velvet)',6,ink,2)
+      +many(6,i=>path(`M${i*13-24} 0l28 64M${i*13+12} 0l-28 64`,'none','#893959',1))
+      +rect(0,27,64,4,'#ffb377')+rect(0,31,64,3,'#94334e')
+      +many(5,i=>disc(6+i*13,30,2,honey)),
+    timber(false)+rect(2,14,60,35,'#965064',4,ink,3)+rect(27,23,10,16,honey,6),
+    timber(true)+rect(0,22,64,42,'#85445a')+rect(0,25,64,5,'#ce6763')+rect(0,49,64,15,ink),
+    timber(true), rect(0,0,64,64,'url(#side)',1,ink,3)+rect(1,1,62,5,'#c4827e'),
+    // Pickups and effects.
+    path(star,'url(#gold)',ink,5)+path(star,'none',cream,2.5)
+      +path('M13 28l13 -3 6 -12v19Z','#fffacf')+sparkle(38,31,7,'#fffcd2'),
+    path(heart,'url(#berry)',ink,5)+path(heart,'none','#ffcca8',2.4)
+      +path('M13 22Q14 14 22 16','none','#fff6d8',5),
+    sparkle(32,32,31,'white'),
+    path('M3 25C39 33 50 16 36 1Q82 32 34 62C57 27 26 52 3 25Z','#91f9df','#533880',2)
+      +path('M5 32Q58 47 43 10Q72 38 5 32Z','white')+sparkle(33,17,11,cream)+sparkle(15,47,6,honey),
+    door(false), door(true),
+    path('M2 39Q3 19 12 28Q20 7 31 14Q35 28 44 19Q52 8 54 28Q64 31 62 42Q63 54 51 50Q46 65 35 52Q31 44 24 54Q13 65 9 46Q0 49 2 39','url(#toxic)','#412253',3)
+      +path('M4 32Q8 18 13 26Q19 2 29 14Q36 29 43 18Q51 5 55 26Q62 23 62 37Q37 48 4 32','#adff69','#e9ff9f',2)
+      +rect(13,23,12,4,'#ffffd0',2)+rect(38,27,10,3,'#ffffd0',2),
+    many(3,i=>path(`M${13+i*18} 55C${28+i*18} 30 ${i*18-2} 29 ${14+i*18} 5Q${9+i*18} 13 ${20+i*18} 29Q${32+i*18} 49 ${13+i*18} 55`,'url(#steam)'))
+      +rect(1,54,62,8,'#fa6546',2,ink,2)+many(8,i=>rect(5+7*i,55,4,5,cream,2)),
+    // Light, shadows and the HUD.
+    disc(32,32,32,'url(#halo)'),
+    `<ellipse cx="32" cy="32" rx="32" ry="30" fill="#140d2d" opacity=".60"/>`,
+    path('M4 12L32 50L60 12L32 20Z','#ffce61',ink,4)+path('M10 15L32 40L54 15L32 20Z',cream),
+    disc(32,32,31,ink)+disc(32,32,29,'#ffca7d')+disc(32,32,26,'url(#panel)'),
+    path('M1 62Q4 35 30 43Q12 8 36 1Q47 18 41 31Q53 16 63 25Q65 47 35 54L30 63Z','#51ad8c','#302344',2)
+      +path('M28 62L34 15M34 49L55 32M28 56L10 48','none','#8de3a8',2),
+    disc(32,32,28,'#98de51')+disc(26,28,22,'#c6ff69')+disc(20,18,8,'#faffab'),
+    path(star,'#150f2b','#c49c99',4), path(heart,'#160e2f','#a27b95',4),
+    controls(250), controls(159),
+    rect(2,5,60,58,'#744664',13)+rect(2,2,60,53,'#ffdda0',12,ink,2),
+    rect(1,2,62,61,'#160f2a',5.5)+rect(1,1,62,60,'url(#panel)',5,'#fdb978',.7)
+      +rect(2.2,2.6,59.6,56.6,'none',4,'#905978',.35),
+    path('M6 30H55M36 11L56 30L36 49','none',ink,13)+path('M6 30H55M36 11L56 30L36 49','none',cream,7),
+    rect(0,0,64,64,'url(#shade)'),
+    disc(32,32,28,'#ffffff'),
+    path('M32 1L63 31L32 63L1 31Z',honey)+path('M32 9L55 31L32 55L9 31Z','#c16c67')+sparkle(32,31,19,cream),
+  ];
+  if (tiles.length !== propNames.length) throw Error('Name each prop in layout.mjs');
+  const rows = Math.ceil(tiles.length / columns);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${64*columns} ${64*rows}" width="${cell*columns}" height="${cell*rows}" stroke-linecap="round" stroke-linejoin="round">
+  <defs>${[
+    ['plank','#aa6159','#f3a35f'],['grain','#553047','#251733'],['side','#713848','#361d42'],
+    ['velvet','#ff8b7c','#ab3864'],['crate','#d28254','#9b4b53'],['portal','#37bdbc','#fdf7ac'],
+    ['shut','#523157','#291d42'],['berry','#ff706c','#e6285a'],['gold','#fff88c','#f69627'],
+    ['panel','#41294a','#201732'],['toxic','#c7ff6d','#3c974c'],['steam','#fff2c1','#ff7953']
+  ].map(a=>linear(...a)).join('')}
+    <radialGradient id="halo"><stop stop-color="white" stop-opacity=".92"/><stop offset=".5" stop-color="white" stop-opacity=".28"/><stop offset="1" stop-color="white" stop-opacity="0"/></radialGradient>
+    <linearGradient id="shade" x2="0%" y2="100%"><stop stop-color="#140e28" stop-opacity=".8"/><stop offset="1" stop-color="#140e28" stop-opacity="0"/></linearGradient>
+  </defs>
+  ${tiles.map((t,i)=>`<svg x="${(i%columns)*64}" y="${Math.floor(i/columns)*64}" width="64" height="64">${t}</svg>`).join('')}</svg>`;
+}

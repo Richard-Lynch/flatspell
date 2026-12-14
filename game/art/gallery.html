@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Flatspell · Art book</title>
+  <style>
+    :root {color-scheme:dark; --bg:#181025; --paper:#30213f; --line:#564164; --ink:#fff2d9;
+           --muted:#c9b8d3; --gold:#ffcd7c; --mint:#94f0ce}
+    * {box-sizing:border-box}
+    body {margin:0; color:var(--ink); background:radial-gradient(ellipse at 20% 0,#35213c,transparent 720px),var(--bg);
+          font: 16px/1.45 ui-rounded,"Avenir Next",system-ui,sans-serif}
+    main {max-width:1080px; margin:0 auto; padding:32px 24px 64px}
+    header, nav, .controls, .heading, .timing, .character {display:flex; align-items:center; gap:12px; flex-wrap:wrap}
+    header,.heading {justify-content:space-between}
+    header nav {font-size:.9rem}
+    #jump a {color:var(--mint);font-weight:650;text-decoration:none}
+    #jump a:hover {text-decoration:underline}
+    section,.heading {scroll-margin-top:1rem}
+    h1,h2,h3,p {margin:0}
+    h1 {font-size:1.6rem; letter-spacing:-.04em}
+    h1 span {color:var(--muted); font-weight:500}
+    h2 {font-size:1.45rem; letter-spacing:-.025em}
+    h3 {margin: 1.5rem 0 .5rem; text-transform:uppercase; font-size:.75rem; color:var(--mint); letter-spacing:.14em}
+    .heading {margin:32px 0 14px}
+    p,output {color:var(--muted); font-size:.94rem}
+    a {color:var(--gold); text-underline-offset:4px}
+    button,select {font:inherit; font-weight:650; color:inherit; background:var(--paper);
+      cursor:pointer; padding:.47em .82em; border:1px solid var(--line); border-radius:12px}
+    button:hover,select:hover {border-color:var(--gold)}
+    button[aria-pressed=true], #play {background:var(--gold); color:var(--bg); border-color:var(--gold)}
+    button:disabled {opacity:.45;cursor:default}
+    :focus-visible {outline:3px solid var(--mint); outline-offset:3px}
+    .card {border:1px solid var(--line); border-radius:24px; background:#251832; overflow:hidden}
+    .work {display:grid; grid-template-columns: 42% 1fr; margin-top:28px}
+    .stage {position:relative; isolation:isolate; display:grid; place-items:center; min-height:340px;
+      background:radial-gradient(ellipse at 50% 32%,#70447550,transparent 75%),#382746}
+    .stage::before {content:"";position:absolute;inset:0;z-index:-1;
+      background:linear-gradient(#f4dcff0b 1px, transparent 1px),linear-gradient(90deg,#f4dcff0b 1px,transparent 1px);
+      background-size:24px 24px; background-position:center}
+    .stage.light {background:#e6d5c4}
+    .stage.light::before {filter:invert(1)}
+    .stage.light #counter {color:#4d334f}
+    #pose {width:min(80%,330px); height:auto; filter:drop-shadow(0 12px 8px #1b0f2266)}
+    #counter {position:absolute;top:16px;left:18px; color:var(--gold);font-variant-numeric:tabular-nums}
+    #frame {position:absolute; bottom:18px; padding:4px 12px; border-radius:10px; background:#24152cbb; font-size:.92rem}
+    .editor {min-width:0; padding:24px}
+    .character {justify-content:space-between}
+    .character select {font-size:1.06rem; min-width:145px; max-width:100%}
+    .character label {font-size:.91rem}
+    .controls {gap:8px}
+    #actions button {font-size:.94rem;padding:.36em .65em}
+    .timing {margin-top:12px;gap:8px}
+    .duration {margin-top:16px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+    #length {color:var(--mint);font-variant-numeric:tabular-nums}
+    #rest {font-size:.87rem;color:var(--muted)}
+    #rate {font-variant-numeric:tabular-nums;min-width:46px}
+    #play {min-width:84px}
+    input {accent-color:var(--mint); cursor:pointer}
+    #speed {width:105px}
+    #strip {display:grid; grid-template-columns:repeat(8,minmax(0,1fr)); gap:5px; padding:5px 2px 10px}
+    #strip button {padding:2px; min-width:0}
+    #strip button[aria-current=true] {background:#6a4a60; border-color:var(--gold)}
+    #strip img {display:block; width:100%}
+    #tiles {display:grid;grid-template-columns:repeat(8,minmax(0,1fr)); gap:8px; padding:16px}
+    #tiles a {display:grid; text-decoration:none; color:var(--muted); font-size:.82rem; text-align:center;
+               background:#382746; border-radius:12px; padding:8px 0; overflow-wrap:anywhere}
+    #tiles a:hover {background:#533858;color:var(--gold)}
+    #tiles img {width:80%; margin:auto}
+    #scenes img {display:block;width:100%;height:auto}
+    #scenes article {margin:0 0 24px;padding:12px}
+    #scenes nav {margin:0 4px 12px;gap:10px}
+    #scenes strong {margin-right:auto}
+    #scenes output {font-variant-numeric:tabular-nums}
+    .landscape {border-radius:12px;overflow:hidden;display:block}
+    .panels {display:flex;gap:5px;margin-top:8px}
+    .panels button {flex:1; min-width:0; padding:2px; border-radius:7px; overflow:hidden}
+    .panels button:not([aria-pressed=true]) img {opacity:.7}
+    .panels button:hover img {opacity:1}
+    .panels img {border-radius:4px}
+    .panel-step {padding:.08em .52em;border-radius:9px}
+    @media (max-width:760px) {
+      main {padding:16px}
+      .work {grid-template-columns:1fr; margin-top:16px}
+      .stage {min-height:304px}
+      #pose {max-height:238px; width:auto}
+      .editor {padding:16px}
+      #tiles {grid-template-columns:repeat(4,1fr);padding:8px}
+      .panels {gap:2px}
+      .panels img {height:44px;object-fit:cover}
+      #scenes nav {font-size:.9rem;gap:8px}
+      #scenes article {padding:8px}
+      h1 {font-size:1.4rem}
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="character"><img src="props/star.png" width="38" height="38" alt=""><h1>Flatspell <span> / Art book</span></h1></div>
+    <nav id="jump" aria-label="Art book sections">
+      <a href="#sprites" id="castJump">Characters</a>
+      <a href="#sprites" id="effectJump">Effects</a>
+      <a href="#props">Props</a>
+      <a href="#scenes">Rooms</a>
+    </nav>
+    <nav aria-label="Sprite files"><a id="sheet">Sheet</a><a id="vector">SVG</a><a href="atlas.json">Manifest</a></nav>
+  </header>
+  <section class="work card" id="sprites" aria-label="Animation preview">
+    <div class="stage" id="stage">
+      <output id="counter" aria-live="off"></output>
+      <img id="pose" width="192" height="192" alt="">
+      <a id="frame" download></a>
+    </div>
+    <div class="editor">
+      <div class="character">
+        <select id="actor" aria-label="Character or effect"></select>
+        <div class="controls">
+          <label><input type="checkbox" id="flip"> Mirror</label>
+          <label><input type="checkbox" id="light"> Light grid</label>
+        </div>
+      </div>
+      <h3>Animation</h3>
+      <div class="controls" id="actions"></div>
+      <h3>Frames</h3>
+      <div id="strip"></div>
+      <div class="duration">
+        <output id="length"></output>
+        <label id="rest"><input id="gap" type="checkbox" checked> Rest 0.65 s between replays</label>
+      </div>
+      <div class="timing">
+        <button id="play">Pause</button>
+        <button id="prev" aria-label="Previous frame">←</button>
+        <button id="next" aria-label="Next frame">→</button>
+        <input id="speed" aria-label="Playback speed" type="range" min="25" max="200" step="25" value="100">
+        <output for="speed" id="rate"></output>
+      </div>
+    </div>
+  </section>
+  <div class="heading" id="props"><h2>Props &amp; HUD</h2><nav aria-label="Prop files"><a href="props.png">Prop sheet</a><a href="props.svg">SVG</a></nav></div>
+  <section class="card" id="tiles" aria-label="Download a prop"></section>
+  <section id="scenes"><div class="heading"><h2>Rooms</h2><p>Select a panel to preview it at 1440 × 405 pixels.</p></div></section>
+  <p>Generated by <code>make art-export</code>. 100% speed follows the game’s 60 Hz clock. Downloads keep the original orientation.</p>
+</main>
+<script>
+  const atlas = /*MANIFEST*/;
+  const el = id => document.getElementById(id);
+  const title = word => word[0].toUpperCase() + word.slice(1);
+  const sheets = new Map(atlas.sheets.flatMap(sheet =>
+    sheet.frames.map(frame => [frame.name,{...frame,file:sheet.file}])));
+  let frames, current, action, timer, clip, ends, duration;
+  let position = 0, last = 0;
+  let playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const roles = {player:'Players', friend:'Friends', enemy:'Enemies', effect:'Effects'};
+  const groups = new Map();
+  for (const {id,name,role} of atlas.actors) {
+    if (!groups.has(role)) {
+      const group = document.createElement('optgroup');
+      group.label = roles[role] ?? title(role);
+      el('actor').append(group);
+      groups.set(role,group);
+    }
+    groups.get(role).append(new Option(name,id));
+  }
+  function show(i) {
+    current = (i + frames.length) % frames.length;
+    const {name, file, rect:[x,y,w,h]} = sheets.get(frames[current]);
+    el('pose').src = el('frame').href = 'actors/' + name + '.png';
+    el('pose').alt = name;
+    el('frame').textContent = '↓ ' + name + '.png';
+    el('counter').textContent = `Frame ${current + 1} / ${frames.length}　·　${w} × ${h}　·　${clip.ticks[current]} ticks`;
+    el('sheet').href = file;
+    el('sheet').textContent = file;
+    el('sheet').title = `x ${x}, y ${y}, width ${w}, height ${h}`;
+    el('vector').href = file.replace(/\.png$/,'.svg');
+    for (const [j,button] of [...el('strip').children].entries()) {
+      button.setAttribute('aria-current', j === current);
+    }
+  }
+  function gapTicks() {
+    return !clip.looping && el('gap').checked ? 0.65 * atlas.tick_hz * el('speed').valueAsNumber / 100 : 0;
+  }
+  // Integrate elapsed time rather than chaining frame timers. Slow display
+  // frames can skip a drawing but never change the total length of a clip.
+  function advance(now) {
+    position = (position + Math.max(0,now-last) * atlas.tick_hz * el('speed').valueAsNumber / 100000)
+      % (duration + gapTicks());
+    last = now;
+    const index = ends.findIndex(end => position < end);
+    const next = index === -1 ? frames.length - 1 : index;
+    if (next !== current) show(next);
+    timer = requestAnimationFrame(advance);
+  }
+  function play(running) {
+    cancelAnimationFrame(timer);
+    playing = running;
+    const still = frames.length === 1;
+    for (const id of ['prev','play','next']) el(id).disabled = still;
+    el('play').textContent = still || !playing ? 'Play' : 'Pause';
+    el('rate').textContent = el('speed').value + '%';
+    const seconds = duration / atlas.tick_hz;
+    const preview = seconds * 100 / el('speed').valueAsNumber;
+    el('length').textContent = `${duration} ticks · ${seconds.toFixed(2)} s`
+      + (el('speed').valueAsNumber === 100 ? '' : ` · ${preview.toFixed(2)} s preview`);
+    if (playing && !still) {
+      last = performance.now();
+      timer = requestAnimationFrame(advance);
+    }
+  }
+  function step(i) {
+    play(false);
+    show(i);
+    position = ends[current] - clip.ticks[current];
+  }
+  function choose(next) {
+    const actor = atlas.actors.find(a => a.id===el('actor').value);
+    const available = actor.clips;
+    clip = available.find(c => c.name === next) ?? available[0];
+    action = clip.name;
+    el('actions').replaceChildren(...available.map(set => {
+      const button = document.createElement('button');
+      button.textContent = title(set.name);
+      button.setAttribute('aria-pressed', set.name === action);
+      button.onclick = () => { choose(set.name); el('actions').querySelector('[aria-pressed=true]').focus(); };
+      return button;
+    }));
+    frames = clip.frames;
+    position = 0;
+    duration = 0;
+    ends = clip.ticks.map(hold => duration += hold);
+    el('rest').hidden = clip.looping;
+    el('strip').replaceChildren(...frames.map((name, i) => {
+      const button = document.createElement('button');
+      const img = new Image();
+      img.src = 'actors/' + name + '.png';
+      img.alt = 'Show frame ' + (i + 1);
+      button.title = name + ' · ' + clip.ticks[i] + ' ticks';
+      button.append(img);
+      button.onclick = () => step(i);
+      return button;
+    }));
+    show(0);
+    play(playing);
+  }
+  el('play').onclick = () => play(!playing);
+  el('prev').onclick = () => step(current - 1);
+  el('next').onclick = () => step(current + 1);
+  el('speed').oninput = () => play(playing);
+  el('gap').onchange = () => { if (position >= duration) stepToStart(); };
+  function stepToStart() { position=0; show(0); play(playing); }
+  document.addEventListener('visibilitychange', () => { last=performance.now(); });
+  el('actor').onchange = () => choose(action);
+  el('flip').onchange = () => { el('pose').style.transform = el('flip').checked ? 'scaleX(-1)' : ''; };
+  el('light').onchange = () => el('stage').classList.toggle('light',el('light').checked);
+  function jumpToRole(effects) {
+    const inSection = a => (a.role === 'effect') === effects;
+    if (atlas.actors.some(a => a.id === el('actor').value && inSection(a))) return;
+    el('actor').value = atlas.actors.find(inSection).id;
+    choose(effects ? null : 'run');
+  }
+  el('effectJump').onclick = () => jumpToRole(true);
+  el('castJump').onclick = () => jumpToRole(false);
+  function navigate() {
+    const [id,motion] = location.hash.slice(1).split('/');
+    if (atlas.actors.some(a => a.id===id)) el('actor').value=id;
+    else if (clip) return;
+    choose(motion || 'run');
+  }
+  window.addEventListener('hashchange',navigate);
+  navigate();
+  for (const name of atlas.props) {
+    const link = document.createElement('a');
+    const image = new Image();
+    link.href = image.src = 'props/' + name + '.png';
+    image.alt = '';
+    link.download = '';
+    link.append(image, name);
+    el('tiles').append(link);
+  }
+  for (const [index,room] of atlas.scenes.entries()) {
+    const panels = atlas.panels[index];
+    const label = title(room);
+    const entry = document.createElement('article');
+    entry.className = 'card';
+    entry.setAttribute('aria-label',label);
+    entry.innerHTML = `<nav aria-label="${label} panels"><strong>${label}</strong>
+        <button class="panel-step" aria-label="Previous panel">←</button>
+        <output></output>
+        <button class="panel-step" aria-label="Next panel">→</button>
+        <a class="png">PNG</a><a class="svg">SVG</a></nav>
+      <a class="landscape"><img width="1440" height="405"></a>
+      <div class="panels"></div>`;
+    const preview = entry.querySelector('.landscape');
+    const thumbnails = entry.querySelector('.panels');
+    let selected = 0;
+    function view(i) {
+      selected = (i + panels.length) % panels.length;
+      const name = panels[selected];
+      entry.querySelector('output').textContent = `${selected + 1} / ${panels.length}`;
+      preview.href = entry.querySelector('.png').href = name + '.png';
+      entry.querySelector('.svg').href = name + '.svg';
+      preview.firstChild.src = name + '.png';
+      preview.firstChild.alt = `${label} panel ${selected + 1}, full size`;
+      for (const [n,button] of [...thumbnails.children].entries()) {
+        button.setAttribute('aria-pressed', n === selected);
+      }
+    }
+    for (const [i,name] of panels.entries()) {
+      const thumb = document.createElement('button');
+      thumb.setAttribute('aria-label', `Show ${label} panel ${i + 1}`);
+      thumb.title = name + '.png';
+      const image = new Image(1440,405);
+      image.src = name + '.png';
+      image.alt = '';
+      thumb.append(image);
+      thumb.onclick = () => view(i);
+      thumbnails.append(thumb);
+    }
+    const [back,forward] = entry.querySelectorAll('.panel-step');
+    back.onclick = () => view(selected - 1);
+    forward.onclick = () => view(selected + 1);
+    view(0);
+    el('scenes').append(entry);
+  }
+</script>
+</body>
+</html>

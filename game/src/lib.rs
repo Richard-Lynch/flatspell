@@ -1,0 +1,24 @@
+//! Flatspell's fixed-tick game rules. This library has no window, asset server or clock.
+//! The Bevy client and the scripted tests both supply one input per simulation tick.
+
+pub use level::{ENEMY_HALF_WIDTH, PICKUP_RADIUS};
+mod combat;
+pub use combat::{Effect, Impact, Projectile, RELEASE_TICK, SHOT_RADIUS, SLAM_RADIUS, Spell};
+mod level;
+mod loot;
+pub use loot::{Chest, DROP_TICKS, DropNug, LOCKOUT_TICKS, MAGNET_TICKS, POWER_TICKS};
+mod movement;
+mod sim;
+
+pub use level::{
+    BuddySpawn, EnemyKind, EnemySpawn, Hazard, HazardKind, NugTrail, Pickup, PickupKind, Platform,
+    PlatformKind, ROOM_COUNT, Room, STARS_PER_ROOM,
+};
+pub use movement::{
+    CAST_TICKS, CROUCH_HEIGHT, IMMUNITY_TICKS, PLAYER_HEIGHT, PLAYER_WIDTH, Player, SLIDE_TICKS,
+    Tuning,
+};
+pub use sim::{Enemy, Game, Input, Status};
+
+pub const TICKS_PER_SECOND: u32 = 60;
+const DT: f32 = 1.0 / TICKS_PER_SECOND as f32;
