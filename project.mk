@@ -1,6 +1,7 @@
 # Seeded by template-core. Bevy needs the host GPU. Keep the toolchain private to this checkout.
 include game/tools/repo.mk
 include game/tools/deploy.mk
+include game/tools/share.mk
 ifneq ($(IN_DEVCONTAINER),1)
 ifneq ($(wildcard /opt/homebrew/bin/python3),)
 export PATH := /opt/homebrew/bin:$(PATH)
