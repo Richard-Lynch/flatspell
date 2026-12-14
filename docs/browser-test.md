@@ -20,7 +20,11 @@ even on a machine without a GPU. It does not benchmark hardware performance.
 1. Check the title and browse every release. Measure the labels and notes with
    the bundled semibold font. Check Back and Escape restore the release notes
    button and leave both saves untouched. Visit Controls, switch from Kitchen to Lounge with the pointer
-   and return to the title without creating a save. Use Space to start, check
+   and practise in the Bedroom. Talk with T, advance the exchange and verify
+   the text width, speaker order, frozen tick and paused soundtrack. Hold jump
+   and cast through dismissal, then reopen and skip with Escape. Check for
+   stray actions and sounds. Return to the title without creating a save.
+   Use Space to start, check
    that it did not trigger a cast, and confirm a live WebGL 2 context.
 2. Send D, W, S, Space, Q, E and P to move, jump, duck, cast, switch to Iulia, aim up and pause.
    Each key waits for a fresh acknowledgement in the game console. Hold Q through the swap and check that only one change of leader occurs.

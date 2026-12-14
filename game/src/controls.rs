@@ -141,6 +141,46 @@ impl Session {
         info!("FLATSPELL room={}", self.game.room.name);
     }
 
+    pub fn conversation(&self) -> &'static [crate::dialogue::Line] {
+        crate::dialogue::lines(&self.game.room.name, self.game.buddy)
+    }
+
+    fn report_line(&self) {
+        let lines = self.conversation();
+        let n = self.menu.talk_line;
+        info!(
+            "FLATSPELL talk={} line={}/{} speaker={} tick={}",
+            self.game.room.name,
+            n + 1,
+            lines.len(),
+            lines[n].speaker,
+            self.game.tick
+        );
+    }
+
+    fn end_talk(&mut self) {
+        self.menu.close();
+        info!("FLATSPELL talk=closed");
+    }
+
+    fn talk(&mut self) {
+        self.buttons = default();
+        self.single_step = false;
+        self.game.player.cancel_buffered_jump();
+        self.menu.talk_line = 0;
+        self.menu.open(Page::Talk);
+        self.report_line();
+    }
+
+    pub(crate) fn advance_talk(&mut self, skip: bool) {
+        if skip || self.menu.talk_line + 1 == self.conversation().len() {
+            self.end_talk();
+        } else {
+            self.menu.talk_line += 1;
+            self.report_line();
+        }
+    }
+
     pub fn pause(&mut self) {
         match self.menu.page {
             None => {
@@ -354,13 +394,23 @@ pub fn sample(
     if keys.just_pressed(KeyN) {
         session.audio.toggle(false);
     }
+    let talking = session.menu.page == Some(Page::Talk);
+    let pause = keys.just_pressed(KeyP) || tap(Pad::Start);
+    if talking && pause {
+        session.end_talk();
+        session.pause();
+        return;
+    }
     if keys.just_pressed(F3) && matches!(session.menu.page, None | Some(Page::Pause)) {
         session.inspecting = !session.inspecting;
     }
-    if keys.just_pressed(F4) {
+    if !talking && keys.just_pressed(F4) {
         session.boxes = !session.boxes;
     }
-    if keys.just_pressed(F8) && !matches!(session.menu.page, Some(Page::Confirm(_) | Page::Notes)) {
+    if !talking
+        && keys.just_pressed(F8)
+        && !matches!(session.menu.page, Some(Page::Confirm(_) | Page::Notes))
+    {
         if session.replay {
             session.replay = false;
             session.buttons = default();
@@ -374,7 +424,6 @@ pub fn sample(
         session.retry();
         return;
     }
-    let pause = keys.just_pressed(KeyP) || tap(Pad::Start);
     if session.menu.page == Some(Page::Pause) && (pause || keys.just_pressed(Escape)) {
         session.pause();
     } else if session.paused() {
@@ -400,6 +449,10 @@ pub fn sample(
         return;
     }
     if session.replay {
+        return;
+    }
+    if !session.inspecting && (keys.just_pressed(KeyT) || tap(Pad::LeftTrigger)) {
+        session.talk();
         return;
     }
     let right = keys.any_pressed([KeyD, ArrowRight]) || held(Pad::DPadRight);
@@ -929,5 +982,180 @@ mod tests {
         s.retry();
         assert_eq!(s.game.room_index, 0);
         assert_eq!(s.game.status, Status::Playing);
+    }
+
+    fn talk_app(session: Session) -> App {
+        let mut app = App::new();
+        app.insert_resource(session)
+            .init_resource::<ButtonInput<KeyCode>>()
+            .add_systems(PreUpdate, sample)
+            .add_systems(Update, advance);
+        app.world_mut().spawn(Gamepad::default());
+        app
+    }
+
+    // Each call makes a fresh press. Further app.update() calls keep it held.
+    fn talk_press(app: &mut App, keys: &[KeyCode], buttons: &[GamepadButton]) {
+        let mut keyboard = app.world_mut().resource_mut::<ButtonInput<KeyCode>>();
+        keyboard.reset_all();
+        for &key in keys {
+            keyboard.press(key);
+        }
+        let mut pads = app.world_mut().query::<&mut Gamepad>();
+        let mut pad = pads.single_mut(app.world_mut()).unwrap();
+        pad.digital_mut().reset_all();
+        for &button in buttons {
+            pad.digital_mut().press(button);
+        }
+        app.update();
+        app.world_mut()
+            .resource_mut::<ButtonInput<KeyCode>>()
+            .clear();
+        pads.single_mut(app.world_mut())
+            .unwrap()
+            .digital_mut()
+            .clear();
+    }
+
+    #[test]
+    fn talk_freezes_each_room_and_advances_once_per_press() {
+        use KeyCode::*;
+        for (room, buddy, lines) in [(0, false, 5), (1, false, 4), (1, true, 4), (2, true, 5)] {
+            let mut s = title();
+            s.choose(crate::menu::Action::Practice(room));
+            s.game.buddy = buddy;
+            let frozen = s.game.save_json().unwrap();
+            let mut app = talk_app(s);
+            talk_press(&mut app, &[KeyT], &[]);
+            for line in 0..lines {
+                for _ in 0..30 {
+                    app.update();
+                }
+                let s = app.world().resource::<Session>();
+                assert_eq!(s.menu.page, Some(Page::Talk));
+                assert!(!s.menu.title_scene() && s.events.is_empty());
+                assert_eq!(s.menu.talk_line, line);
+                assert_eq!(s.game.save_json().unwrap(), frozen);
+                if line + 1 < lines {
+                    talk_press(&mut app, &[Enter], &[]);
+                } else if buddy {
+                    talk_press(&mut app, &[], &[GamepadButton::South]);
+                } else {
+                    talk_press(&mut app, &[Space], &[]);
+                }
+            }
+            for _ in 0..32 {
+                app.update();
+                let s = app.world().resource::<Session>();
+                assert!(!s.paused() && s.game.player.grounded);
+                assert!(s.game.player.attack == 0 && s.game.projectiles.is_empty());
+            }
+            talk_press(&mut app, &[KeyP], &[]);
+            assert_eq!(
+                app.world().resource::<Session>().menu.page,
+                Some(Page::Pause)
+            );
+        }
+    }
+
+    #[test]
+    fn skipping_talk_discards_pending_and_held_gameplay_inputs() {
+        use KeyCode::*;
+        let mut app = talk_app(Session::default());
+        app.world_mut().resource_mut::<Session>().game.active = 1;
+        let mut keys = app.world_mut().resource_mut::<ButtonInput<KeyCode>>();
+        for key in [KeyW, Space, KeyE, KeyS, KeyQ] {
+            keys.press(key);
+        }
+        // Sample the taps on a display frame with no simulation tick.
+        app.world_mut().run_schedule(PreUpdate);
+        talk_press(&mut app, &[KeyT], &[]);
+        assert_eq!(
+            app.world().resource::<Session>().menu.page,
+            Some(Page::Talk)
+        );
+        talk_press(&mut app, &[Escape, KeyW, Space, KeyE, KeyS, KeyQ], &[]);
+        for _ in 0..35 {
+            let s = app.world().resource::<Session>();
+            let p = s.game.player;
+            assert!(!s.paused() && s.events.is_empty() && s.game.active == 1);
+            assert!(p.grounded && !p.crouching && p.attack == 0 && p.cooldown == 0);
+            app.update();
+        }
+        talk_press(&mut app, &[], &[]);
+        talk_press(&mut app, &[KeyW, KeyQ, Space], &[]);
+        let g = &app.world().resource::<Session>().game;
+        assert!(g.active == 0 && !g.player.grounded && g.player.attack > 0);
+    }
+
+    #[test]
+    fn a_jump_buffered_before_talk_does_not_fire_on_landing() {
+        use KeyCode::*;
+        let mut s = Session::default();
+        s.game.player.y += 3.;
+        s.game.player.vy = -90.;
+        s.game.player.grounded = false;
+        let mut app = talk_app(s);
+        talk_press(&mut app, &[KeyW], &[]);
+        let mut uninterrupted = app.world().resource::<Session>().game.clone();
+        for _ in 0..3 {
+            uninterrupted.step(Input::default());
+        }
+        assert!(
+            uninterrupted.player.vy > 0.,
+            "fixture must buffer a real jump"
+        );
+        talk_press(&mut app, &[KeyT], &[]);
+        talk_press(&mut app, &[Escape], &[]);
+        for _ in 0..8 {
+            app.update();
+        }
+        let s = app.world().resource::<Session>();
+        assert!(!s.paused() && s.game.player.grounded);
+    }
+
+    #[test]
+    fn bumper_opens_talk_and_start_enters_normal_pause() {
+        use GamepadButton::*;
+        let mut app = talk_app(Session::default());
+        app.world_mut().resource_mut::<Session>().game.active = 1;
+        talk_press(&mut app, &[], &[LeftTrigger]);
+        talk_press(&mut app, &[], &[South]);
+        app.update();
+        let s = app.world().resource::<Session>();
+        assert_eq!((s.menu.page, s.menu.talk_line), (Some(Page::Talk), 1));
+        talk_press(&mut app, &[], &[East]);
+        app.update();
+        let s = app.world().resource::<Session>();
+        assert!(!s.paused() && s.game.player.attack == 0);
+        talk_press(&mut app, &[], &[LeftTrigger]);
+        assert_eq!(app.world().resource::<Session>().menu.talk_line, 0);
+        talk_press(&mut app, &[], &[Start]);
+        assert_eq!(
+            app.world().resource::<Session>().menu.page,
+            Some(Page::Pause)
+        );
+        talk_press(&mut app, &[], &[Start]);
+        assert!(!app.world().resource::<Session>().paused());
+        talk_press(&mut app, &[KeyCode::KeyT], &[]);
+        talk_press(&mut app, &[KeyCode::KeyP], &[]);
+        assert_eq!(
+            app.world().resource::<Session>().menu.page,
+            Some(Page::Pause)
+        );
+    }
+
+    #[test]
+    fn talk_does_not_interrupt_replay_or_inspection() {
+        let mut app = talk_app(Session::default());
+        app.world_mut().resource_mut::<Session>().inspecting = true;
+        talk_press(&mut app, &[KeyCode::KeyT], &[]);
+        assert!(!app.world().resource::<Session>().paused());
+        let mut s = app.world_mut().resource_mut::<Session>();
+        s.inspecting = false;
+        s.demo();
+        talk_press(&mut app, &[], &[GamepadButton::LeftTrigger]);
+        let s = app.world().resource::<Session>();
+        assert!(s.replay && !s.paused());
     }
 }

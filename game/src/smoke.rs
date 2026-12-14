@@ -1,4 +1,6 @@
-//! Native visual replay. Invoked by make test-native only.
+//! Native visual replays for make test-native and make test-app.
+pub mod talk;
+
 use crate::{Session, WIDTH, menu::Action};
 use bevy::{
     prelude::*,

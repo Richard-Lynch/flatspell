@@ -60,12 +60,16 @@ to watch a full run, then again to take over. Both modes leave your save alone.
 | Crouch or slide while running | S or ↓ | Stick or D-pad down |
 | Cast a spell | Space, hold to repeat | West |
 | Switch leader | Q | North |
+| [Talk](docs/gameplay.md#talk-to-each-other) | T | Left bumper |
 | Richie’s fiery slam | S in midair | Down in midair |
 | Iulia’s upward missile | E | East |
 | Pause or resume | Esc or P | Start |
 | Music / effects | M / N | Controls menu |
 | Retry room | R | South after defeat |
 | Return to title after winning | Esc | East |
+
+Press **T** in any room to read a short exchange. Space advances
+the conversation and Escape skips it. Try the Lounge again once Brush Buddy joins.
 
 Hold jump for a higher arc. Press into a solid side to slow your fall, then
 press jump again to kick away from the wall. Thin shelves let you jump up

@@ -18,6 +18,10 @@ const MINT: Color = Color::srgb(0.55, 1., 0.86);
 const LILAC: Color = Color::srgb(0.84, 0.76, 0.88);
 
 pub fn paint(f: &mut Frame, art: &Art, s: &Session, page: Page) {
+    if page == Page::Talk {
+        talk(f, art, s);
+        return;
+    }
     let m = &s.menu;
     let tick = m.clock;
     let clock = (tick % 3600) as f32 / 60.;
@@ -188,7 +192,7 @@ pub fn paint(f: &mut Frame, art: &Art, s: &Session, page: Page) {
                 };
                 f.text(position, 240., 78., 9.4, LILAC);
             }
-            Page::Title => unreachable!(),
+            Page::Title | Page::Talk => unreachable!(),
         }
     }
     for (i, b) in m.buttons().into_iter().enumerate() {
@@ -217,6 +221,47 @@ pub fn paint(f: &mut Frame, art: &Art, s: &Session, page: Page) {
         17.,
     );
     f.text(help, 240., 13.5, 8., CREAM);
+}
+
+fn talk(f: &mut Frame, a: &Art, s: &Session) {
+    let lines = s.conversation();
+    let current = s.menu.talk_line;
+    let line = &lines[current];
+    let hero = crate::NAMES
+        .iter()
+        .position(|n| n == &line.speaker)
+        .expect("speaker checked at build time");
+    let accent = [GOLD, MINT][hero];
+    f.rect(Vec2::ZERO, vec2(480., 270.), INK.with_alpha(0.44));
+    f.tile(a, prop::PANEL, 240., 150., 414., 109.);
+    let centre = vec2(91., 162.);
+    f.tile(a, prop::PORTRAIT, centre.x, centre.y, 73., 73.);
+    f.portrait(a, hero, centre + vec2(0., 3.), 54., s.menu.clock);
+    f.tile(a, prop::PILL, 91., 126., 76., 24.);
+    f.text(&line.speaker, 91., 126., 12.2, accent);
+    f.rect(vec2(139., 114.), vec2(0.65, 72.), GOLD.with_alpha(0.38));
+    for (i, row) in line.text.iter().enumerate() {
+        let top = 160. + (line.text.len() - 1) as f32 * 9.;
+        f.text(row, 289., top - 18. * i as f32, 12.3, CREAM);
+    }
+    let first = 289. - (lines.len() - 1) as f32 * 6.;
+    for i in 0..lines.len() {
+        let x = first + i as f32 * 12.;
+        let size = if i == current { 10. } else { 4.5 };
+        let shape = if i == current {
+            prop::SPARK
+        } else {
+            prop::DISC
+        };
+        f.tile(a, shape, x, 121., size, size).color = if i <= current {
+            accent
+        } else {
+            LILAC.with_alpha(0.4)
+        };
+    }
+    for (i, b) in s.menu.buttons().iter().enumerate() {
+        button(f, a, s, b, s.menu.focus == i, s.menu.clock as f32 / 60.);
+    }
 }
 
 fn panel(f: &mut Frame, a: &Art, heading: &str, y: f32, w: f32, h: f32) {
@@ -254,6 +299,19 @@ fn button(f: &mut Frame, a: &Art, s: &Session, b: &Button, active: bool, t: f32)
     let Vec2 { x, y } = b.centre;
     let Vec2 { x: w, y: h } = b.size;
     let label = match b.action {
+        Action::Back if s.menu.page == Some(Page::Talk) => {
+            if s.using_pad {
+                "B   Skip"
+            } else {
+                "Esc   Skip"
+            }
+        }
+        Action::NextLine => match (s.using_pad, s.menu.talk_line + 1 == s.conversation().len()) {
+            (true, false) => "A   Next",
+            (false, false) => "Space   Next",
+            (true, true) => "A   Done",
+            (false, true) => "Space   Done",
+        },
         Action::Music if s.using_pad => {
             if s.audio.music {
                 "Music on"
@@ -444,13 +502,14 @@ fn controls(f: &mut Frame, a: &Art, s: &Session) {
         (line("X", "Space"), "Cast a D20 or magic missile"),
         (line("Down", "S"), "Richie   /   Slam in midair"),
         (line("B", "E"), "Iulia   /   Shoot straight up"),
+        (line("LB", "T"), "Talk to each other"),
         (line("Start", "Esc   P"), "Pause and change rooms"),
     ]
     .into_iter()
     .enumerate()
     {
-        let y = 204. - i as f32 * 17.;
-        f.tile(a, prop::KEY, 146., y, 47., 15.);
+        let y = 207. - i as f32 * 15.;
+        f.tile(a, prop::KEY, 146., y, 47., 13.4);
         f.text(key, 146., y + 0.6, 8.9, INK);
         f.text(
             desc,
@@ -467,8 +526,8 @@ fn controls(f: &mut Frame, a: &Art, s: &Session) {
     f.text(
         "Collect three stars to open each door.",
         240.,
-        73.,
-        9.7,
+        71.5,
+        9.4,
         GOLD,
     );
 }

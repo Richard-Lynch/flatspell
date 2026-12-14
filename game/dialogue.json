@@ -1,0 +1,41 @@
+[
+  {
+    "room": "Bedroom",
+    "lines": [
+      { "speaker": "Iulia", "text": ["When we said friends with benefits,", "I had one very specific perk in mind."] },
+      { "speaker": "Richie", "text": ["I know. I’m still making you pancakes."] },
+      { "speaker": "Iulia", "text": ["Good. I’ve picked out a blueberry."] },
+      { "speaker": "Richie", "text": ["How big?"] },
+      { "speaker": "Iulia", "text": ["It’s got a shady side."] }
+    ]
+  },
+  {
+    "room": "Lounge",
+    "lines": [
+      { "speaker": "Richie", "text": ["I lost a twenty-sided die under this", "sofa in March."] },
+      { "speaker": "Iulia", "text": ["We could roll it to get big again."] },
+      { "speaker": "Richie", "text": ["What if we roll a one?"] },
+      { "speaker": "Iulia", "text": ["We walk home on a smaller carpet."] }
+    ]
+  },
+  {
+    "room": "Lounge",
+    "buddy": true,
+    "lines": [
+      { "speaker": "Iulia", "text": ["Hold still. There’s something", "in your beard."] },
+      { "speaker": "Richie", "text": ["Is it the end of that joint?"] },
+      { "speaker": "Iulia", "text": ["It just blinked."] },
+      { "speaker": "Richie", "text": ["Oh, that’s Buddy. He gets tired."] }
+    ]
+  },
+  {
+    "room": "Kitchen",
+    "lines": [
+      { "speaker": "Richie", "text": ["Found us a grain of rice."] },
+      { "speaker": "Iulia", "text": ["We came all this way for one grain?"] },
+      { "speaker": "Richie", "text": ["I’m making risotto."] },
+      { "speaker": "Iulia", "text": ["Right. I’ll go grate the cheese."] },
+      { "speaker": "Richie", "text": ["Take a rope."] }
+    ]
+  }
+]
