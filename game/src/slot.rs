@@ -17,6 +17,11 @@ pub struct Slot {
     persistent: bool,
 }
 
+pub fn count(number: usize, singular: &str) -> String {
+    let suffix = if number == 1 { "" } else { "s" };
+    format!("{number} {singular}{suffix}")
+}
+
 impl Slot {
     pub fn open() -> Self {
         let mut slot = Self::load(device::read(false), device::read(true));
@@ -52,13 +57,12 @@ impl Slot {
     }
 
     pub fn describe(game: &Game) -> String {
+        let nugs = count(game.nugs as usize, "nug");
         if game.status == Status::Won {
-            format!("Cleared   /   {} nugs", game.nugs)
+            format!("Cleared   /   {nugs}")
         } else {
-            format!(
-                "{}   /   {} stars   /   {} nugs",
-                game.room.name, game.stars, game.nugs
-            )
+            let stars = count(game.stars, "star");
+            format!("{}   /   {stars}   /   {nugs}", game.room.name)
         }
     }
 
@@ -177,6 +181,17 @@ impl Slot {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn slot_summary_distinguishes_a_single_collectible() {
+        let mut game = Game::new();
+        game.nugs = 1;
+        game.stars = 1;
+        assert_eq!(Slot::describe(&game), "Bedroom   /   1 star   /   1 nug");
+        game.nugs = 0;
+        game.stars = 2;
+        assert_eq!(Slot::describe(&game), "Bedroom   /   2 stars   /   0 nugs");
+    }
+
     #[test]
     fn corrupt_files_cannot_replace_or_erase_progress() {
         let original = Game::practice(1).unwrap();

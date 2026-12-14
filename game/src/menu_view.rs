@@ -4,7 +4,7 @@ use crate::{
     atlas::{actor, ambient, brush_buddy, loot, magic, prop},
     draw::Frame,
     menu::{Action, Button, Page},
-    slot::Slot,
+    slot::{Slot, count},
     stage::Art,
 };
 use bevy::prelude::*;
@@ -60,9 +60,16 @@ pub fn paint(f: &mut Frame, art: &Art, s: &Session, page: Page) {
                     177.,
                 );
                 let line = if won {
-                    format!("All stars found   /   {} nugs", s.game.nugs)
+                    format!(
+                        "All stars found   /   {}",
+                        count(s.game.nugs as usize, "nug")
+                    )
                 } else {
-                    format!("{}   /   {} stars found", s.game.room.name, s.game.stars)
+                    format!(
+                        "{}   /   {} found",
+                        s.game.room.name,
+                        count(s.game.stars, "star")
+                    )
                 };
                 f.text(line, 240., 185., 10., MINT);
                 f.text(
@@ -148,7 +155,11 @@ pub fn paint(f: &mut Frame, art: &Art, s: &Session, page: Page) {
                 f.text(warning, 240., 141., 10., CREAM);
                 if m.slot.current.is_some() && matches!(action, Action::Start | Action::Import) {
                     f.text(
-                        "The current run will replace your backup.",
+                        if m.slot.backup.is_some() {
+                            "The current run will replace your backup."
+                        } else {
+                            "Your current run will be kept as a backup."
+                        },
                         240.,
                         127.,
                         9.2,
