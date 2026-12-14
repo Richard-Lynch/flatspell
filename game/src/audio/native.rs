@@ -4,26 +4,68 @@ use cpal::{
     FromSample, SampleFormat, SizedSample, Stream, StreamConfig,
     traits::{DeviceTrait, HostTrait, StreamTrait},
 };
+use flatspell::{music::RATE, sound::Cue};
 use std::sync::{
     Arc,
-    atomic::{AtomicBool, AtomicU8, AtomicUsize, Ordering::Relaxed},
+    atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering::Relaxed},
 };
 
-const PLAYING: u8 = 1;
-const MUSIC: u8 = 2;
-const EFFECTS: u8 = 4;
+const PLAYING: u64 = 1;
+const MUSIC: u64 = 2;
+const EFFECTS: u64 = 4;
+const CLEAR: u64 = 8;
+const VOICES: usize = 16;
+const PENDING: usize = 15;
+const _: () = assert!(Cue::ALL.len() <= 15);
 
+// One atomic word keeps the flags and the pending sounds consistent even
+// when several display updates fit in one device buffer. The low four bits
+// are the controls. Each higher group of four holds one cue ID plus one.
 #[derive(Default)]
 struct Controls {
-    flags: AtomicU8,
+    packet: AtomicU64,
     cursor: AtomicUsize,
     lost: AtomicBool,
     #[cfg(test)]
     audible: AtomicBool,
     #[cfg(test)]
+    signal_buffers: AtomicUsize,
+    #[cfg(test)]
     before_wrap: AtomicBool,
     #[cfg(test)]
     after_wrap: AtomicBool,
+}
+
+impl Controls {
+    fn publish(&self, flags: u64, cues: &[Cue]) -> u64 {
+        let mut old = self.packet.load(Relaxed);
+        loop {
+            // Cancel old sounds across pause, resume or effects mute, then
+            // admit this update's cues (including the last hit on death).
+            let reset = (old ^ flags) & (PLAYING | EFFECTS) != 0;
+            let mut queue = if reset { 0 } else { old >> 4 };
+            if flags & EFFECTS != 0 {
+                // On overflow the oldest cue falls off the high end.
+                for &cue in &cues[cues.len().saturating_sub(PENDING)..] {
+                    queue = (queue << 4) | (cue as u64 + 1);
+                }
+            }
+            let clear = if reset { CLEAR } else { old & CLEAR };
+            let next = (queue << 4) | flags | clear;
+            match self
+                .packet
+                .compare_exchange_weak(old, next, Relaxed, Relaxed)
+            {
+                Ok(_) => return old,
+                Err(current) => old = current,
+            }
+        }
+    }
+
+    fn take(&self) -> u64 {
+        // Only flags persist. No callback lock, wait or retry.
+        self.packet.fetch_and(PLAYING | MUSIC | EFFECTS, Relaxed)
+    }
 }
 
 pub(super) struct Output {
@@ -43,21 +85,25 @@ impl Output {
         }
     }
 
-    pub(super) fn update(&mut self, playing: bool, music: bool, effects: bool) {
-        // One complete snapshot per buffer. Effects will share this stream.
-        let flags = (u8::from(playing) * PLAYING)
-            | (u8::from(music) * MUSIC)
-            | (u8::from(effects) * EFFECTS);
-        let was = self.controls.flags.swap(flags, Relaxed);
+    pub(super) fn update(&mut self, playing: bool, music: bool, effects: bool, cues: &[Cue]) {
         if self.controls.lost.swap(false, Relaxed) {
             self.stream = None;
+            self.controls.take();
         }
-        // Open on first play. After a device error only retry on resume or
-        // unmute, so a machine without a device never polls it at frame rate.
-        if self.stream.is_none() && playing && (music || effects) && flags & !was != 0 {
+        let flags = (u64::from(playing) * PLAYING)
+            | (u64::from(music) * MUSIC)
+            | (u64::from(effects) * EFFECTS);
+        let was = self.controls.publish(flags, cues);
+        // Retry on resume or unmute, never poll a missing device every frame.
+        let starting = playing && (music || effects) && flags & !was != 0;
+        let terminal = !playing && effects && !cues.is_empty();
+        if self.stream.is_none() && (starting || terminal) {
             self.stream = open(self.samples.clone(), self.rate, self.controls.clone())
                 .inspect_err(|error| eprintln!("Playing without audio ({error})"))
                 .ok();
+        }
+        if self.stream.is_none() {
+            self.controls.take();
         }
     }
 }
@@ -95,7 +141,14 @@ fn open(samples: Arc<[f32]>, rate: u32, controls: Arc<Controls>) -> AudioResult 
     }
 }
 
+struct Voice {
+    cue: usize,
+    phase: u64,
+}
+
 struct Track {
+    clips: [Vec<f32>; Cue::ALL.len()],
+    voices: Vec<Voice>,
     samples: Arc<[f32]>,
     // Position in source frames is phase / output_rate. Integer steps retain
     // the fractional remainder across callbacks and across the loop boundary.
@@ -109,6 +162,8 @@ struct Track {
 impl Track {
     fn new(samples: impl Into<Arc<[f32]>>, rate: u32, output_rate: u32) -> Self {
         Self {
+            clips: Cue::ALL.map(|cue| cue.samples()),
+            voices: Vec::with_capacity(VOICES),
             samples: samples.into(),
             phase: 0,
             source_rate: u64::from(rate),
@@ -133,7 +188,7 @@ impl Track {
             move |output: &mut [T], _| {
                 #[cfg(test)]
                 let previous = self.phase;
-                self.render(output, channels, controls.flags.load(Relaxed));
+                self.render(output, channels, controls.take());
                 controls
                     .cursor
                     .store((self.phase / self.output_rate) as usize, Relaxed);
@@ -144,6 +199,9 @@ impl Track {
                     controls
                         .audible
                         .store(output.iter().any(|&s| s != T::EQUILIBRIUM), Relaxed);
+                    if controls.audible.load(Relaxed) {
+                        controls.signal_buffers.fetch_add(1, Relaxed);
+                    }
                     if self.phase < previous {
                         wrapped = true;
                     } else if controls.audible.load(Relaxed) {
@@ -164,36 +222,74 @@ impl Track {
         Ok(stream)
     }
 
+    fn trigger(&mut self, packet: u64) {
+        if packet & CLEAR != 0 {
+            self.voices.clear();
+        }
+        for slot in (1..=PENDING).rev() {
+            let id = ((packet >> (slot * 4)) & 15) as usize;
+            if id != 0 {
+                if self.voices.len() == VOICES {
+                    self.voices.remove(0);
+                }
+                self.voices.push(Voice {
+                    cue: id - 1,
+                    phase: 0,
+                });
+            }
+        }
+    }
+
     fn render<T: SizedSample + FromSample<f32>>(
         &mut self,
         output: &mut [T],
         channels: usize,
-        flags: u8,
+        packet: u64,
     ) {
-        let playing = flags & PLAYING != 0;
-        let audible = playing && flags & MUSIC != 0;
+        self.trigger(packet);
+        let playing = packet & PLAYING != 0;
+        let audible = playing && packet & MUSIC != 0;
+        if !playing && self.level == 0 && self.voices.is_empty() {
+            output.fill(T::EQUILIBRIUM);
+            return;
+        }
         let period = self.samples.len() as u64 * self.output_rate;
         for frame in output.chunks_mut(channels) {
-            // A pause freezes the score after the fade. Muting it during play
-            // keeps time, so unmuting rejoins the current phrase.
-            if !playing && self.level == 0 {
-                frame.fill(T::EQUILIBRIUM);
-                continue;
+            let mut value = 0.;
+            // A pause freezes the score after the fade. Music mute keeps time.
+            if playing || self.level > 0 {
+                self.level = if audible {
+                    (self.level + 1).min(self.fade)
+                } else {
+                    self.level.saturating_sub(1)
+                };
+                value = interpolate(&self.samples, self.phase, self.output_rate, self.samples[0])
+                    * (self.level as f32 / self.fade as f32);
+                self.phase = (self.phase + self.source_rate) % period;
             }
-            self.level = if audible {
-                (self.level + 1).min(self.fade)
-            } else {
-                self.level.saturating_sub(1)
-            };
-            let i = (self.phase / self.output_rate) as usize;
-            let t = (self.phase % self.output_rate) as f32 / self.output_rate as f32;
-            let a = self.samples[i];
-            let b = self.samples[(i + 1) % self.samples.len()];
-            let value = (a + (b - a) * t) * (self.level as f32 / self.fade as f32);
-            frame.fill(T::from_sample(value.clamp(-1., 1. - f32::EPSILON)));
-            self.phase = (self.phase + self.source_rate) % period;
+            // One-shots run to silence independently of the score's playhead.
+            self.voices.retain_mut(|voice| {
+                let clip = &self.clips[voice.cue];
+                value += interpolate(clip, voice.phase, self.output_rate, 0.);
+                voice.phase += u64::from(RATE);
+                voice.phase < clip.len() as u64 * self.output_rate
+            });
+            // Leave ordinary mixes at unity. Ease a loud pile-up towards ±1.
+            let excess = value.abs() - 0.8;
+            if excess > 0. {
+                value = value.signum() * (0.8 + excess / (1. + 5. * excess));
+            }
+            frame.fill(T::from_sample(value));
         }
     }
+}
+
+fn interpolate(samples: &[f32], phase: u64, rate: u64, end: f32) -> f32 {
+    let i = (phase / rate) as usize;
+    let t = (phase % rate) as f32 / rate as f32;
+    let a = samples[i];
+    let b = samples.get(i + 1).copied().unwrap_or(end);
+    a + (b - a) * t
 }
 
 #[cfg(test)]
@@ -254,9 +350,86 @@ mod tests {
     }
 
     #[test]
+    fn each_cue_reaches_the_mixer_once_without_music() {
+        let controls = Controls::default();
+        let mut track = Track::new(vec![0.25], RATE, RATE);
+        for cue in Cue::ALL {
+            let expected = cue.samples();
+            controls.publish(PLAYING | EFFECTS, &[cue]);
+            controls.publish(PLAYING | EFFECTS, &[]);
+            let mut out = vec![0_f32; expected.len() + 137];
+            for buffer in out.chunks_mut(113) {
+                track.render(buffer, 1, controls.take());
+            }
+            assert!(out.iter().any(|v| v.abs() > 0.01), "silent {cue:?}");
+            assert!(out.starts_with(&expected), "incorrect samples for {cue:?}");
+            assert!(out[expected.len()..].iter().all(|&v| v == 0.));
+        }
+    }
+
+    #[test]
+    fn effects_mute_clears_active_and_pending_voices_without_touching_music() {
+        let controls = Controls::default();
+        let mut track = Track::new(vec![0.125], RATE, RATE);
+        let mut out = vec![0_f32; track.fade as usize];
+        controls.publish(PLAYING | MUSIC | EFFECTS, &[]);
+        track.render(&mut out, 1, controls.take());
+        controls.publish(PLAYING | MUSIC | EFFECTS, &[Cue::Jump]);
+        track.render(&mut out, 1, controls.take());
+        assert!(out.iter().any(|&v| v != 0.125));
+        assert!(
+            out.iter()
+                .zip(Cue::Jump.samples())
+                .all(|(&v, s)| v == 0.125 + s)
+        );
+        controls.publish(PLAYING | MUSIC | EFFECTS, &[Cue::Die]);
+        controls.publish(PLAYING | MUSIC, &[Cue::Slam]);
+        // Muting and unmuting between buffers must still cancel both sounds.
+        controls.publish(PLAYING | MUSIC | EFFECTS, &[]);
+        track.render(&mut out, 1, controls.take());
+        assert!(out.iter().all(|&v| v == 0.125));
+        assert!(track.voices.is_empty());
+    }
+
+    #[test]
+    fn terminal_hit_plays_through_pause_at_the_device_rate() {
+        let controls = Controls::default();
+        let mut track = Track::new(vec![0.25], RATE, RATE * 2);
+        controls.publish(PLAYING | EFFECTS, &[Cue::Nug]);
+        controls.publish(EFFECTS, &[Cue::Hurt]);
+        controls.publish(EFFECTS, &[]);
+        let expected = Cue::Hurt.samples();
+        let mut out = vec![0_f32; expected.len() * 2 + 200];
+        for buffer in out.chunks_mut(127) {
+            track.render(buffer, 1, controls.take());
+        }
+        assert!(out.iter().step_by(2).zip(expected).all(|(&v, s)| v == s));
+        assert_eq!(track.phase, 0);
+        assert!(track.voices.is_empty());
+    }
+
+    #[test]
+    fn dense_bursts_keep_the_newest_voices_and_limit_the_sum() {
+        let controls = Controls::default();
+        let mut track = Track::new(vec![0.], RATE, RATE);
+        controls.publish(PLAYING | EFFECTS, &[Cue::Jump; 2]);
+        track.render(&mut [0_f32], 1, controls.take());
+        controls.publish(PLAYING | EFFECTS, &[Cue::Star; 40]);
+        controls.publish(PLAYING | EFFECTS, &[Cue::Hurt]);
+        let mut out = vec![0_f32; Cue::Star.samples().len()];
+        track.render(&mut out[..1], 1, controls.take());
+        assert_eq!(track.voices.len(), VOICES);
+        assert_eq!(track.voices[0].cue, Cue::Jump as usize);
+        assert_eq!(track.voices[VOICES - 1].cue, Cue::Hurt as usize);
+        track.render(&mut out[1..], 1, controls.take());
+        assert!(out.iter().all(|v| v.abs() < 1.));
+        assert!(out.iter().any(|v| v.abs() > 0.8));
+    }
+
+    #[test]
     #[ignore = "requires a running native output device, sends only silence"]
     fn device_loop() {
-        use flatspell::music::{RATE, theme};
+        use flatspell::music::theme;
         use std::time::{Duration, Instant};
         let samples = theme();
         let duration = Duration::from_secs_f64(samples.len() as f64 / f64::from(RATE));
@@ -272,7 +445,7 @@ mod tests {
         let phase = || controls.cursor.load(Relaxed);
         let wait = || std::thread::sleep(Duration::from_millis(230));
         let sync = |s: &Session, out: &mut Output| {
-            out.update(!s.paused(), s.audio.music, s.audio.effects);
+            out.update(!s.paused(), s.audio.music, s.audio.effects, &[]);
             wait();
         };
         session.choose(Action::Start);
@@ -331,6 +504,27 @@ mod tests {
         println!(
             "Native callback rendered the theme on both sides of a loop in {:?}",
             start.elapsed()
+        );
+
+        // Start each cue from digital silence so a previous tail cannot pass
+        // the next check. Exercise the last hit with a stopped music clock.
+        output.update(true, false, false, &[]);
+        wait();
+        for cue in Cue::ALL {
+            assert!(!controls.audible.load(Relaxed));
+            let before = controls.signal_buffers.load(Relaxed);
+            output.update(cue != Cue::Hurt, false, true, &[cue]);
+            let until = Instant::now() + Duration::from_secs(2);
+            while controls.signal_buffers.load(Relaxed) == before {
+                assert!(Instant::now() < until, "silent {cue:?} on native device");
+                std::thread::sleep(Duration::from_millis(10));
+            }
+            output.update(true, false, false, &[]);
+            wait();
+        }
+        println!(
+            "Native device rendered all {} effects with music muted",
+            Cue::ALL.len()
         );
     }
 }

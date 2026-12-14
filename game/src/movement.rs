@@ -131,7 +131,14 @@ impl Player {
         }
     }
 
-    pub(crate) fn advance(&mut self, input: Input, room: &Room, tuning: Tuning, active: usize) {
+    /// Return true only on takeoff, including a buffered jump or wall kick.
+    pub(crate) fn advance(
+        &mut self,
+        input: Input,
+        room: &Room,
+        tuning: Tuning,
+        active: usize,
+    ) -> bool {
         self.hurt = self.hurt.saturating_sub(1);
         self.cooldown = self.cooldown.saturating_sub(1);
         self.attack = self.attack.saturating_sub(1);
@@ -193,7 +200,8 @@ impl Player {
         if input.jump {
             self.jump_buffer = BUFFER_TICKS;
         }
-        if self.jump_buffer > 0 && !self.slamming && (self.coyote > 0 || self.wall != 0) {
+        let jumped = self.jump_buffer > 0 && !self.slamming && (self.coyote > 0 || self.wall != 0);
+        if jumped {
             self.slide_ticks = 0;
             self.crouching = false;
             if self.coyote == 0 {
@@ -241,6 +249,7 @@ impl Player {
             self.slamming = false;
             self.slammed = true;
         }
+        jumped
     }
 
     fn move_horizontally(&mut self, room: &Room) {

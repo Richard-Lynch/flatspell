@@ -47,7 +47,7 @@ or move the left stick. Confirm with Enter, Space or the bottom face button.
 Escape or the right face button goes back. Open **Choose room** on the title
 or pause screen to practise a level without changing your campaign.
 
-**Controls** has separate music and effects switches. In a browser, press a key or click the game to enable audio. Hear [the original theme](docs/audio.md) with `make soundtrack`.
+**Controls** has separate music and effects switches. In a browser, press a key or click the game to enable audio. Hear [the original theme and all 13 effects](docs/audio.md) with `make soundtrack`.
 
 **Save files** lets you back up, restore or transfer a run between the app
 and browser. See [saving and switching rooms](docs/saves.md). Press **F8**

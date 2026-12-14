@@ -167,14 +167,15 @@ impl Projectile {
 }
 
 impl Game {
-    pub(crate) fn fight(&mut self) {
+    pub(crate) fn fight(&mut self, mut released: impl FnMut(Spell)) {
         let p = self.player;
         if p.bounced {
             self.impacts.push(Impact::at(Effect::Spring, p.x, p.y, 20.));
         }
         if p.attack == RELEASE_TICK {
-            self.projectiles
-                .push(Projectile::cast(p, self.active, self.power_ticks > 0));
+            let shot = Projectile::cast(p, self.active, self.power_ticks > 0);
+            released(shot.spell);
+            self.projectiles.push(shot);
         }
         let enemies = &mut self.enemies;
         let before = enemies.len();

@@ -82,7 +82,7 @@ HOST_TARGETS += test-audio-device
 .PHONY: soundtrack test-audio-device
 test-audio-device: ## verify a full loop via the default audio device while sending silence
 	cd game && cargo test --locked --bin flatspell audio::native::tests::device_loop -- --ignored --exact --nocapture
-soundtrack: ## render the original looping score to a WAV under data/audio
+soundtrack: ## render the theme, separate cues and a sound check to WAV files in data/audio
 	cd game && cargo run --locked --no-default-features --example soundtrack
 manifest: ## compile and test the atlas manifest against every source image
 	cd game && cargo test --locked --no-default-features --target-dir ../data/sim --test manifest

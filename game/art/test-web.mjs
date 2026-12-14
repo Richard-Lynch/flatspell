@@ -77,7 +77,7 @@ async function checkNoteWidths(page, history) {
 
 async function exercise(page, log) {
   const deadline = Date.now() + 360_000;
-  const { sound, readMusic } = await observeAudio(page, log);
+  const { sound, readMusic, readEffects } = await observeAudio(page, log);
   const markers = [];
   let error;
   function fail(reason) {
@@ -206,7 +206,35 @@ async function exercise(page, log) {
   await sound('playing');
   await press('KeyM', 'audio music=false effects=false');
   await sound('muted');
+  await press('KeyW', 'jump');
+  await press('Space','attack');
+  await delay(400);
+  assert.equal((await readEffects()).length, 0, 'Muted gameplay emitted effects');
+  await press('KeyR','room=Kitchen');
   await press('KeyN', 'audio music=false effects=true');
+  async function checkEffect(cue, action, heldKey) {
+    const before = (await readEffects()).length;
+    try {
+      if (heldKey) await page.keyboard.down(heldKey);
+      else await action();
+      await page.waitForFunction(({ cue, before }) =>
+        window.readEffects().slice(before).some(e => e.cue === cue && e.rms > .0001),
+        { cue, before }, { timeout: 12_000 });
+      if (heldKey === 'KeyW') await delay(350);
+    } finally {
+      if (heldKey) await page.keyboard.up(heldKey);
+    }
+    const events = (await readEffects()).slice(before).filter(e => e.cue === cue);
+    assert.equal(events.length, 1, 'Expected one ' + cue + ' cue');
+    log('Effect ' + JSON.stringify(events[0]));
+  }
+  await checkEffect('Jump', null, 'KeyW');
+  await checkEffect('Die', () => press('Space', 'attack'));
+  await press('KeyR','room=Kitchen');
+  await checkEffect('Hurt', null, 'KeyD');
+  await press('KeyR','room=Kitchen');
+  await checkEffect('Swap', () => press('KeyQ','active=Iulia'));
+  await checkEffect('Missile', () => press('KeyE','upcast'));
   await sound('muted');
   await press('KeyM', 'audio music=true effects=true');
   await sound('playing');
@@ -220,12 +248,17 @@ async function exercise(page, log) {
   await click(240, 134, 'playing=Lounge practice=true');
   await sound('playing');
   assert((await readMusic()).states.includes('suspended'), 'No pause event');
+  await press('KeyN', 'audio music=true effects=true');
+  await checkEffect('Jump', null, 'KeyW');
+  await press('KeyN', 'audio music=true effects=false');
+  await sound('playing');
   await press('KeyP', 'paused=true');
   await click(240, 65, 'menu=Title');
   assert.equal(await current(), null, 'Practice must not create a campaign');
+  const startPlay = markers.length;
   await press('Space', 'playing=Bedroom practice=false');
   const bedroom = await capture('bedroom', title);
-  assert(!markers.some(m => m.includes('FLATSPELL attack')), 'Selecting Play cast a spell');
+  assert(!markers.slice(startPlay).some(m => m.includes('FLATSPELL attack')), 'Selecting Play cast a spell');
   const version = await canvas.evaluate(element => {
     const gl = element.getContext('webgl2');
     return gl && !gl.isContextLost() && gl.getParameter(gl.VERSION);
@@ -323,6 +356,7 @@ async function exercise(page, log) {
   assert.equal(await backup(), restored);
   await press('KeyP', 'paused=true');
   await press('KeyP', 'paused=false');
+  const baseline = (await readEffects()).length;
   const replay = await press('F8', 'replay');
   await sound('playing');
   const checkpoint = await current();
@@ -337,6 +371,17 @@ async function exercise(page, log) {
   await capture('kitchen', lounge);
   await expect('won', kitchenStart);
   await capture('won');
+  const cues = (await readEffects()).slice(baseline);
+  const counts = {};
+  for (const shot of cues) counts[shot.cue] = (counts[shot.cue] ?? 0) + 1;
+  log('Replay effects ' + JSON.stringify(counts));
+  assert.equal(counts.Star, 9);
+  assert.equal(counts.Unlock, 3);
+  assert.equal(counts.Swap, 3);
+  assert.equal(counts.Buddy, 1);
+  for (const cue of ['Star','Unlock','Jump','Swap','Buddy','Die','Missile','Slam','Nug','Spring']) {
+    assert(cues.some(e => e.cue === cue && e.rms > .0001), 'No audio signal for ' + cue);
+  }
   assert.equal((await readMusic()).starts, 1, 'Replay restarted the score');
   assert.equal(await current(), checkpoint, 'Replay overwrote the campaign');
   // A fresh, compact title has Continue and both recovery slots occupied.

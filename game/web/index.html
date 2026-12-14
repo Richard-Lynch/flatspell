@@ -163,29 +163,67 @@
     // Install before importing Wasm. A gesture can arrive before the score does.
     globalThis.flatspellAudio = (() => {
       const Context = globalThis.AudioContext ?? globalThis.webkitAudioContext;
-      let context, pcm, rate, volume, pauseTimer;
-      let playing = false, music = false, audible = false, failed = !Context;
+      const clips = [];
+      const voices = new Set();
+      let context, mix, pcm, rate, theme, volume, pauseTimer;
+      let playing = false, music = false, effects = false, failed = !Context;
+      let entered = false, audible = false, advancing = false;
 
       function disable() {
         failed = true;
         pcm = null;
+        clips.length = 0;
+        voices.clear();
         clearTimeout(pauseTimer);
         context?.close().catch(() => {});
       }
 
+      function buffer(samples) {
+        const result = context.createBuffer(1, samples.length, rate);
+        result.copyToChannel(samples, 0);
+        return result;
+      }
+
       function startLoop() {
-        const buffer = context.createBuffer(1, pcm.length, rate);
-        buffer.copyToChannel(pcm, 0);
+        theme = context.createBufferSource();
+        theme.buffer = buffer(pcm);
         pcm = null;
-        const source = context.createBufferSource();
-        source.buffer = buffer;
-        source.loop = true;
+        theme.loop = true;
         const bus = context.createGain();
         volume = bus.gain;
         volume.value = 0;
+        theme.connect(bus);
+        bus.connect(mix);
+        theme.start();
+      }
+
+      function stop(voice) {
+        voices.delete(voice);
+        voice.source.stop();
+        voice.bus.disconnect();
+      }
+
+      function trigger(id) {
+        // Never queue events to replay after a gesture, mute or interruption.
+        if (failed || !effects || document.hidden || context?.state !== 'running') return;
+        let clip = clips[id];
+        if (!clip) return;
+        if (clip instanceof Float32Array) clips[id] = clip = buffer(clip);
+        if (voices.size >= 16) stop(voices.values().next().value);
+        const source = context.createBufferSource();
+        const bus = context.createGain();
+        const voice = { source, bus };
+        source.cueId = id;
+        source.buffer = clip;
         source.connect(bus);
-        bus.connect(context.destination);
+        bus.connect(mix);
+        source.onended = () => {
+          if (!voices.delete(voice)) return;
+          bus.disconnect();
+          if (!playing && !voices.size) sync();
+        };
         source.start();
+        voices.add(voice);
       }
 
       function sync() {
@@ -193,27 +231,35 @@
         clearTimeout(pauseTimer);
         const active = playing && !document.hidden;
         try {
+          if (document.hidden || context.state !== 'running') voices.forEach(stop);
           if (active && context.state !== 'running') {
             // Retry on a fresh gesture if the browser still blocks output.
             context.resume().catch(() => {});
             return;
           }
+          if (active) entered = true;
           const on = active && music;
-          if (on && pcm && !volume) startLoop();
-          if (!volume) return;
-          if (audible !== on) {
-            const now = context.currentTime;
+          if (on && pcm && !theme) startLoop();
+          const now = context.currentTime;
+          if (theme && audible !== on) {
             const level = volume.value;
             volume.cancelScheduledValues(now);
             volume.setValueAtTime(level, now);
             volume.linearRampToValueAtTime(on ? 1 : 0, now + .04);
             audible = on;
           }
-          // Mute only the music bus. Pause freezes the audio clock after the
-          // fade so returning to play continues the original loop in place.
-          if (!active && context.state === 'running') {
+          // Hold the score after fading even if a final hit is still ringing.
+          // Muting music alone keeps its position advancing as usual.
+          if (theme && advancing !== active) {
+            theme.playbackRate.cancelScheduledValues(now);
+            theme.playbackRate.setValueAtTime(active ? 1 : 0, active ? now : now + .04);
+            advancing = active;
+          }
+          if (entered && !active && context.state === 'running') {
             pauseTimer = setTimeout(() => {
-              if (!failed && (!playing || document.hidden)) context.suspend().catch(() => {});
+              if (!failed && !voices.size && (!playing || document.hidden)) {
+                context.suspend().catch(() => {});
+              }
             }, 55);
           }
         } catch {
@@ -228,10 +274,20 @@
         try {
           if (!context) {
             context = new Context();
+            // Match the desktop soft knee for a cluster of simultaneous pickups.
+            mix = context.createWaveShaper();
+            const curve = new Float32Array(4097);
+            for (let i = 0; i < curve.length; i++) {
+              const x = (i - 2048) / 2048;
+              const extra = Math.abs(x) - .8;
+              curve[i] = extra > 0 ? Math.sign(x) * (.8 + extra / (1 + 5 * extra)) : x;
+            }
+            mix.curve = curve;
+            mix.connect(context.destination);
             context.onstatechange = sync;
           }
           // Unlock synchronously, even on the title. No source starts there.
-          if (!volume && context.state !== 'running') context.resume().catch(() => {});
+          if (!entered && context.state !== 'running') context.resume().catch(() => {});
           else if (playing) sync();
         } catch {
           disable();
@@ -250,11 +306,17 @@
           rate = sampleRate;
           sync();
         },
-        playback(inGame, enabled) {
+        clip(id, samples) {
+          if (!failed) clips[id] = new Float32Array(samples);
+        },
+        playback(inGame, musicOn, effectsOn) {
+          if (playing !== inGame || !effectsOn) voices.forEach(stop);
           playing = inGame;
-          music = enabled;
+          music = musicOn;
+          effects = effectsOn;
           sync();
         },
+        trigger,
       };
     })();
 
