@@ -7,10 +7,8 @@ deploy: ## rebuild, replay and install both clients from clean main
 	revision="$$(python3 game/tools/deploy.py revision)" && \
 	  $(MAKE) test-deploy test-app test-web && \
 	  python3 game/tools/deploy.py deploy "$$revision"
-	python3 game/tools/bundle.py web
 deploy-tested: ## install clients whose tests match this exact main tree and artifact bytes
 	python3 game/tools/deploy.py deploy
-	python3 game/tools/bundle.py web
 test-deploy: ## check rollback, deployment guards and HTTP responses using temporary fixtures
 	python3 game/tools/deploy.py test
 live: ## serve only the installed Web build at http://127.0.0.1:8040
