@@ -878,7 +878,7 @@ const gradients = [
     ramp("glowBlue", "#638cff/0.91", "#7b8bff/0.52", "#8d89ff/0"),
 ].join("");
 
-export function room(name) {
+export function room(name,[width,height]) {
     const draw = {
         bedroom, lounge, kitchen,
         "bedroom-2": wardrobe,
@@ -894,7 +894,7 @@ export function room(name) {
         "kitchen-4": bakehouse,
         "kitchen-5": conservatory,
     }[name];
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="405" viewBox="0 0 960 270"
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 960 270"
         stroke-linejoin="round" stroke-linecap="round">
         <defs>${gradients}</defs>
         ${draw()}${box(0, 140, 960, 130, "floorShade")}

@@ -1,15 +1,18 @@
 //! A tilted orthographic camera looks onto textured 3D furniture. Its front
 //! edges project onto the same coordinates as the second camera's sprites.
+use bevy::render::renderer::RenderDevice;
 use bevy::{
     asset::RenderAssetUsages,
     camera::{ScalingMode, Viewport, visibility::RenderLayers},
     core_pipeline::tonemapping::{DebandDither, Tonemapping},
-    image::{CompressedImageFormats, ImageSampler, ImageType},
     mesh::Indices,
     prelude::*,
     render::render_resource::PrimitiveTopology,
 };
 use flatspell::{PlatformKind, Room};
+mod textures;
+pub use textures::stream;
+use textures::{Detail, Scenery};
 
 use crate::{
     HEIGHT, Session, WIDTH,
@@ -25,6 +28,7 @@ const BACK: f32 = 135.;
 
 #[derive(Resource)]
 pub struct Art {
+    pub detail: Detail,
     pub sheets: Vec<Handle<Image>>,
     pub previews: Vec<(String, Handle<Image>, Vec2)>,
     pub font: Handle<Font>,
@@ -34,18 +38,6 @@ pub struct Art {
 pub struct Part {
     index: usize,
     panel_x: Option<f32>,
-}
-
-fn load(bytes: &[u8]) -> Image {
-    Image::from_buffer(
-        bytes,
-        ImageType::Extension("png"),
-        CompressedImageFormats::NONE,
-        true,
-        ImageSampler::linear(),
-        RenderAssetUsages::default(),
-    )
-    .expect("embedded game art")
 }
 
 fn projection(mut lens: OrthographicProjection) -> Projection {
@@ -65,17 +57,23 @@ fn camera_at(scroll: f32) -> Transform {
 pub fn setup(
     mut commands: Commands,
     mut images: ResMut<Assets<Image>>,
+    device: Res<RenderDevice>,
     mut fonts: ResMut<Assets<Font>>,
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
 ) {
-    let sheets: Vec<_> = SHEETS.iter().map(|bytes| images.add(load(bytes))).collect();
+    let detail = Detail::detect(&device);
+    let sheets: Vec<_> = SHEETS
+        .iter()
+        .map(|bytes| images.add(detail.image(bytes)))
+        .collect();
     let stage = materials.add(StandardMaterial {
         base_color_texture: Some(sheets[prop::FLOOR.page].clone()),
         unlit: true,
         ..default()
     });
     let mut art = Art {
+        detail,
         previews: Vec::new(),
         sheets,
         font: fonts.add(Font::from_bytes(
@@ -111,19 +109,20 @@ pub fn setup(
         let span = room.width / panels.len() as f32;
         for (number, bytes) in panels.iter().enumerate() {
             let centre = (number as f32 + 0.5) * span - WALL_INSET;
-            let picture = load(bytes);
-            let size = picture.size_f32();
-            let texture = images.add(picture);
-            if number == 0 {
+            let preview = (number == 0).then(|| {
+                let picture = detail.panel(bytes);
+                let size = picture.size_f32();
+                let texture = images.add(picture);
                 art.previews
                     .push((room.name.clone(), texture.clone(), size));
-            }
+                texture
+            });
             let wall = materials.add(StandardMaterial {
-                base_color_texture: Some(texture),
+                base_color_texture: preview,
                 unlit: true,
                 ..default()
             });
-            commands.spawn((
+            let mut part = commands.spawn((
                 Part {
                     index,
                     panel_x: Some(centre),
@@ -137,6 +136,9 @@ pub fn setup(
                 ),
                 Visibility::Hidden,
             ));
+            if number != 0 {
+                part.insert(Scenery::new(index, centre, span, bytes));
+            }
         }
         commands.spawn((
             Part {
@@ -181,23 +183,37 @@ pub fn follow(
     }
 }
 
+/// Physical origin and extent shared by both cameras and menu hit tests.
+/// When a bar has an odd pixel left over it goes on the right or bottom.
+pub fn viewport(size: UVec2) -> Option<(UVec2, UVec2)> {
+    if size.min_element() == 0 {
+        return None;
+    }
+    let logical = vec2(WIDTH, HEIGHT);
+    let scale = (size.as_vec2() / logical).min_element();
+    let view = (logical * scale).round().as_uvec2().clamp(UVec2::ONE, size);
+    Some(((size - view) / 2, view))
+}
+
 pub fn fit(window: Single<&Window>, mut cameras: Query<&mut Camera>) {
     let size = window.physical_size();
-    if size.x == 0 || size.y == 0 {
+    let Some((corner, view)) = viewport(size) else {
         return;
-    }
-    let scale = (size.x as f32 / WIDTH).min(size.y as f32 / HEIGHT);
-    let view = (vec2(WIDTH, HEIGHT) * scale)
-        .round()
-        .as_uvec2()
-        .max(UVec2::ONE);
-    let corner = (size - view) / 2;
+    };
     for mut camera in &mut cameras {
         if size == view {
             if camera.viewport.is_some() {
                 camera.viewport = None;
             }
             continue;
+        }
+        // We already fitted a physical viewport for this monitor. Keep
+        // Bevy's scale baseline in sync so its camera system won't apply
+        // the monitor change a second time during PostUpdate.
+        if let Some(info) = &camera.computed.target_info
+            && info.scale_factor != window.scale_factor()
+        {
+            camera.computed.target_info.as_mut().unwrap().scale_factor = window.scale_factor();
         }
         if camera
             .viewport
@@ -297,6 +313,33 @@ fn furniture(room: &Room) -> Mesh {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn moving_between_monitors_fits_the_physical_viewport_once() {
+        let mut app = App::new();
+        app.add_systems(Update, fit);
+        let id = app.world_mut().spawn(Window::default()).id();
+        let mut camera = Camera::default();
+        camera.computed.target_info = Some(bevy::camera::RenderTargetInfo::default());
+        let lens = app.world_mut().spawn(camera).id();
+        for scale in [1., 2., 1.5, 1.] {
+            let width = (960. * scale) as u32;
+            let mut window = app.world_mut().get_mut::<Window>(id).unwrap();
+            window.resolution.set_scale_factor(scale);
+            window
+                .resolution
+                .set_physical_resolution(width, (720. * scale) as u32);
+            app.update();
+            let camera = app.world().get::<Camera>(lens).unwrap();
+            assert_eq!(
+                camera.computed.target_info.as_ref().unwrap().scale_factor,
+                scale
+            );
+            let rect = camera.viewport.as_ref().unwrap();
+            assert_eq!(rect.physical_size, UVec2::new(width, (540. * scale) as u32));
+            assert_eq!(rect.physical_position.y, (90. * scale) as u32);
+        }
+    }
 
     #[test]
     fn every_mesh_tile_samples_its_own_atlas_cell() {

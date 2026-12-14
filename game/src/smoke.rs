@@ -1,4 +1,5 @@
 //! Native visual replays for make test-native and make test-app.
+pub mod fidelity;
 pub mod opening;
 pub mod talk;
 
@@ -16,12 +17,14 @@ use std::collections::HashSet;
 /// A GPU texture keeps captures valid when the desktop window is covered.
 /// Both live game cameras still run their normal render passes.
 pub fn target(
+    probe: Option<Res<fidelity::Probe>>,
     mut images: ResMut<Assets<Image>>,
     mut targets: Query<&mut bevy::camera::RenderTarget, With<Camera>>,
 ) {
+    let (width, height) = probe.map_or((1200, 675), |p| p.size);
     let surface = images.add(Image::new_target_texture(
-        1200,
-        675,
+        width,
+        height,
         bevy::render::render_resource::TextureFormat::Rgba8UnormSrgb,
         None,
     ));

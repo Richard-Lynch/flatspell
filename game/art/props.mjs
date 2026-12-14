@@ -1,7 +1,6 @@
 // One atlas. The first row wraps the stage meshes, the rest is sprite art.
 // Each tile has a 64 by 64 drawing grid. The game stretches panels on purpose.
-import { propGrid, propNames } from './layout.mjs';
-const {cell,columns} = propGrid;
+import { atlas, propNames } from './layout.mjs';
 
 const ink = '#241930';
 const honey = '#ffce77';
@@ -58,10 +57,10 @@ function door(open) {
       +disc(9,29,2,honey)+'</g>').join('');
 }
 
-function controls(w) {
-  return `<g transform="scale(${64/w} 1)">`+
-    rect(2,3,w-4,60,'#100f27',30)+rect(2,2,w-4,56,'url(#panel)',28,'#f0b077',2)
-    +path(`M28 6H${w-28}`,'none','#895371',1.7)+'</g>';
+function controls(radius) {
+  // Stretch only the centre strip in the HUD. Preserve the curved end caps.
+  return rect(2,3,60,60,'#100f27',radius+2)+rect(2,2,60,56,'url(#panel)',radius,'#f0b077',2)
+    +path('M28 6H36','none','#895371',1.7);
 }
 
 export function props() {
@@ -101,7 +100,7 @@ export function props() {
       +path('M28 62L34 15M34 49L55 32M28 56L10 48','none','#8de3a8',2),
     disc(32,32,28,'#98de51')+disc(26,28,22,'#c6ff69')+disc(20,18,8,'#faffab'),
     path(star,'#150f2b','#c49c99',4), path(heart,'#160e2f','#a27b95',4),
-    controls(250), controls(159),
+    controls(28), controls(22),
     rect(2,5,60,58,'#744664',13)+rect(2,2,60,53,'#ffdda0',12,ink,2),
     rect(1,2,62,61,'#160f2a',5.5)+rect(1,1,62,60,'url(#panel)',5,'#fdb978',.7)
       +rect(2.2,2.6,59.6,56.6,'none',4,'#905978',.35),
@@ -111,8 +110,9 @@ export function props() {
     path('M32 1L63 31L32 63L1 31Z',honey)+path('M32 9L55 31L32 55L9 31Z','#c16c67')+sparkle(32,31,19,cream),
   ];
   if (tiles.length !== propNames.length) throw Error('Name each prop in layout.mjs');
-  const rows = Math.ceil(tiles.length / columns);
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${64*columns} ${64*rows}" width="${cell*columns}" height="${cell*rows}" stroke-linecap="round" stroke-linejoin="round">
+  const sheet = atlas.sheets.find(s => s.file==='props.png');
+  const [width,height] = sheet.size;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" stroke-linecap="round" stroke-linejoin="round">
   <defs>${[
     ['plank','#aa6159','#f3a35f'],['grain','#553047','#251733'],['side','#713848','#361d42'],
     ['velvet','#ff8b7c','#ab3864'],['crate','#d28254','#9b4b53'],['portal','#37bdbc','#fdf7ac'],
@@ -122,5 +122,8 @@ export function props() {
     <radialGradient id="halo"><stop stop-color="white" stop-opacity=".92"/><stop offset=".5" stop-color="white" stop-opacity=".28"/><stop offset="1" stop-color="white" stop-opacity="0"/></radialGradient>
     <linearGradient id="shade" x2="0%" y2="100%"><stop stop-color="#140e28" stop-opacity=".8"/><stop offset="1" stop-color="#140e28" stop-opacity="0"/></linearGradient>
   </defs>
-  ${tiles.map((t,i)=>`<svg x="${(i%columns)*64}" y="${Math.floor(i/columns)*64}" width="64" height="64">${t}</svg>`).join('')}</svg>`;
+  ${tiles.map((t,i)=>{
+    const [x,y,w]=sheet.frames[i].rect;
+    return `<g transform="translate(${x} ${y}) scale(${w/64})"><svg x="0" y="0" width="64" height="64">${t}</svg></g>`;
+  }).join('')}</svg>`;
 }

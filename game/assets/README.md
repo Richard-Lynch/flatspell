@@ -1,9 +1,10 @@
 # Artwork and credits
 
-The 27 sprite sheets and 15 background panels are rendered from [the drawing scripts](../art) by `make art`.
-The [manifest](atlas.json) holds sheet sizes, crops, playback timing and room order.
-Run `make art-export` to explore the named frames, original SVGs and room
-illustrations offline. See [drawing the apartment](../../docs/scenery.md).
+Run `make art` to render the [drawing scripts](../art). The current
+[manifest](atlas.json) describes 36 sprite sheets and 15 background panels.
+Each panel spans four numbered PNG files. Run `make art-export` to browse the
+complete panels, SVGs and individual frames in `data/art/index.html`.
+See [sprites](../../docs/sprites.md) and [scenery](../../docs/scenery.md).
 
 Brush Buddy is a character from *Witch Hat Atelier* by Kamome Shirahama.
 The [sprite poses](../art/buddy.mjs) were redrawn in code for this prototype

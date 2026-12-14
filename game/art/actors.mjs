@@ -269,12 +269,11 @@ for (const actor of atlas.actors) {
   }
 }
 
-export function actors({meta,grid:{columns}}) {
+export function actors({meta}) {
   const defs = ramp('dust', '#f5dfff', '#947ed2') + ramp('plum', '#ffb2d3', '#ff5989')
     + ramp('fur','#fffefb','#f9f6ed') + ramp('tuft','#fffefb','#f4f0e7');
-  const rows = Math.ceil(meta.frames.length / columns);
-  const sheet = meta.frames.map(({name},index) =>
-    at((index % columns) * 48 + 24, Math.floor(index / columns) * 48, 0, frames.get(name)())).join('');
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${meta.size[0]}" height="${meta.size[1]}" viewBox="0 0 ${columns*48} ${rows*48}"
+  const sheet = meta.frames.map(({name,rect:[x,y,w]}) =>
+    group(`translate(${x+w/2} ${y}) scale(${w/48})`,frames.get(name)())).join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${meta.size[0]}" height="${meta.size[1]}"
     stroke-linecap="round" stroke-linejoin="round"><defs>${defs}</defs>${sheet}</svg>`;
 }

@@ -98,6 +98,7 @@ Web and release builds show a compact readout on **F3**.
 | Regenerate every sprite and browse the poses | [Sprite recipe](docs/sprites.md) · `make sprites` |
 | Adjust animation speed and inspect each hold | [Timing](docs/sprites.md#change-the-tempo) · `make timing` |
 | Draw a prop or furnish a room | [Scenery guide](docs/scenery.md) |
+| Choose a graphics profile and compare desktop and WebGL at 1080p | [Display quality](docs/fidelity.md) |
 | Build, test, upgrade dependencies, update Copier, open a PR | [Development guide](docs/development.md) |
 | Test real WebGL input and pixels | [Browser checks](docs/browser-test.md) |
 | Install a tested local release | [Deployment](docs/deploy.md) |

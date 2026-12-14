@@ -60,8 +60,11 @@ async function checkTextWidths(page, history, dialogue, beats) {
     const face = new FontFace('Notes', Uint8Array.from(atob(font), ch=>ch.charCodeAt(0)), { weight:'100 900' });
     document.fonts.add(await face.load());
     const context = document.createElement('canvas').getContext('2d');
-    context.font = '600 36px Notes';
-    const fits = (line, size, limit) => context.measureText(line).width * size/36 <= limit;
+    const fits = (line, size, limit) => {
+      const raster = size <= 12 ? 48 : size <= 28 ? 112 : 208;
+      context.font = '600 ' + raster + 'px Notes';
+      return context.measureText(line).width * size/raster <= limit;
+    };
     const problems = [];
     if (fits('W'.repeat(54), 10.5, 336)) throw Error('Width guard did not detect oversized text');
     for (const [index, item] of history.entries()) {
@@ -91,9 +94,9 @@ async function checkTextWidths(page, history, dialogue, beats) {
   assert.deepEqual(overflow, [], 'Check the title label, release notes, intro and dialogue layout');
 }
 
-async function exercise(page, log) {
-  const deadline = Date.now() + 360_000;
-  const { sound, readMusic, readEffects } = await observeAudio(page, log);
+async function exercise(page, log, hiDpi) {
+  const deadline = Date.now() + (hiDpi ? 90_000 : 360_000);
+  const { sound, readMusic, readEffects } = hiDpi ? {} : await observeAudio(page, log);
   const markers = [];
   let error;
   function fail(reason) {
@@ -143,6 +146,7 @@ async function exercise(page, log) {
       if (error) throw error;
       const png = await canvas.screenshot({ timeout: 10_000 });
       const frame = measure(png, previous);
+      if (hiDpi) assert.deepEqual([frame.width, frame.height], [1920, 1080], 'Wrong physical screenshot size');
       details = `${frame.width}×${frame.height}, ${frame.colours} colours`;
       if (previous) details += `, ${(frame.changed * 100).toFixed(1)}% changed`;
       if (frame.colours >= 100 && (!previous || frame.changed > minimumChange)) {
@@ -183,8 +187,36 @@ async function exercise(page, log) {
     return route.abort('blockedbyclient');
   });
   await page.routeWebSocket('**/*', socket => socket.close());
-  await page.goto(origin, { waitUntil: 'domcontentloaded', timeout: 60_000 });
+  const url = hiDpi ? origin + '/?quality=lite' : origin;
+  await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60_000 });
   await expect('ready');
+  if (hiDpi) {
+    assert(markers.some(m => /FLATSPELL quality=Lite max_dimension=\d+/.test(m)), 'Lite profile missing');
+    await page.locator('#notice').waitFor({ state: 'detached', timeout: 20_000 });
+    await page.waitForFunction(() => document.querySelector('#game').width === 1920,
+      null, { timeout: 15_000 });
+    const view = await canvas.evaluate(async c => {
+      const gl = c.getContext('webgl2');
+      if (!gl || gl.isContextLost()) throw Error('Missing HiDPI WebGL 2 context');
+      const physical = await new Promise(resolve => {
+        const observer = new ResizeObserver(([entry]) => {
+          observer.disconnect();
+          const box = entry.devicePixelContentBoxSize?.[0];
+          resolve(box && [box.inlineSize, box.blockSize]);
+        });
+        observer.observe(c, { box: 'device-pixel-content-box' });
+      });
+      return { dpr: devicePixelRatio, css: [c.clientWidth, c.clientHeight], physical,
+        surface: [c.width, c.height], buffer: [gl.drawingBufferWidth, gl.drawingBufferHeight] };
+    });
+    log('Lite Rooms ' + JSON.stringify(view));
+    const hd = [1920, 1080];
+    assert.deepEqual(view, { dpr: 2, css: [960, 540], physical: hd, surface: hd, buffer: hd });
+    await click(365, 171, 'menu=Rooms');
+    await capture('rooms-2x');
+    if (error) throw error;
+    return;
+  }
   await checkFavicon(page);
   await expect('room=Bedroom');
   await canvas.focus();
@@ -576,19 +608,27 @@ const log = line => transcript.push(`${new Date().toISOString()} ${line}`);
 try {
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
-  browser = await chromium.launch({
-    ...(process.env.CHROME_BIN ? { executablePath: process.env.CHROME_BIN } : { channel: 'chrome' }),
-    headless: true,
-    args: [
-      '--enable-webgl', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
-      '--disable-background-networking', '--no-proxy-server', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
-    ],
-  });
-  page = await browser.newPage({
-    viewport: { width: 1200, height: 675 }, serviceWorkers: 'block', reducedMotion: 'no-preference',
-  });
-  await exercise(page, log);
-  console.log('Chrome passed WebGL 2, loop and audio controls, intro, dialogue, release notes at both sizes, menus, room switching, reload, backup, transfers, controls and three-room replay. See logs/web-*.png');
+  // Match the Chromium display scale to the Playwright context. Winit reads
+  // the physical ResizeObserver box, which context emulation alone leaves at 1×.
+  for (const dpr of [1, 2]) {
+    browser = await chromium.launch({
+      ...(process.env.CHROME_BIN ? { executablePath: process.env.CHROME_BIN } : { channel: 'chrome' }),
+      headless: true,
+      args: [
+        '--enable-webgl', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
+        '--disable-background-networking', '--no-proxy-server', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
+        '--force-device-scale-factor=' + dpr,
+      ],
+    });
+    page = await browser.newPage({
+      viewport: dpr === 1 ? { width: 1200, height: 675 } : { width: 960, height: 540 },
+      deviceScaleFactor: dpr, serviceWorkers: 'block', reducedMotion: 'no-preference',
+    });
+    await exercise(page, log, dpr === 2);
+    await browser.close();
+    browser = page = undefined;
+  }
+  console.log('Chrome passed WebGL 2, HiDPI Lite, loop and audio controls, intro, dialogue, release notes at both sizes, menus, room switching, reload, backup, transfers, controls and three-room replay. See logs/web-*.png');
 } catch (reason) {
   log(reason.stack || String(reason));
   console.error(transcript.slice(-30).join('\n'));

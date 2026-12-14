@@ -18,7 +18,8 @@ export function outline(png,sheet) {
     const type=name.split('-')[0], colours=palettes[type];
     if(!colours) continue;
     const enemy=!['richie','iulia'].includes(type);
-    const r = enemy ? 4 : 3;
+    // Maintain an equally fine silhouette when a family changes resolution.
+    const r = Math.max(1,Math.round((enemy?1:.75)*w/sheet.logical[0]));
     const kernel=[];
     for(let j=-r;j<=r;j++) for(let i=-r;i<=r;i++){
       const strength=Math.min(1,r+.45-Math.hypot(i,j));

@@ -90,5 +90,14 @@
       "Take your time, skip ahead or use still shots.",
       "Watch the intro again from the title screen."
     ]
+  },
+  {
+    "version": "0.1.8",
+    "title": "The big picture",
+    "lines": [
+      "Explore sharper rooms and sprites at 1080p.",
+      "Try F11 for full screen in the desktop app.",
+      "Inspect art at actual size in the art book."
+    ]
   }
 ]

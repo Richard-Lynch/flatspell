@@ -34,17 +34,30 @@
     :focus-visible {outline:3px solid var(--mint); outline-offset:3px}
     .card {border:1px solid var(--line); border-radius:24px; background:#251832; overflow:hidden}
     .work {display:grid; grid-template-columns: 42% 1fr; margin-top:28px}
-    .stage {position:relative; isolation:isolate; display:grid; place-items:center; min-height:340px;
+    .stage {position:relative; isolation:isolate; display:flex; flex-direction:column; align-items:center;
+      gap:10px; min-width:0; padding:16px 0 18px;
       background:radial-gradient(ellipse at 50% 32%,#70447550,transparent 75%),#382746}
     .stage::before {content:"";position:absolute;inset:0;z-index:-1;
       background:linear-gradient(#f4dcff0b 1px, transparent 1px),linear-gradient(90deg,#f4dcff0b 1px,transparent 1px);
       background-size:24px 24px; background-position:center}
     .stage.light {background:#e6d5c4}
     .stage.light::before {filter:invert(1)}
-    .stage.light #counter {color:#4d334f}
-    #pose {width:min(80%,330px); height:auto; filter:drop-shadow(0 12px 8px #1b0f2266)}
-    #counter {position:absolute;top:16px;left:18px; color:var(--gold);font-variant-numeric:tabular-nums}
-    #frame {position:absolute; bottom:18px; padding:4px 12px; border-radius:10px; background:#24152cbb; font-size:.92rem}
+    .stage.light :is(#counter,.measure) {color:#4d334f}
+    .stage .controls {width:100%; padding:0 16px; justify-content:space-between}
+    .stage .window {flex:1 0 240px; height:0}
+    .stage .window:not(.native) {overflow:hidden}
+    .stage .window:not(.native) img {width:min(80%,330px); max-height:100%; height:auto; object-fit:contain;
+      filter:drop-shadow(0 12px 8px #1b0f2266)}
+    .window {display:flex; width:100%; overflow:auto; scrollbar-color:var(--line) transparent}
+    .window:focus-visible {outline-offset:-3px}
+    .window img {display:block; margin:auto; flex:none}
+    .window.native img {width:calc(var(--w) * var(--pixel)); height:calc(var(--h) * var(--pixel));
+      image-rendering:pixelated}
+    .pixels {padding:.25em .75em; font-size:.86rem; border-radius:9px}
+    .measure {font-size:.86rem; color:var(--mint); font-weight:550; font-variant-numeric:tabular-nums}
+    .stage .measure {padding:0 8px; text-align:center}
+    #counter {color:var(--gold); font-variant-numeric:tabular-nums}
+    .stage a {padding:4px 12px; border-radius:10px; background:#24152cbb; font-size:.92rem; overflow-wrap:anywhere}
     .editor {min-width:0; padding:24px}
     .character {justify-content:space-between}
     .character select {font-size:1.06rem; min-width:145px; max-width:100%}
@@ -63,17 +76,21 @@
     #strip button {padding:2px; min-width:0}
     #strip button[aria-current=true] {background:#6a4a60; border-color:var(--gold)}
     #strip img {display:block; width:100%}
-    #tiles {display:grid;grid-template-columns:repeat(8,minmax(0,1fr)); gap:8px; padding:16px}
-    #tiles a {display:grid; text-decoration:none; color:var(--muted); font-size:.82rem; text-align:center;
-               background:#382746; border-radius:12px; padding:8px 0; overflow-wrap:anywhere}
-    #tiles a:hover {background:#533858;color:var(--gold)}
-    #tiles img {width:80%; margin:auto}
-    #scenes img {display:block;width:100%;height:auto}
+    .prop-work {display:grid; grid-template-columns:30% minmax(0,1fr)}
+    #tiles {display:grid; grid-template-columns:repeat(8,minmax(0,1fr)); gap:8px; padding:16px; text-align:center}
+    #tiles button {width:100%; padding:4px; background:#382746}
+    #tiles button[aria-pressed=true] {background:#6a4a60; border-color:var(--gold)}
+    #tiles a {display:block; text-decoration:none; color:var(--muted); font-size:.82rem; overflow-wrap:anywhere}
+    #tiles a:hover {text-decoration:underline; color:var(--gold)}
+    #tiles img {display:block; width:100%}
+    #scenes .measure {display:inline-block; margin-left:8px}
     #scenes article {margin:0 0 24px;padding:12px}
     #scenes nav {margin:0 4px 12px;gap:10px}
     #scenes strong {margin-right:auto}
     #scenes output {font-variant-numeric:tabular-nums}
-    .landscape {border-radius:12px;overflow:hidden;display:block}
+    .landscape {border-radius:12px; background:var(--bg)}
+    .landscape.native {max-height:clamp(220px,56vh,580px)}
+    .landscape:not(.native) img,.panels img {display:block; width:100%; height:auto}
     .panels {display:flex;gap:5px;margin-top:8px}
     .panels button {flex:1; min-width:0; padding:2px; border-radius:7px; overflow:hidden}
     .panels button:not([aria-pressed=true]) img {opacity:.7}
@@ -83,10 +100,11 @@
     @media (max-width:760px) {
       main {padding:16px}
       .work {grid-template-columns:1fr; margin-top:16px}
-      .stage {min-height:304px}
-      #pose {max-height:238px; width:auto}
+      .stage .window {flex-basis:220px}
       .editor {padding:16px}
-      #tiles {grid-template-columns:repeat(4,1fr);padding:8px}
+      .prop-work {grid-template-columns:1fr}
+      #tiles {grid-template-columns:repeat(4,minmax(0,1fr)); padding:8px; max-height:42vh; overflow:auto}
+      #scenes strong {width:100%}
       .panels {gap:2px}
       .panels img {height:44px;object-fit:cover}
       #scenes nav {font-size:.9rem;gap:8px}
@@ -109,8 +127,12 @@
   </header>
   <section class="work card" id="sprites" aria-label="Animation preview">
     <div class="stage" id="stage">
-      <output id="counter" aria-live="off"></output>
-      <img id="pose" width="192" height="192" alt="">
+      <div class="controls">
+        <output id="counter" aria-live="off"></output>
+        <button class="pixels">1:1 pixels</button>
+      </div>
+      <div class="window" role="region" aria-label="Animation detail"><img id="pose" alt=""></div>
+      <p class="measure"></p>
       <a id="frame" download></a>
     </div>
     <div class="editor">
@@ -139,8 +161,19 @@
     </div>
   </section>
   <div class="heading" id="props"><h2>Props &amp; HUD</h2><nav aria-label="Prop files"><a href="props.png">Prop sheet</a><a href="props.svg">SVG</a></nav></div>
-  <section class="card" id="tiles" aria-label="Download a prop"></section>
-  <section id="scenes"><div class="heading"><h2>Rooms</h2><p>Select a panel to preview it at 1440 × 405 pixels.</p></div></section>
+  <section class="card prop-work" aria-label="Prop preview">
+    <div class="stage" id="propStage">
+      <div class="controls">
+        <strong id="propName" aria-live="polite"></strong>
+        <button class="pixels">1:1 pixels</button>
+      </div>
+      <div class="window" role="region" aria-label="Prop detail"><img id="propImage" alt=""></div>
+      <p class="measure"></p>
+      <a id="propFile" download></a>
+    </div>
+    <div id="tiles" role="group" aria-label="Select a tile to preview or its name to download"></div>
+  </section>
+  <section id="scenes"><div class="heading"><h2>Rooms</h2><p>Use 1:1 pixels and scroll inside a panel to explore the details.</p></div></section>
   <p>Generated by <code>make art-export</code>. 100% speed follows the game’s 60 Hz clock. Downloads keep the original orientation.</p>
 </main>
 <script>
@@ -148,7 +181,44 @@
   const el = id => document.getElementById(id);
   const title = word => word[0].toUpperCase() + word.slice(1);
   const sheets = new Map(atlas.sheets.flatMap(sheet =>
-    sheet.frames.map(frame => [frame.name,{...frame,file:sheet.file}])));
+    sheet.frames.map(frame => [frame.name,{...frame,file:sheet.file,logical:sheet.logical}])));
+
+  // One source pixel occupies one display pixel, even after moving between monitors.
+  function displayScale() {
+    const dpr = window.devicePixelRatio || 1;
+    document.documentElement.style.setProperty('--pixel', 1 / dpr + 'px');
+    matchMedia(`(resolution: ${dpr}dppx)`).addEventListener('change',displayScale,{once:true});
+  }
+  displayScale();
+
+  function detail(container,label) {
+    const view = container.querySelector('.window');
+    const button = container.querySelector('.pixels');
+    const measure = container.querySelector('.measure');
+    measure.title = 'PNG dimensions, drawing dimensions and source pixels per drawing unit';
+    button.title = 'Show one source pixel per display pixel';
+    button.setAttribute('aria-label', '1:1 pixels for ' + label);
+    button.setAttribute('aria-pressed', false);
+    button.onclick = () => {
+      const active = view.classList.toggle('native');
+      button.setAttribute('aria-pressed',active);
+      if (!view.matches('a')) view.tabIndex = active ? 0 : -1;
+      if (active) {
+        view.scrollLeft = (view.scrollWidth - view.clientWidth) / 2;
+        view.scrollTop = (view.scrollHeight - view.clientHeight) / 2;
+      }
+    };
+    return (w,h,[u,v]) => {
+      const density = Number((w / u).toFixed(2));
+      const text = `${w} × ${h} px · ${u} × ${v} units · ${density}×`;
+      if (text === measure.textContent) return;
+      measure.textContent = text;
+      view.style.setProperty('--w',w);
+      view.style.setProperty('--h',h);
+    };
+  }
+  const frameSize = detail(el('stage'),'the current frame');
+  const propSize = detail(el('propStage'),'the selected prop');
   let frames, current, action, timer, clip, ends, duration;
   let position = 0, last = 0;
   let playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -165,11 +235,12 @@
   }
   function show(i) {
     current = (i + frames.length) % frames.length;
-    const {name, file, rect:[x,y,w,h]} = sheets.get(frames[current]);
+    const {name, file, logical, rect:[x,y,w,h]} = sheets.get(frames[current]);
+    frameSize(w,h,logical);
     el('pose').src = el('frame').href = 'actors/' + name + '.png';
     el('pose').alt = name;
     el('frame').textContent = '↓ ' + name + '.png';
-    el('counter').textContent = `Frame ${current + 1} / ${frames.length}　·　${w} × ${h}　·　${clip.ticks[current]} ticks`;
+    el('counter').textContent = `Frame ${current + 1} / ${frames.length} · ${clip.ticks[current]} ticks`;
     el('sheet').href = file;
     el('sheet').textContent = file;
     el('sheet').title = `x ${x}, y ${y}, width ${w}, height ${h}`;
@@ -269,28 +340,50 @@
   }
   window.addEventListener('hashchange',navigate);
   navigate();
+  let selectedProp;
   for (const name of atlas.props) {
+    const tile = document.createElement('div');
+    const button = document.createElement('button');
     const link = document.createElement('a');
     const image = new Image();
     link.href = image.src = 'props/' + name + '.png';
-    image.alt = '';
     link.download = '';
-    link.append(image, name);
-    el('tiles').append(link);
+    link.textContent = '↓ ' + name;
+    image.alt = 'Preview ' + name;
+    button.append(image);
+    button.setAttribute('aria-pressed',false);
+    button.onclick = () => {
+      selectedProp?.setAttribute('aria-pressed',false);
+      selectedProp = button;
+      button.setAttribute('aria-pressed',true);
+      const {logical,rect:[,,w,h]} = sheets.get(name);
+      propSize(w,h,logical);
+      el('propName').textContent = title(name);
+      el('propImage').alt = name;
+      el('propImage').src = el('propFile').href = 'props/' + name + '.png';
+      el('propFile').textContent = '↓ ' + name + '.png';
+    };
+    tile.append(button,link);
+    el('tiles').append(tile);
+    if (!selectedProp) button.click();
   }
+  const [panelW,panelH] = atlas.panel_size;
   for (const [index,room] of atlas.scenes.entries()) {
     const panels = atlas.panels[index];
     const label = title(room);
     const entry = document.createElement('article');
     entry.className = 'card';
     entry.setAttribute('aria-label',label);
-    entry.innerHTML = `<nav aria-label="${label} panels"><strong>${label}</strong>
+    entry.innerHTML = `<nav aria-label="${label} panels">
+        <strong>${label} <span class="measure"></span></strong>
+        <button class="pixels">1:1 pixels</button>
         <button class="panel-step" aria-label="Previous panel">←</button>
         <output></output>
         <button class="panel-step" aria-label="Next panel">→</button>
         <a class="png">PNG</a><a class="svg">SVG</a></nav>
-      <a class="landscape"><img width="1440" height="405"></a>
+      <a class="landscape window"><img width="${panelW}" height="${panelH}"></a>
       <div class="panels"></div>`;
+    detail(entry,label)(panelW,panelH,atlas.panel_logical);
     const preview = entry.querySelector('.landscape');
     const thumbnails = entry.querySelector('.panels');
     let selected = 0;
@@ -301,7 +394,7 @@
       preview.href = entry.querySelector('.png').href = name + '.png';
       entry.querySelector('.svg').href = name + '.svg';
       preview.firstChild.src = name + '.png';
-      preview.firstChild.alt = `${label} panel ${selected + 1}, full size`;
+      preview.firstChild.alt = `${label} panel ${selected + 1}, open original PNG`;
       for (const [n,button] of [...thumbnails.children].entries()) {
         button.setAttribute('aria-pressed', n === selected);
       }
@@ -310,7 +403,7 @@
       const thumb = document.createElement('button');
       thumb.setAttribute('aria-label', `Show ${label} panel ${i + 1}`);
       thumb.title = name + '.png';
-      const image = new Image(1440,405);
+      const image = new Image(panelW,panelH);
       image.src = name + '.png';
       image.alt = '';
       thumb.append(image);

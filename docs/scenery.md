@@ -11,17 +11,20 @@ In `bedroom()`, change `bedsideLamp(80, 155, 1.03)` to
 `bedsideLamp(68, 155, 0.9)`. The lamp moves 12 units to the left and shrinks.
 Its base stays on the bedside table because the drawing uses the centre of
 the base as its origin. Run `make art-rooms` and inspect
-[bedroom.png](../game/assets/bedroom.png).
+[the first strip](../game/assets/bedroom-part-1.png).
 
 ## Arrange a room
 
 Each room spans 4,800 × 270 units. Its backdrop uses five 960 × 270 panels.
-The first file uses just the room name, such as `bedroom.png`. The remaining
-ones use suffixes from `-2` through `-5`. The camera shows 480 units at a time.
-Measure x from the left and y **down** from the top. The floor covers the
-bottom 36 units. Leave space near the upper corners for the HUD. Each PNG
-measures 1440 × 405 pixels, so you can keep using game coordinates while
-drawing.
+The camera shows 480 units at a time. Measure x from the left and y **down**
+from the top. The floor covers the bottom 36 units. Leave space near the
+upper corners for the HUD.
+
+At the [1080p target](fidelity.md), each panel measures 3840 × 1080 pixels.
+The generator cuts it into four 960 × 1080 strips. The first Bedroom panel
+uses `bedroom-part-1.png` through `bedroom-part-4.png`. The next starts with
+`bedroom-2-part-1.png`. Run `make art-export` to see whole panels in
+`data/art/index.html` and check their edges at **1:1 pixels**.
 
 Choose a drawing function using the table below. Each draws from back to
 front. The shared `passage()` helper adds a wooden post to the left edge of
@@ -49,8 +52,10 @@ collision surfaces and use y measured **up** from the bottom. A shelf whose
 base is at 116 and whose height is 10 has a top edge at 270 − 116 − 10 = 144
 in the drawing.
 
-The sofas are scenery. Brush Buddy has his own [sprite sheet](../game/assets/brush-buddy.png)
-and can move independently. When rearranging the first sofa, also move the `buddy`
+The sofas are scenery. Brush Buddy moves independently. His poses span
+[sheet one](../game/assets/brush-buddy-1.png) and
+[sheet two](../game/assets/brush-buddy-2.png).
+When rearranging the first sofa, also move the `buddy`
 point in [lounge.json](../game/levels/lounge.json) and check the
 [interaction](gameplay.md#wake-buddy) in the actual game. The room artwork
 in the viewer shows the background layer alone.
@@ -64,7 +69,8 @@ pickups, and cosmetic visitors in game coordinates. Keep each hazard's
 visible bounds aligned with the F4 collision overlay.
 
 Use [props.mjs](../game/art/props.mjs) for static platforms and HUD tiles.
-Each tile draws on a 64 × 64 grid. For a new tile add its drawing to `tiles`
+Each 64 × 64 drawing fills a 256 × 256 pixel crop on the
+[prop sheet](../game/assets/props.png). For a new tile add its drawing to `tiles`
 and add its lowercase name to `propNames` at the same position in
 [layout.mjs](../game/art/layout.mjs). Run `make art-props art-export` and check
 the viewer. Reference the generated `prop::NAME` from `draw.rs` for sprites

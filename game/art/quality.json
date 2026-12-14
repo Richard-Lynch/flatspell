@@ -1,0 +1,22 @@
+{
+  "target": [1920, 1080],
+  "profiles": {
+    "default": "auto",
+    "full": 1,
+    "lite": 2
+  },
+  "panel_columns": 4,
+  "padding": 2,
+  "portrait": [10.75, 4.5, 26.5, 26.5],
+  "drawing": {
+    "players": { "cell": 240, "columns": 4, "rows": 4, "anchor": [24, 46] },
+    "pests": { "cell": 224, "columns": 4, "rows": 4 },
+    "wisp": { "cell": 192, "columns": 5, "rows": 2 },
+    "brush-buddy": { "cell": 192, "columns": 6, "rows": 4 },
+    "magic": { "cell": 192, "columns": 5, "rows": 4 },
+    "loot": { "cell": 160, "columns": 6, "rows": 5 },
+    "fixtures": { "cell": 216, "columns": 5, "rows": 4 },
+    "ambient": { "cell": 144, "columns": 6, "rows": 5 },
+    "props": { "cell": 256, "columns": 8 }
+  }
+}
