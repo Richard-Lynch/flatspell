@@ -91,13 +91,13 @@ See [gameplay](gameplay.md) to expose another value or change a default.
 
 | Play test | Evidence |
 | --- | --- |
-| `make test-native` | Eighteen fresh GPU captures in `logs/native-*.png`, including inspector and victory |
-| `make test-app` | Launch the packaged release in an empty working directory and replay through victory |
+| `make test-native` | Twenty-four fresh GPU captures in `logs/native-*.png`, including inspector and victory |
+| `make test-app` | Play the packaged release through victory in an empty folder and verify the save on relaunch |
 | `make manifest` | Validate sheet dimensions, clips, room order, timing and malformed examples |
 | `make test-remote` | Changing live stats during a replay, transcript in `logs/remote-test.log` |
 | `make test-web` | Real input and rendered pixels in Chrome, see [browser checks](browser-test.md) |
 | `make test-gallery` | All exported animations and controls in offline Chrome |
-| `make preview` | Refresh the README image after a passing desktop replay |
+| `make preview` | Refresh the title, room picker and bedroom images after a passing desktop replay |
 
 The desktop test renders to a texture and advances four fixed ticks per
 frame. This lets it run without a visible window, so use `make run` for
@@ -109,8 +109,9 @@ Review the captures for composition, text and legibility after art changes.
 
 ## Update code, dependencies and Copier
 
-- **New feature** · Start with `make branch NAME=feat/attic`. Edit the source,
-  tests and relevant guide. See [gameplay](gameplay.md) for rooms, enemies
+- **New feature** · From the primary checkout run `make worktree NAME=attic`.
+  Follow the [worktree guide](workflow.md) to set up the new checkout. Edit
+  the source, tests and relevant guide. See [gameplay](gameplay.md) for rooms, enemies
   and stats. Use `make docs-index` after changing directory purpose files.
 - **Dependencies** · On a clean topic branch use `make bump-deps`. This
   updates compatible Cargo and npm resolutions, syncs the bindgen tool and
@@ -155,7 +156,9 @@ completed task in the PR body. Check the issue state after merging.
 Write the PR body to `logs/pr.md` first. Use `make pr-view PR=12`, `make ci`,
 `make ci-watch RUN=1234` or `make ci-log RUN=1234` with the actual identifiers.
 After review and green core, native and browser checks, use `make merge PR=12`
-from the matching branch and `make sync` to fast-forward the checkout.
+from the matching branch. In the primary checkout, run `make sync` to
+fast-forward main, then [import the tested packages](workflow.md#test-and-release)
+with `make adopt-tested NAME=attic`, replacing `attic` with your topic name.
 Use `make pr-note PR=12 FILE=logs/proof.md` to post test results, screenshot
 links and verification of the [local redeployment](deploy.md) on each release.
 Keep private paths, private URLs and player data out of the evidence.

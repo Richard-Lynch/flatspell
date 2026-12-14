@@ -8,6 +8,10 @@ compiled into the game, so rebuild after editing it.
 
 ## Play the route
 
+Select **New game** or **Continue**. For a single room, use **Choose room**
+from the title or pause menu. [Practice and saves](saves.md) explains how
+to return to a campaign.
+
 Collect the three stars in each room, then walk through the glowing door on
 the right. Follow the nuggets to find good jumping spots. Only the leader
 collides with the world. Richie and Iulia share hearts, loot and a spell
@@ -21,7 +25,7 @@ cooldown, so you can change lead even during a jump.
 | **Space** | Cast a die as Richie or a forward missile as Iulia. Hold to repeat |
 | **E** | Cast Iulia's missile straight up |
 | **J** | Switch the leader |
-| **R** | Retry the room. After winning, start another run |
+| **R** | Retry the room. After winning, use the title screen to start another run |
 
 On a controller, use the left stick or D-pad for movement and ducking. The
 four face buttons jump (bottom), cast (left), switch (top) and cast upwards
@@ -32,7 +36,8 @@ four face buttons jump (bottom), cast (left), switch (top) and cast upwards
 Start with `make run`. Toggle **F3** and change `gravity` or `jump_speed`.
 Pause with **P** and press **.** to see a single tick at a time. **F4** marks
 solid sides, one-way tops, hazards, enemies, pickups and the active spell.
-Edits are temporary. To keep a value, set it in `Tuning::default` in
+[Practice](saves.md) keeps your tuning experiments out of the campaign save.
+To change a default, set it in `Tuning::default` in
 [movement.rs](../game/src/movement.rs). **F8** starts a fresh replay with
 the default tuning. Press **F8** again to take over at the current location.
 

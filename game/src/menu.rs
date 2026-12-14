@@ -1,0 +1,419 @@
+//! Keyboard, controller and pointer navigation share the same visible options.
+//! Presentation lives in menu_view. None means the game owns input.
+use crate::{HEIGHT, Session, WIDTH, slot::Slot};
+use bevy::prelude::*;
+use flatspell::{Game, ROOM_COUNT, Status};
+
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub enum Page {
+    #[default]
+    Title,
+    Pause,
+    Dead,
+    Won,
+    Rooms,
+    Controls,
+    Files,
+    Confirm(Action),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Action {
+    Start,
+    Continue,
+    Resume,
+    Retry,
+    Title,
+    Rooms,
+    Practice(usize),
+    Controls,
+    Files,
+    BackUp,
+    Restore,
+    Import,
+    Export,
+    Replay,
+    Back,
+    Confirm,
+}
+
+impl Action {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Start => "New game",
+            Self::Continue => "Continue",
+            Self::Resume => "Resume",
+            Self::Retry => "Retry room",
+            Self::Title => "Title screen",
+            Self::Rooms => "Choose room",
+            Self::Practice(_) => "Practice",
+            Self::Controls => "Controls",
+            Self::Files => "Save files",
+            Self::BackUp => "Make backup",
+            Self::Restore => "Restore backup",
+            Self::Import => "Import file",
+            Self::Export => "Export file",
+            Self::Replay => "Watch replay",
+            Self::Back => "Back",
+            Self::Confirm => "Confirm",
+        }
+    }
+}
+
+#[derive(Default)]
+pub struct Menu {
+    pub page: Option<Page>,
+    pub focus: usize,
+    pub clock: u64,
+    pub practice: bool,
+    pub slot: Slot,
+    pub guard: bool,
+    root: Page,
+    previous: usize,
+    cursor: Option<Vec2>,
+    pub tilted: bool,
+}
+
+pub struct Button {
+    pub action: Action,
+    pub centre: Vec2,
+    pub size: Vec2,
+}
+
+impl Button {
+    fn new(action: Action, x: f32, y: f32, width: f32, height: f32) -> Self {
+        Self {
+            action,
+            centre: vec2(x, y),
+            size: vec2(width, height),
+        }
+    }
+}
+
+impl Menu {
+    pub fn open(&mut self, page: Page) {
+        if matches!(page, Page::Pause | Page::Title | Page::Dead | Page::Won) {
+            self.root = page;
+        } else if !matches!(page, Page::Confirm(_)) && !matches!(self.page, Some(Page::Confirm(_)))
+        {
+            self.previous = self.focus;
+        }
+        self.page = Some(page);
+        self.focus = 0;
+        info!("FLATSPELL menu={page:?}");
+    }
+
+    pub fn title_scene(&self) -> bool {
+        self.page.is_some() && self.root == Page::Title
+    }
+
+    pub fn close(&mut self) {
+        self.page = None;
+        self.guard = true;
+        self.focus = 0;
+    }
+
+    pub fn buttons(&self) -> Vec<Button> {
+        use Action::*;
+        let Some(page) = self.page else { return vec![] };
+        let mut items = Vec::new();
+        let saved = self.slot.current.is_some();
+        let mut column = |actions: &[Action], x, top, width, height, gap| {
+            for (index, &action) in actions.iter().enumerate() {
+                items.push(Button::new(
+                    action,
+                    x,
+                    top - index as f32 * gap,
+                    width,
+                    height,
+                ));
+            }
+        };
+        match page {
+            Page::Title => {
+                let mut actions = vec![Start, Rooms, Controls, Files, Replay];
+                if saved {
+                    actions.insert(0, Continue);
+                }
+                column(
+                    &actions,
+                    365.,
+                    if saved { 216. } else { 201. },
+                    151.,
+                    26.,
+                    30.,
+                );
+            }
+            Page::Pause => column(
+                &[Resume, Retry, Rooms, Controls, Title],
+                240.,
+                169.,
+                146.,
+                23.,
+                26.,
+            ),
+            Page::Dead => column(&[Retry, Rooms, Title], 240., 137., 149., 23., 28.),
+            Page::Won => column(&[Title, Rooms, Replay], 240., 137., 149., 23., 28.),
+            Page::Controls => column(&[Back], 240., 50., 116., 22., 0.),
+            Page::Files => {
+                let mut actions = Vec::new();
+                if saved {
+                    actions.extend([Export, BackUp]);
+                }
+                if self.slot.backup.is_some() {
+                    actions.push(Restore);
+                }
+                actions.extend([Import, Back]);
+                column(&actions, 240., 166., 146., 21., 24.);
+            }
+            Page::Rooms => {
+                let stride = 430. / ROOM_COUNT as f32;
+                for i in 0..ROOM_COUNT {
+                    items.push(Button::new(
+                        Practice(i),
+                        25. + (i as f32 + 0.5) * stride,
+                        134.,
+                        stride - 10.,
+                        112.,
+                    ));
+                }
+                items.push(Button::new(Back, 240., 45., 115., 21.));
+            }
+            Page::Confirm(_) => {
+                items.push(Button::new(Back, 178., 98., 108., 24.));
+                items.push(Button::new(Confirm, 302., 98., 108., 24.));
+            }
+        }
+        items
+    }
+
+    fn navigate(
+        &mut self,
+        keys: &ButtonInput<KeyCode>,
+        pad: Option<&Gamepad>,
+        point: Option<Vec2>,
+        click: bool,
+    ) -> Option<Action> {
+        use GamepadButton as Pad;
+        use KeyCode::*;
+        let buttons = self.buttons();
+        let count = buttons.len();
+        self.focus = self.focus.min(count - 1);
+        let tap = |b| pad.is_some_and(|p| p.just_pressed(b));
+        let stick = pad.map_or(Vec2::ZERO, Gamepad::left_stick);
+        let tilt = if stick.x.abs() > stick.y.abs() {
+            stick.x
+        } else {
+            -stick.y
+        };
+        let flick = !self.tilted && tilt.abs() > 0.55;
+        self.tilted = flick || self.tilted && tilt.abs() > 0.28;
+        if self.cursor != point || click {
+            self.cursor = point;
+            if let Some(i) = point.and_then(|p| {
+                buttons
+                    .iter()
+                    .position(|b| Rect::from_center_size(b.centre, b.size).contains(p))
+            }) {
+                self.focus = i;
+                if click {
+                    return Some(buttons[i].action);
+                }
+            }
+        }
+        if keys.just_pressed(Escape) || tap(Pad::East) {
+            return Some(Action::Back);
+        }
+        if keys.any_just_pressed([KeyS, ArrowDown, KeyD, ArrowRight])
+            || tap(Pad::DPadDown)
+            || tap(Pad::DPadRight)
+            || (flick && tilt > 0.)
+        {
+            self.focus = (self.focus + 1) % count;
+        } else if keys.any_just_pressed([KeyW, ArrowUp, KeyA, ArrowLeft])
+            || tap(Pad::DPadUp)
+            || tap(Pad::DPadLeft)
+            || (flick && tilt < 0.)
+        {
+            self.focus = (self.focus + count - 1) % count;
+        }
+        if keys.any_just_pressed([Enter, NumpadEnter, Space]) || tap(Pad::South) {
+            return Some(buttons[self.focus].action);
+        }
+        None
+    }
+}
+
+/// Map the pointer through the same 16:9 viewport as stage::fit, ignoring letterboxes.
+pub fn pointer(window: &Window, pos: Vec2) -> Option<Vec2> {
+    let size = window.size();
+    let logical = vec2(WIDTH, HEIGHT);
+    let scale = (size / logical).min_element();
+    if scale <= 0. {
+        return None;
+    }
+    let point = (pos - 0.5 * (size - logical * scale)) / scale;
+    Rect::from_corners(Vec2::ZERO, logical)
+        .contains(point)
+        .then_some(vec2(point.x, HEIGHT - point.y))
+}
+
+impl Session {
+    pub fn title(testing: bool) -> Self {
+        let mut s = Self::default();
+        #[cfg(not(target_arch = "wasm32"))]
+        let storage = !testing || std::env::var_os("FLATSPELL_SAVE_DIR").is_some();
+        #[cfg(target_arch = "wasm32")]
+        let storage = !testing;
+        if storage {
+            s.menu.slot = Slot::open();
+        }
+        s.menu.open(Page::Title);
+        s
+    }
+
+    pub fn paused(&self) -> bool {
+        self.menu.page.is_some()
+    }
+
+    pub fn remember(&mut self) {
+        if !self.menu.practice && !self.menu.title_scene() {
+            self.menu.slot.remember(&self.game);
+        }
+    }
+
+    fn play(&mut self, game: Game, practice: bool) {
+        self.menu.practice = practice;
+        self.replay = false;
+        self.game = game;
+        self.reset_view();
+        self.started = practice || self.game.tick > 0 || self.game.room_index > 0;
+        self.inspecting = false;
+        self.boxes = false;
+        if self.game.status == Status::Dead {
+            self.retry();
+        } else if self.game.status == Status::Won {
+            self.menu.open(Page::Won);
+        }
+        info!(
+            "FLATSPELL playing={} practice={} active={}",
+            self.game.room.name,
+            practice,
+            crate::NAMES[self.game.active]
+        );
+    }
+
+    pub fn choose(&mut self, action: Action) {
+        use Action::*;
+        let Some(page) = self.menu.page else { return };
+        let slot = &mut self.menu.slot;
+        info!("FLATSPELL choose={action:?}");
+        match action {
+            Back => match page {
+                Page::Pause => self.pause(),
+                Page::Title => {}
+                Page::Dead | Page::Won => self.choose(Title),
+                Page::Confirm(Start) => self.menu.open(Page::Title),
+                Page::Confirm(_) => {
+                    slot.pending = None;
+                    self.menu.open(Page::Files);
+                }
+                _ => {
+                    let focus = self.menu.previous;
+                    self.menu.open(self.menu.root);
+                    self.menu.focus = focus.min(self.menu.buttons().len() - 1);
+                }
+            },
+            Title => {
+                self.remember();
+                self.replay = false;
+                self.inspecting = false;
+                self.boxes = false;
+                self.menu.open(Page::Title);
+            }
+            Start if slot.current.is_some() || slot.damaged => self.menu.open(Page::Confirm(Start)),
+            Start => {
+                let game = Game::new();
+                slot.remember(&game);
+                self.play(game, false);
+            }
+            Continue => {
+                if let Some(game) = slot.current.clone() {
+                    self.play(game, false);
+                }
+            }
+            Resume => self.pause(),
+            Retry => self.retry(),
+            Replay => self.demo(),
+            Rooms => {
+                let room = if self.menu.title_scene() {
+                    self.menu.slot.current.as_ref().map_or(0, |g| g.room_index)
+                } else {
+                    self.game.room_index
+                };
+                self.menu.open(Page::Rooms);
+                self.menu.focus = room;
+            }
+            Practice(i) => {
+                if let Some(game) = Game::practice(i) {
+                    self.play(game, true);
+                }
+            }
+            Controls => self.menu.open(Page::Controls),
+            Files => self.menu.open(Page::Files),
+            Export => slot.transfer_out(),
+            Import => {
+                slot.request_import();
+                if slot.pending.is_some() {
+                    self.menu.open(Page::Confirm(Import));
+                }
+            }
+            BackUp if slot.backup.is_none() => {
+                slot.back_up();
+            }
+            Restore | BackUp => self.menu.open(Page::Confirm(action)),
+            Confirm => {
+                let proposed = match page {
+                    Page::Confirm(Import) => slot.pending.take(),
+                    Page::Confirm(Restore) => slot.backup.clone(),
+                    Page::Confirm(Start) => Some(Game::new()),
+                    Page::Confirm(BackUp) => {
+                        slot.back_up();
+                        self.menu.open(Page::Files);
+                        return;
+                    }
+                    _ => None,
+                };
+                if let Some(game) = proposed {
+                    if slot.replace(&game) {
+                        self.play(game, false);
+                    } else {
+                        self.menu.open(Page::Files);
+                    }
+                }
+            }
+        }
+    }
+
+    pub fn menu_input(
+        &mut self,
+        keys: &ButtonInput<KeyCode>,
+        pad: Option<&Gamepad>,
+        point: Option<Vec2>,
+        click: bool,
+    ) {
+        #[cfg(target_arch = "wasm32")]
+        if let Some(result) = crate::web_save::poll()
+            && self.menu.page == Some(Page::Files)
+        {
+            self.menu.slot.offer(result);
+            if self.menu.slot.pending.is_some() {
+                self.menu.open(Page::Confirm(Action::Import));
+            }
+            return;
+        }
+        if let Some(action) = self.menu.navigate(keys, pad, point, click) {
+            self.choose(action);
+        }
+    }
+}

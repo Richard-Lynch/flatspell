@@ -1,19 +1,22 @@
 //! Fixed-step spell trajectories and contact resolution. A projectile keeps
 //! its own spell and power after the party swaps or a chest buff expires.
 use crate::{CAST_TICKS, DT, ENEMY_HALF_WIDTH, Enemy, Game, Player, Room};
+use serde::{Deserialize, Serialize};
 
 /// The fourth drawing of the cast is where the hand opens.
 pub const RELEASE_TICK: u16 = CAST_TICKS - 6;
 pub const SLAM_RADIUS: f32 = 58.;
 pub const SHOT_RADIUS: f32 = 5.5;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum Spell {
     Die,
     Missile,
 }
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Projectile {
     pub spell: Spell,
     pub powered: bool,
@@ -26,7 +29,8 @@ pub struct Projectile {
     pub trail: [(f32, f32); 7],
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum Effect {
     Ember,
     Bloom,
@@ -37,7 +41,8 @@ pub enum Effect {
     Pickup,
 }
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Impact {
     pub kind: Effect,
     pub x: f32,
@@ -47,6 +52,14 @@ pub struct Impact {
 }
 
 impl Impact {
+    pub(crate) fn valid_for_save(&self, room: &Room) -> bool {
+        // A spell can expire one step beyond a room edge.
+        self.age < 24
+            && (-8.0..=room.width + 8.).contains(&self.x)
+            && (room.floor - 8.0..=4160.).contains(&self.y)
+            && (1.0..=210.).contains(&self.radius)
+    }
+
     pub fn at(kind: Effect, x: f32, y: f32, radius: f32) -> Self {
         Self {
             kind,
@@ -67,6 +80,25 @@ impl Enemy {
 }
 
 impl Projectile {
+    pub(crate) fn valid_for_save(&self, room: &Room) -> bool {
+        let inside = |x, y| (0.0..=room.width).contains(&x) && (room.floor..=300.).contains(&y);
+        (1..=57).contains(&self.age)
+            && inside(self.x, self.y)
+            && self.trail.iter().all(|&(x, y)| inside(x, y))
+            && match self.spell {
+                Spell::Die => {
+                    self.vx.abs() <= 215.
+                        && self.vy.abs() <= 675.
+                        && self.bounces <= 1 + u8::from(self.powered)
+                }
+                Spell::Missile => {
+                    self.bounces == 0
+                        && ((self.vx.abs() == 345. && self.vy == 0.)
+                            || (self.vx == 0. && self.vy == 345.))
+                }
+            }
+    }
+
     fn cast(p: Player, active: usize, powered: bool) -> Self {
         let (spell, vx, vy) = match (active, p.upcast) {
             (0, _) => (Spell::Die, 215. * p.facing, 171.),

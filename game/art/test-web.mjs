@@ -71,9 +71,9 @@ async function exercise(page, log) {
 
   // Keep markers emitted during screenshots. A key must produce a new marker
   // after keydown, even when the same action has already occurred.
-  async function expect(marker, since = 0) {
+  async function expect(marker, since = 0, limit = deadline) {
     log(`Waiting for ${marker}`);
-    while (Date.now() < deadline) {
+    while (Date.now() < limit) {
       if (error) throw error;
       const i = markers.findIndex((line, index) =>
         index >= since && line.includes(`FLATSPELL ${marker}`));
@@ -86,7 +86,7 @@ async function exercise(page, log) {
     const start = markers.length;
     await page.keyboard.down(key);
     try {
-      return await expect(marker, start);
+      return await expect(marker, start, Date.now() + 20_000);
     } finally {
       await page.keyboard.up(key);
     }
@@ -112,6 +112,28 @@ async function exercise(page, log) {
     throw new Error(`Missing or stale ${name} frame (${details})`);
   }
 
+  async function click(x, y, marker) {
+    const box = await canvas.boundingBox();
+    const start = markers.length;
+    await page.mouse.move(box.x + box.width * x / 480, box.y + box.height * (1-y/270));
+    await page.mouse.down();
+    try {
+      await expect(marker, start, Date.now() + 20_000);
+    } finally {
+      await page.mouse.up();
+    }
+  }
+  const current = () => page.evaluate(() => localStorage.getItem('flatspell.save'));
+  const backup = () => page.evaluate(() => localStorage.getItem('flatspell.save.backup'));
+  async function offer(buffer, expected) {
+    const [chooser] = await Promise.all([
+      page.waitForEvent('filechooser', {timeout: 15_000}),
+      click(240, 94, 'choose=Import'),
+    ]);
+    const start = markers.length;
+    await chooser.setFiles({name:'copy.json', mimeType:'application/json', buffer});
+    await expect(`import_valid=${expected}`, start, Date.now() + 15_000);
+  }
   const origin = `http://127.0.0.1:${server.address().port}`;
   await page.route('**/*', route => {
     if (new URL(route.request().url()).origin === origin) return route.continue();
@@ -122,7 +144,23 @@ async function exercise(page, log) {
   await expect('ready');
   await expect('room=Bedroom');
   await canvas.focus();
-  const bedroom = await capture('bedroom');
+  const title = await capture('title');
+  assert.equal(await current(), null, 'Empty title must not write to storage');
+  await click(365, 141, 'menu=Controls');
+  await capture('controls', title);
+  await press('Escape', 'menu=Title');
+  await click(365, 171, 'menu=Rooms');
+  await capture('rooms', title);
+  await click(383, 134, 'playing=Kitchen practice=true');
+  await press('KeyP', 'paused=true');
+  await click(240, 117, 'menu=Rooms');
+  await click(240, 134, 'playing=Lounge practice=true');
+  await press('KeyP', 'paused=true');
+  await click(240, 65, 'menu=Title');
+  assert.equal(await current(), null, 'Practice must not create a campaign');
+  await press('Space', 'playing=Bedroom practice=false');
+  const bedroom = await capture('bedroom', title);
+  assert(!markers.some(m => m.includes('FLATSPELL attack')), 'Selecting Play cast a spell');
   const version = await canvas.evaluate(element => {
     const gl = element.getContext('webgl2');
     return gl && !gl.isContextLost() && gl.getParameter(gl.VERSION);
@@ -137,8 +175,50 @@ async function exercise(page, log) {
   await press('KeyE', 'upcast');
   await press('KeyP', 'paused=true');
   await capture('paused');
+  const saved = await current();
+  assert.equal(JSON.parse(saved).state.active, 1);
+  await click(240, 65, 'menu=Title');
+  const previous = markers.length;
+  await page.reload({waitUntil:'domcontentloaded'});
+  await expect('ready', previous, Date.now() + 30_000);
+  await canvas.focus();
+  await press('Enter', 'playing=Bedroom practice=false active=Iulia');
+  await press('KeyP', 'paused=true');
+  await click(240, 65, 'menu=Title');
+  const before = await current();
+  assert(JSON.parse(before).state.tick >= JSON.parse(saved).state.tick);
+  await click(365, 186, 'menu=Confirm(Start)');
+  await capture('confirm', title);
+  await press('Escape', 'menu=Title');
+  assert.equal(await current(), before);
+  await click(365, 96, 'menu=Files');
+  const [download] = await Promise.all([
+    page.waitForEvent('download', {timeout: 15_000}),
+    click(240, 166, 'choose=Export'),
+  ]);
+  assert.equal(download.suggestedFilename(), 'flatspell-save.json');
+  const bytes = await readFile(await download.path());
+  assert.equal(bytes.toString(), before);
+  await writeFile(join(logs, 'from-browser.json'), bytes);
+  await click(240, 142, 'choose=BackUp');
+  assert.equal(await backup(), before);
+  await capture('files', title);
+  for (const bad of [Buffer.from('{}'), Buffer.alloc(65537), Buffer.from([0xff])]) {
+    await offer(bad, false);
+    assert.equal(await current(), before);
+  }
+  await offer(bytes, true);
+  await press('Escape', 'menu=Files');
+  assert.equal(await current(), before, 'Import must wait for confirmation');
+  const native = await readFile(join(logs, 'from-native.json'));
+  await offer(native, true);
+  await click(302, 98, 'playing=Lounge practice=false active=Iulia');
+  assert.equal(await current(), native.toString(), 'Native to browser transfer changed the saved tick');
+  assert.equal(await backup(), before);
+  await press('KeyP', 'paused=true');
   await press('KeyP', 'paused=false');
   const replay = await press('F8', 'replay');
+  const checkpoint = await current();
   const loungeStart = await expect('room=Lounge', replay);
   const lounge = await capture('lounge', bedroom);
   const joined = await expect('buddy=joined', loungeStart);
@@ -146,6 +226,7 @@ async function exercise(page, log) {
   await capture('kitchen', lounge);
   await expect('won', kitchenStart);
   await capture('won');
+  assert.equal(await current(), checkpoint, 'Replay overwrote the campaign');
   if (error) throw error;
 }
 
@@ -166,7 +247,7 @@ try {
   });
   page = await browser.newPage({ viewport: { width: 1200, height: 675 }, serviceWorkers: 'block' });
   await exercise(page, log);
-  console.log('Chrome passed WebGL 2, controls and three-room replay. See logs/web-*.png');
+  console.log('Chrome passed WebGL 2, menus, room switching, reload, backup, transfers, controls and three-room replay. See logs/web-*.png');
 } catch (reason) {
   log(reason.stack || String(reason));
   console.error(transcript.slice(-30).join('\n'));

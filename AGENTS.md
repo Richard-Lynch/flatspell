@@ -21,10 +21,17 @@ frontmatter (a flat subset: `key: value` or `key: [a, b]`, one per line):
   Use `make setup` once. The desktop GPU, Rust, WebGL and art targets run on the host.
   Keep tools checkout-local under `data/` and `game/art/node_modules/`. Template checks
   and Git hooks run in the devcontainer. Use `make check` before declaring work done.
-- Work on `make branch NAME=feat/description`. Review `make status` and `make stage` before
-  `make commit MSG="..."`. Use `make push` and `make pr MSG="..." FILE=logs/pr.md` only
-  when publication is authorised. Wait for green CI with `make checks`. The protected
-  branch only accepts squash merges. See [development](docs/development.md).
+- Keep the annotated `stable` tag fixed on the verified menu release. **After stable,
+  each change needs its own issue, worktree, topic branch and reviewed PR.** From the
+  primary checkout run `make worktree NAME=description`. Attach the printed path to the
+  conversation, then work in that checkout on `feat/description`. Keep builds sequential
+  across worktrees because they share Rust caches. Reserve the primary checkout for
+  `main`, `make sync` and deployment. See [workflow](docs/workflow.md).
+- Review `make status`, `make stage` and `make staged` before `make commit MSG="..."`.
+  Use `make push` and `make pr MSG="..." FILE=logs/pr.md` only when publication is
+  authorised. Link the issue, wait for green CI with `make checks`, and record passing
+  evidence before closing it. The protected branch accepts squash merges only.
+  See [development](docs/development.md).
 - **Lifecycles** (add a stack or module, take a template release, clean up...) are listed in
   `docs/template/lifecycles.md`, each with its make target and the `.claude/skills/template-*`
   skill that drives it: use them rather than the tools underneath.

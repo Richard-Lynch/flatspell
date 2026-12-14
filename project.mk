@@ -113,7 +113,9 @@ test-web: web ## launch and exercise the WebGL build using Chrome
 	$(MAKE) smoke-web
 	python3 game/tools/deploy.py tested web
 smoke-web: ## exercise the current static site without rebuilding
+	cd game && cargo run --locked --no-default-features --target-dir ../data/sim --example exchange -- write
 	cd game/art && node test-web.mjs
+	cd game && cargo run --locked --no-default-features --target-dir ../data/sim --example exchange -- verify
 verify: check test-deploy test-native test-gallery test-web test-remote ## all checks including both GPU runs
 
 bump-deps: ## update compatible Cargo and npm dependencies, resync tools, then run the gate

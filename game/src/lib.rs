@@ -8,7 +8,9 @@ mod level;
 mod loot;
 pub use loot::{Chest, DROP_TICKS, DropNug, LOCKOUT_TICKS, MAGNET_TICKS, POWER_TICKS};
 mod movement;
+mod save;
 mod sim;
+pub use save::MAX_SAVE_BYTES;
 
 pub use level::{
     BuddySpawn, EnemyKind, EnemySpawn, Hazard, HazardKind, NugTrail, Pickup, PickupKind, Platform,

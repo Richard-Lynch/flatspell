@@ -2772,6 +2772,7 @@ dependencies = [
  "bevy-inspector-egui",
  "serde",
  "serde_json",
+ "wasm-bindgen",
 ]
 
 [[package]]

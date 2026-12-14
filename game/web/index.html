@@ -9,37 +9,154 @@
   <style>
     * { box-sizing: border-box }
     body { margin: 0; background: #140d26; min-height: 100dvh; display: grid; place-items: center;
-           color: #ffe1ac; font: 600 1.05rem system-ui; overflow: hidden }
+           color: #fff0d1; font: 500 1rem/1.5 system-ui; overflow: hidden }
     main { position: relative; width: min(100vw, 177.77778dvh); aspect-ratio: 16/9 }
     canvas { width: 100%; height: 100%; display: block; outline: none; touch-action: none }
-    #notice { position: absolute; inset: 0; display: grid; place-content: center; text-align: center;
-              background: radial-gradient(ellipse, #4c2c4e, #140d26 72%); pointer-events: none }
-    h1 { font-size: clamp(36px, 7vw, 96px); margin: .15em; letter-spacing: -.045em }
-    p { margin: 1em; line-height: 1.55; color: #fbe6d2 }
-    span { color: #84f9dc }
+    #notice { position: fixed; inset: 0; display: grid; place-content: center;
+              padding: 1rem; text-align: center; pointer-events: none;
+              background: radial-gradient(ellipse at 50% 42%, #553153, #241635 50%, #140d26 82%) }
+    .stars { color: #84f9dc; font-size: clamp(20px, 5vmin, 38px) }
+    .stars b { color: #ffce65; margin: 0 .5em; font-size: 1.35em }
+    h1 { font: 900 clamp(42px, 13vmin, 108px)/1.1 ui-rounded, system-ui;
+         margin: 0; letter-spacing: -.05em; color: #ffe1ac; text-shadow: 0 .05em #bb5153, 0 .09em #26152e }
+    #message { margin: 1.1em 0; color: #84f9dc; font-weight: 650 }
+    .keys { display: flex; flex-wrap: wrap; justify-content: center; gap: .65rem 1.15rem;
+            margin: 2vh auto 0; font-size: clamp(13px, 2.3vmin, 16px) }
+    kbd { display: inline-block; background: #372141; border: 1px solid #bd865d;
+          border-bottom-width: 3px; border-radius: .4em; margin-right: .14em;
+          padding: .15em .45em; font: 700 1em system-ui; color: #ffdf97 }
+    dialog { background: #2a193c; border: 2px solid #ffba74; color: inherit; width: min(25rem, 92vw);
+             border-radius: 1rem; padding: 1.6rem; box-shadow: 0 1.25rem 5rem #140d26 }
+    dialog::backdrop { background: #100b21c7 }
+    dialog h2 { margin: 0; color: #ffdf97 }
+    input { color: inherit; width: 100%; font: inherit }
+    input::file-selector-button, button { font: 700 1rem system-ui; padding: .6em .8em; border: 0;
+                                         border-radius: .45rem; background: #84f9dc; color: #211128;
+                                         cursor: pointer }
+    button { background: #ffe1ac; margin-top: 1.25rem }
+    dialog :focus-visible { outline: 3px solid #fff; outline-offset: 4px }
   </style>
 </head>
 <body>
   <main>
-    <canvas id="game" tabindex="0" aria-label="Flatspell. A and D to move, W to jump, S to crouch or slide, Space to cast, J to swap, S in midair to slam as Richie, E to fire upwards as Iulia, P to pause."></canvas>
-    <div id="notice" role="status">
-      <span>✦　★　✦</span>
+    <canvas id="game" tabindex="0" aria-label="Flatspell game" aria-describedby="controls"
+            aria-busy="true">Flatspell needs a browser with WebGL 2.</canvas>
+    <p id="controls" hidden>
+      Move with A and D. Press W to jump, S to crouch or slide, Space to cast and J to swap.
+      As Richie, press S in midair to slam. As Iulia, press E to fire upwards. P pauses play.
+    </p>
+    <div id="notice">
+      <div class="stars" aria-hidden="true">✦<b>★</b>✦</div>
       <h1>Flatspell</h1>
-      <p>Waking up the apartment…</p>
+      <p id="message" role="status">Waking up the apartment…</p>
+      <noscript>Enable JavaScript to play.</noscript>
+      <div class="keys" aria-hidden="true">
+        <span><kbd>A</kbd><kbd>D</kbd> Move</span>
+        <span><kbd>W</kbd> Jump</span>
+        <span><kbd>S</kbd> Duck</span>
+        <span><kbd>Space</kbd> Cast</span>
+        <span><kbd>J</kbd> Swap</span>
+        <span><kbd>P</kbd> Pause</span>
+      </div>
     </div>
   </main>
+  <dialog id="choose-save" aria-labelledby="save-title" aria-describedby="save-help">
+    <h2 id="save-title">Import a save</h2>
+    <p id="save-help">Choose a Flatspell JSON file from this device. You can review the save before replacing your progress.</p>
+    <input id="save-file" type="file" accept=".json,application/json" aria-label="Choose a Flatspell save">
+    <form method="dialog"><button>Cancel</button></form>
+  </dialog>
   <script type="module">
     const canvas = document.querySelector('#game');
-    const notice = document.querySelector('#notice');
+    const dialog = document.querySelector('#choose-save');
+    const input = document.querySelector('#save-file');
+    const key = backup => backup ? 'flatspell.save.backup' : 'flatspell.save';
+    let reading = false;
+    let selected = null;
+
+    function finishPicker() {
+      if (dialog.open) dialog.close();
+      canvas.focus();
+    }
+    input.oncancel = finishPicker;
+    dialog.onclose = () => canvas.focus();
+
+    // Keep browser APIs here. Rust owns save validation and confirmation.
+    globalThis.flatspellSave = {
+      load(backup, limit) {
+        const text = localStorage.getItem(key(backup));
+        if (text === null) return null;
+        // Reject invalid UTF-16 and bound the UTF-8 allocation before the Wasm copy.
+        if (text.length > limit || /[\uD800-\uDFFF]/u.test(text) ||
+            new TextEncoder().encode(text).byteLength > limit) throw new RangeError('Invalid save size or encoding');
+        return text;
+      },
+      store(json, backup) {
+        localStorage.setItem(key(backup), json);
+      },
+      download(json) {
+        const link = document.createElement('a');
+        link.download = 'flatspell-save.json';
+        link.href = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+        try {
+          document.body.append(link);
+          link.click();
+        } finally {
+          link.remove();
+          setTimeout(() => URL.revokeObjectURL(link.href), 30_000);
+        }
+      },
+      choose(limit) {
+        if (reading || selected !== null) throw new Error('Import in progress');
+        input.value = '';
+        input.onchange = async () => {
+          const file = input.files[0];
+          finishPicker();
+          if (!file) return;
+          reading = true;
+          try {
+            if (file.size > limit) throw new RangeError();
+            const bytes = await file.arrayBuffer();
+            if (bytes.byteLength > limit) throw new RangeError();
+            selected = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+          } catch {
+            selected = new Error('Cannot read save');
+          } finally {
+            input.value = '';
+            reading = false;
+          }
+        };
+        // Gamepad input or a slow frame may leave us without transient user
+        // activation. Give the player a real file control in that case.
+        if (!navigator.userActivation?.isActive) return dialog.showModal();
+        try {
+          if (input.showPicker) input.showPicker();
+          else input.click();
+        } catch (error) {
+          if (error.name !== 'NotAllowedError') throw error;
+          dialog.showModal();
+        }
+      },
+      take() {
+        const result = selected;
+        selected = null;
+        if (result instanceof Error) throw result;
+        return result;
+      },
+    };
+
     try {
       if (!document.createElement('canvas').getContext('webgl2')) throw Error('WebGL 2 unavailable');
       const { default: start } = await import('./flatspell.js');
       await start();
+      canvas.removeAttribute('aria-busy');
       canvas.focus();
-      notice.remove();
+      document.querySelector('#notice').remove();
     } catch (error) {
       console.error(error);
-      notice.querySelector('p').textContent = 'Unable to start. Use a WebGL 2 browser and open the URL printed by make serve.';
+      canvas.removeAttribute('aria-busy');
+      document.querySelector('#message').textContent =
+        'Unable to start. Open the game over HTTP in a browser with WebGL 2 enabled.';
     }
   </script>
 </body>

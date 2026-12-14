@@ -33,8 +33,16 @@ standalone executable in `data/dist/Flatspell/` on Linux.
 Rust compiles to WebAssembly and Bevy renders to a WebGL 2 canvas. Use
 `make web-zip` for a portable static site. Serve the extracted files over HTTP.
 
-Play with a keyboard or gamepad. Press **F8** to watch a
-complete run, then press it again to take over mid-jump.
+![Title screen with both flatmates and Brush Buddy](docs/title.png)
+
+Select **New game** or **Continue**. Use the mouse, arrow keys or WASD,
+or move the left stick. Confirm with Enter, Space or the bottom face button.
+Escape or the right face button goes back. Open **Choose room** on the title
+or pause screen to practise a level without changing your campaign.
+
+**Save files** lets you back up, restore or transfer a run between the app
+and browser. See [saving and switching rooms](docs/saves.md). Press **F8**
+to watch a full run, then again to take over. Both modes leave your save alone.
 
 | Action | Keyboard | Gamepad |
 | --- | --- | --- |
@@ -47,7 +55,7 @@ complete run, then press it again to take over mid-jump.
 | Iulia’s upward missile | E | East |
 | Pause or resume | Esc or P | Start |
 | Retry room | R | South after defeat |
-| Play again after winning | Enter or R | South |
+| Return to title after winning | Esc | East |
 
 Hold jump for a higher arc. Press into a solid side to slow your fall, then
 press jump again to kick away from the wall. Thin shelves let you jump up
