@@ -1,31 +1,78 @@
 <!-- Seeded by template-core: this file is yours. -->
-# flatspell
+# Flatspell
 
-Two tiny flatmates cross an enchanted apartment in a Rust and Bevy platformer.
+One joint, two tiny flatmates and a very long walk to the kitchen. Climb a
+stack of books, dodge the glowing spills and cast a spell at the dust bunnies.
+Collect three stars in each room to unlock the next door.
 
-Generated from [template-core](https://github.com/Richard-Lynch/template-core):
-`.copier-answers.yml` records the version and answers; Renovate opens a PR for each template release
-(or `make update` takes it locally, and `make drift` says whether you are behind). Start with
-[REPO.md](REPO.md), the map of this repo.
+![The bedroom with mushroom lamp, two tiny flatmates and a stack of books](docs/bedroom.png)
+
+A small, single-player 2.5D platformer built with Rust and Bevy. Switch the lead
+at any time. The other character follows your path and you share five hearts.
+The bedroom, lounge and kitchen are a first playable layout for a larger apartment.
+Cast near the lounge sofa to wake Brush Buddy. Once he joins, each star
+can restore one lost heart.
+
+## Play
+
+From the checkout root, use GNU Make, Python 3.11+, Node 20+ with npm, curl
+and a native compiler. On macOS use the Xcode command line tools. On Ubuntu
+run `make linux-setup` first to install the system libraries. Full development
+setup uses Docker with Compose. The [setup guide](docs/development.md) covers
+a smaller installation and troubleshooting.
+
+```sh
+make setup
+make run
+```
+
+**Native app.** `make app` builds `data/dist/Flatspell.app` on macOS or a
+standalone executable in `data/dist/Flatspell/` on Linux.
+
+**Browser.** Run `make serve` and open [localhost](http://127.0.0.1:8040/).
+Rust compiles to WebAssembly and Bevy renders to a WebGL 2 canvas. Use
+`make web-zip` for a portable static site. Serve the extracted files over HTTP.
+
+Play with a keyboard or gamepad. Press **F8** to watch a
+complete run, then press it again to take over mid-jump.
+
+| Action | Keyboard | Gamepad |
+| --- | --- | --- |
+| Move | A / D or ← / → | Left stick or D-pad |
+| Jump | Space, W or ↑ | South |
+| Cast a spell | Hold J to repeat | West |
+| Switch leader | Q | North |
+| Pause or resume | Esc or P | Start |
+| Retry room | R | South after defeat |
+| Play again after winning | Enter or R | South |
+
+Hold jump for a higher arc. Press into a solid side to slow your fall, then
+press jump again to kick away from the wall. Thin shelves let you jump up
+through them. Doors are checkpoints. Retrying restores the current room.
 
 ## Develop
 
-Host needs: docker (with compose), python3 and node (for the devcontainer CLI). Everything else runs
-in this checkout's devcontainer, the same one CI uses. Each checkout and git worktree gets its own.
+Try `make sim-test` for fast feedback without a window. Use **F3** in
+`make run` to edit gravity, speed, spell reach and health while playing.
+**F4** shows collision shapes and **.** advances one tick while paused.
+Web and release builds show a compact readout on **F3**.
 
-```bash
-make bootstrap # once, after `copier copy`: git init, devcontainer, first commit, GitHub repo, CI
-make up         # build/start the devcontainer (postCreate: `make setup` = deps + git hooks)
-make            # list targets; on the host every target runs in this checkout's container
-make check      # the gate: every hook and linter, types, tests
-make fix        # format + autofix
-make clean      # remove all this checkout made in Docker (`make down` keeps the volumes)
-make urls       # host addresses of the dev servers (ports are Docker-assigned per checkout)
-```
+| Task | Start here |
+| --- | --- |
+| Change the physics, a level, a stat or an enemy | [Gameplay guide](docs/gameplay.md) |
+| Regenerate every sprite and browse the poses | [Sprite recipe](docs/sprites.md) · `make sprites` |
+| Adjust animation speed and inspect each hold | [Timing](docs/sprites.md#change-the-tempo) · `make timing` |
+| Draw a prop or furnish a room | [Scenery guide](docs/scenery.md) |
+| Build, test, upgrade dependencies, update Copier, open a PR | [Development guide](docs/development.md) |
+| Test real WebGL input and pixels | [Browser checks](docs/browser-test.md) |
+| Find the project entrypoints | [Repository map](REPO.md) · [Agent instructions](AGENTS.md) |
 
-Every lifecycle (add a stack or a module, take a template release, clean up) is a make target
-with a Claude Code skill: [docs/template/lifecycles.md](docs/template/lifecycles.md).
+Every operation starts with `make`. Run `make check` for the game and template
+checks or `make verify` to include rendered desktop, Chrome and art book tests.
+The code starts with the [fixed-step simulation](game/src/sim.rs). The
+[Bevy client](game/src/main.rs) layers illustrated sprites and a HUD over
+textured 3D furniture. Both builds embed the same levels, art and font.
 
-Commit and push as usual from the host or the container: the git hooks run in the devcontainer.
-`main` is protected: changes land by squash-merged PR once CI is green. Repository settings
-(rulesets, environments, Pages) are code in `.github/`: `make repo-check`, `make repo-apply`.
+Created with the empty stack selection from
+[template-core](https://github.com/Richard-Lynch/template-core).
+See [art credits](game/assets/README.md) and the [template lifecycle guide](docs/template/lifecycles.md).

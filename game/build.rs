@@ -1,0 +1,148 @@
+//! Check dimensions and animation references before either client can compile.
+//! Only the small, typed tables are used during play. No runtime JSON lookup.
+#[path = "tools/manifest.rs"]
+mod manifest;
+
+use manifest::{Atlas, Clip, Regions, Role};
+use std::{env, fmt::Write, fs, path::Path};
+
+fn name(id: &str) -> String {
+    id.replace('-', "_").to_ascii_uppercase()
+}
+
+fn region(regions: &Regions, key: &str) -> String {
+    let (page, rect) = regions[key];
+    format!("Region {{ page: {page}, rect: {rect:?} }}")
+}
+
+fn clip(regions: &Regions, clip: &Clip) -> String {
+    let frames = clip
+        .frames
+        .iter()
+        .map(|key| region(regions, key))
+        .collect::<Vec<_>>();
+    let ticks = &clip.ticks;
+    let looping = clip.looping;
+    let duration = ticks.iter().map(|&t| u64::from(t)).sum::<u64>();
+    format!(
+        "Clip {{ frames: &[{}], ticks: &{ticks:?}, duration:{duration}, looping:{looping} }}",
+        frames.join(",")
+    )
+}
+
+fn embed(file: &str) -> String {
+    format!(r#"include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/assets/{file}"))"#)
+}
+
+fn main() {
+    println!("cargo:rerun-if-changed=assets");
+    println!("cargo:rerun-if-changed=levels");
+    println!("cargo:rerun-if-changed=tools/manifest.rs");
+    let root = Path::new("assets");
+    let atlas: Atlas = serde_json::from_slice(&fs::read(root.join("atlas.json")).unwrap())
+        .expect("Invalid assets/atlas.json. Run make art");
+    let regions = atlas
+        .validate(root)
+        .unwrap_or_else(|e| panic!("Bad sprite manifest: {e}. Run make art"));
+    let mut out = String::new();
+    writeln!(
+        out,
+        "const _: () = assert!(flatspell::TICKS_PER_SECOND == {});",
+        atlas.tick_hz
+    )
+    .unwrap();
+    let sheets = atlas
+        .sheets
+        .iter()
+        .map(|s| embed(&s.file))
+        .collect::<Vec<_>>()
+        .join(",");
+    let sizes = atlas.sheets.iter().map(|s| s.size).collect::<Vec<_>>();
+    let rooms = atlas
+        .scenes
+        .iter()
+        .map(|n| embed(&format!("{n}.png")))
+        .collect::<Vec<_>>()
+        .join(",");
+    writeln!(out, "pub const SHEETS: &[&[u8]] = &[{sheets}];").unwrap();
+    writeln!(out, "pub const SIZES: &[[u32;2]] = &{sizes:?};").unwrap();
+    writeln!(
+        out,
+        "pub const ROOMS: [&[u8];flatspell::ROOM_COUNT] = [{rooms}];"
+    )
+    .unwrap();
+    writeln!(out, "pub mod prop {{ use super::Region;").unwrap();
+    for key in &atlas.props {
+        writeln!(
+            out,
+            "pub const {}: Region = {};",
+            name(key),
+            region(&regions, key)
+        )
+        .unwrap();
+    }
+    writeln!(out, "}}").unwrap();
+
+    let players = atlas
+        .actors
+        .iter()
+        .filter(|a| a.role == Role::Player)
+        .collect::<Vec<_>>();
+    let names = players.iter().map(|p| &p.name).collect::<Vec<_>>();
+    writeln!(out, "pub const NAMES: [&str;2] = {names:?};").unwrap();
+    writeln!(out, "pub mod actor {{ use super::{{Clip,Region}};").unwrap();
+    for action in &players[0].clips {
+        let pair = players
+            .iter()
+            .map(|p| {
+                let motion = p.clips.iter().find(|c| c.name == action.name).unwrap();
+                clip(&regions, motion)
+            })
+            .collect::<Vec<_>>();
+        writeln!(
+            out,
+            "pub const {}: [Clip;2] = [{}];",
+            name(&action.name),
+            pair.join(",")
+        )
+        .unwrap();
+    }
+    writeln!(out, "}}").unwrap();
+    for actor in atlas.actors.iter().filter(|a| a.role != Role::Player) {
+        writeln!(
+            out,
+            "pub mod {} {{ use super::{{Clip,Region}};",
+            actor.id.replace('-', "_")
+        )
+        .unwrap();
+        for c in &actor.clips {
+            writeln!(
+                out,
+                "pub const {}: Clip = {};",
+                name(&c.name),
+                clip(&regions, c)
+            )
+            .unwrap();
+        }
+        writeln!(out, "}}").unwrap();
+    }
+    let path = env::var_os("OUT_DIR").unwrap();
+    let dest = Path::new(&path);
+    fs::write(dest.join("atlas.rs"), out).unwrap();
+
+    // Generate the headless room list separately so the simulation never
+    // links Bevy or any image data. One order for levels and backdrops.
+    let levels = atlas
+        .scenes
+        .iter()
+        .map(|scene| {
+            format!(r#"include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/levels/{scene}.json"))"#)
+        })
+        .collect::<Vec<_>>()
+        .join(",");
+    fs::write(
+        dest.join("levels.rs"),
+        format!("const ROOMS: &[&str] = &[{levels}];"),
+    )
+    .unwrap();
+}

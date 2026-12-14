@@ -1,0 +1,30 @@
+{
+  "name": "Kitchen",
+  "width": 960,
+  "floor": 36,
+  "spawn": 65,
+  "exit": 910,
+  "platforms": [
+    { "kind": "books", "x": 188, "y": 36, "w": 91, "h": 46, "solid": true },
+    { "kind": "table", "x": 310, "y": 110, "w": 88, "h": 18, "solid": false },
+    { "kind": "shelf", "x": 448, "y": 164, "w": 103, "h": 10, "solid": false },
+    { "kind": "box", "x": 658, "y": 36, "w": 77, "h": 57, "solid": true },
+    { "kind": "shelf", "x": 805, "y": 120, "w": 88, "h": 10, "solid": false }
+  ],
+  "hazards": [
+    { "kind": "spill", "x": 124, "y": 36, "w": 51, "h": 8 },
+    { "kind": "steam", "x": 298, "y": 36, "w": 60, "h": 51 },
+    { "kind": "steam", "x": 750, "y": 36, "w": 50, "h": 54 }
+  ],
+  "enemies": [
+    { "kind": "moth", "x": 426, "y": 141, "range": 36 },
+    { "kind": "bunny", "x": 594, "y": 36, "range": 32 },
+    { "kind": "moth", "x": 848, "y": 147, "range": 25 }
+  ],
+  "pickups": [
+    { "kind": "star", "x": 349, "y": 154 },
+    { "kind": "heart", "x": 438, "y": 53 },
+    { "kind": "star", "x": 500, "y": 200 },
+    { "kind": "star", "x": 855, "y": 155 }
+  ]
+}

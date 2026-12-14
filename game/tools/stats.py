@@ -1,0 +1,75 @@
+"""Read a single local Bevy Remote snapshot or test it against the replay."""
+import http.client
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+PORT = 15702
+REQUEST = json.dumps({
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "world.get_resources",
+    "params": {"resource": "flatspell::debug::Stats"},
+})
+
+
+def read():
+    connection = http.client.HTTPConnection("127.0.0.1", PORT, timeout=2)
+    try:
+        connection.request("POST", "/", body=REQUEST, headers={"Content-Type": "application/json"})
+        response = connection.getresponse()
+        if response.status != 200:
+            raise RuntimeError(f"Bevy Remote returned HTTP {response.status}")
+        reply = json.load(response)
+        if "error" in reply:
+            raise RuntimeError(reply["error"]["message"])
+        return reply["result"]["value"]
+    finally:
+        connection.close()
+
+
+def check():
+    path = ROOT / "logs/remote-test.log"
+    exe = ROOT / "data/target/debug/flatspell"
+    with tempfile.TemporaryDirectory(dir=ROOT / "logs") as work, path.open("w") as log:
+        (Path(work) / "logs").mkdir()
+        with subprocess.Popen([exe, "--smoke"], cwd=work, stdout=log, stderr=subprocess.STDOUT,
+                              env=dict(os.environ, RUST_LOG="info,wgpu=error,naga=warn")) as game:
+            start = time.monotonic()
+            snapshots = []
+            try:
+                while game.poll() is None and time.monotonic() - start < 150:
+                    try:
+                        data = read()
+                        if data["room"] and data["tick"] > 0:
+                            snapshots.append(data)
+                    except (OSError, http.client.HTTPException):
+                        pass  # It takes a few frames for the HTTP server to start.
+                    time.sleep(0.04)
+                game.wait(timeout=5)
+            finally:
+                if game.poll() is None:
+                    game.terminate()
+            if game.returncode or "FLATSPELL won" not in path.read_text():
+                sys.exit(f"Remote replay failed. See {path}")
+    rooms = list(dict.fromkeys(s["room"] for s in snapshots))
+    if len(rooms) < 2 or not all(0 < s["hp"] <= 5 for s in snapshots):
+        sys.exit(f"Expected healthy players and changing rooms, received {rooms}. See {path}")
+    if not any(s["buddy"] for s in snapshots) or not any(not s["buddy"] for s in snapshots):
+        sys.exit(f"Did not see Buddy join the party. See {path}")
+    print(f"Bevy Remote passed with {len(snapshots)} live snapshots across {rooms}")
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["test"]:
+        check()
+    else:
+        try:
+            print(json.dumps(read(), indent=2))
+        except (OSError, http.client.HTTPException) as error:
+            sys.exit(f"Start make debug in another terminal first. {error}")

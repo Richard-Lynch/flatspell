@@ -1,0 +1,30 @@
+{
+  "name": "Lounge",
+  "width": 960,
+  "floor": 36,
+  "spawn": 65,
+  "exit": 910,
+  "buddy": { "x": 202, "y": 96 },
+  "platforms": [
+    { "kind": "cushion", "x": 214, "y": 36, "w": 96, "h": 42, "solid": true },
+    { "kind": "table", "x": 355, "y": 104, "w": 118, "h": 18, "solid": false },
+    { "kind": "shelf", "x": 475, "y": 154, "w": 88, "h": 10, "solid": false },
+    { "kind": "box", "x": 667, "y": 36, "w": 90, "h": 58, "solid": true },
+    { "kind": "cushion", "x": 815, "y": 36, "w": 64, "h": 46, "solid": true }
+  ],
+  "hazards": [
+    { "kind": "spill", "x": 372, "y": 36, "w": 78, "h": 10 },
+    { "kind": "steam", "x": 764, "y": 36, "w": 42, "h": 46 }
+  ],
+  "enemies": [
+    { "kind": "bunny", "x": 140, "y": 36, "range": 27 },
+    { "kind": "moth", "x": 416, "y": 140, "range": 40 },
+    { "kind": "bunny", "x": 608, "y": 36, "range": 32 }
+  ],
+  "pickups": [
+    { "kind": "star", "x": 270, "y": 104 },
+    { "kind": "star", "x": 525, "y": 190 },
+    { "kind": "heart", "x": 563, "y": 54 },
+    { "kind": "star", "x": 847, "y": 108 }
+  ]
+}

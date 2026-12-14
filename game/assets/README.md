@@ -1,0 +1,16 @@
+# Artwork and credits
+
+The eleven sprite sheets and three backdrops are rendered from [the drawing scripts](../art) by `make art`.
+The [manifest](atlas.json) holds sheet sizes, crops, playback timing and room order.
+Run `make art-export` to explore the named frames, original SVGs and room
+illustrations offline. See [drawing the apartment](../../docs/scenery.md).
+
+Brush Buddy is a character from *Witch Hat Atelier* by Kamome Shirahama.
+The [sprite poses](../art/buddy.mjs) were redrawn in code for this prototype
+using supplied references, the [official character illustration](https://tongari-anime.com/character/detail/?chara=08)
+and the [creator’s pose sheet](https://x.com/shirahamakamome/status/1793299494316147000).
+Personal photos and reference artwork are excluded from the repository.
+
+[Fredoka](https://github.com/google/fonts/tree/main/ofl/fredoka) is the variable
+font used in the game. The included typeface is distributed under the
+[SIL Open Font License 1.1](OFL.txt). Keep that notice with every build.

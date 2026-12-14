@@ -1,0 +1,78 @@
+//! Desktop and WebGL entry point. The library owns the game rules.
+mod animation;
+mod atlas;
+mod controls;
+mod debug;
+mod draw;
+mod hud;
+#[path = "../tests/route/mod.rs"]
+mod route;
+#[cfg(not(target_arch = "wasm32"))]
+mod smoke;
+mod stage;
+
+use bevy::{
+    diagnostic::FrameTimeDiagnosticsPlugin,
+    input::InputSystems,
+    prelude::*,
+    window::{WindowPlugin, WindowResolution},
+};
+use controls::Session;
+use flatspell::TICKS_PER_SECOND;
+
+const WIDTH: f32 = 480.;
+const HEIGHT: f32 = 270.;
+use atlas::NAMES;
+
+fn main() {
+    let mut app = App::new();
+    #[cfg(not(target_arch = "wasm32"))]
+    let testing = std::env::args().any(|a| a == "--smoke");
+    #[cfg(target_arch = "wasm32")]
+    let testing = false;
+    let window = WindowPlugin {
+        primary_window: Some(Window {
+            title: "Flatspell".into(),
+            resolution: WindowResolution::new(1200, 675).with_scale_factor_override(1.),
+            canvas: Some("#game".into()),
+            fit_canvas_to_parent: true,
+            prevent_default_event_handling: true,
+            ..default()
+        }),
+        ..default()
+    };
+    if testing {
+        app.add_plugins(
+            DefaultPlugins
+                .set(WindowPlugin {
+                    primary_window: None,
+                    exit_condition: bevy::window::ExitCondition::DontExit,
+                    ..default()
+                })
+                .disable::<bevy::winit::WinitPlugin>(),
+        );
+    } else {
+        app.add_plugins(DefaultPlugins.set(window))
+            .add_systems(Update, stage::fit);
+    }
+    app.add_plugins(FrameTimeDiagnosticsPlugin::default())
+        .insert_resource(ClearColor(Color::srgb_u8(20, 13, 38)))
+        .insert_resource(Time::<Fixed>::from_hz(f64::from(TICKS_PER_SECOND)))
+        .init_resource::<Session>()
+        .add_systems(Startup, stage::setup)
+        .add_systems(PreUpdate, controls::sample.after(InputSystems))
+        .add_systems(FixedUpdate, controls::advance)
+        .add_systems(Update, (stage::follow, draw::paint));
+
+    debug::install(&mut app);
+    #[cfg(not(target_arch = "wasm32"))]
+    if testing {
+        app.add_plugins(bevy::app::ScheduleRunnerPlugin::run_loop(
+            std::time::Duration::from_millis(4),
+        ))
+        .insert_resource(bevy::time::TimeUpdateStrategy::FixedTimesteps(4))
+        .add_systems(Startup, smoke::target.after(stage::setup))
+        .add_systems(Last, smoke::capture);
+    }
+    app.run();
+}

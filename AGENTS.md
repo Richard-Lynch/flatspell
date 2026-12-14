@@ -17,11 +17,14 @@ frontmatter (a flat subset: `key: value` or `key: [a, b]`, one per line):
 
 ## Rules
 
-- **`make <target>` is the only entrypoint**, on the host and inside the devcontainer alike: on the
-  host it runs the target in this checkout's devcontainer (starting or rebuilding it if needed).
-  Never install tools on the host. `make check` is the gate: run it before declaring work done.
-- **Git:** edit, commit and push from the host; the hooks run in the devcontainer. Work on a branch
-  and open a PR (`gh pr create`): `main` only accepts squash-merged PRs with green CI.
+- **Use `make` for every operation** including Git and GitHub. Run it from the checkout root.
+  Use `make setup` once. The desktop GPU, Rust, WebGL and art targets run on the host.
+  Keep tools checkout-local under `data/` and `game/art/node_modules/`. Template checks
+  and Git hooks run in the devcontainer. Use `make check` before declaring work done.
+- Work on `make branch NAME=feat/description`. Review `make status` and `make stage` before
+  `make commit MSG="..."`. Use `make push` and `make pr MSG="..." FILE=logs/pr.md` only
+  when publication is authorised. Wait for green CI with `make checks`. The protected
+  branch only accepts squash merges. See [development](docs/development.md).
 - **Lifecycles** (add a stack or module, take a template release, clean up...) are listed in
   `docs/template/lifecycles.md`, each with its make target and the `.claude/skills/template-*`
   skill that drives it: use them rather than the tools underneath.
@@ -36,5 +39,21 @@ frontmatter (a flat subset: `key: value` or `key: [a, b]`, one per line):
   change the template and take it with `make update`. Files headed `Seeded by template-core` (this
   one, README.md, REPO.md, the config overlays such as `python/ruff.toml`) were written once and
   are yours. Answers change through `make update ARGS="-d <question>=<value>"`.
-- Scripts are Python (stdlib where possible); shell only where clearly better.
-- Session output and scratch files go in `logs/` (gitignored); local datasets in `data/`.
+- Use Rust for game code, Python stdlib for host tools and JavaScript for the vector artwork
+  and browser tests. Keep the game rules independent of the renderer.
+- Session output and scratch files go in `logs/`. Cache builds and exports in `data/`.
+  Keep personal reference images and machine-specific paths out of commits.
+
+## Game changes
+
+1. Read [game/PURPOSE.md](game/PURPOSE.md) and the appropriate guide under `docs/`.
+   The Rust library owns the 60 Hz simulation. `game/src/main.rs` owns the Bevy client.
+2. Add a test for each new rule. Use `make sim-test` as you work. When a jump or room
+   changes, update the input-only route in `game/tests/route/mod.rs`. The same route must
+   win in tests, desktop and the browser. Keep F8 free of teleports and invulnerability.
+3. Treat `game/art/*.mjs` as the drawing source. Edit poses and layout there, run `make art`
+   and commit the generated PNG files and `game/assets/atlas.json` with their sources. Use
+   `make sprites` to inspect an export or `make timing` to retime existing drawings. See [sprites](docs/sprites.md) and [scenery](docs/scenery.md).
+4. Run `make format` and `make check`. Use `make verify` after changing input, play,
+   rendering, the gallery or artwork. Use `make test-app` to check packaging. Inspect the saved frames in `logs/`. Document any
+   new procedure in a guide and expose it through `project.mk`.

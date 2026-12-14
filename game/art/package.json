@@ -1,0 +1,13 @@
+{
+  "name": "flatspell-art",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@resvg/resvg-js": "2.6.2"
+  },
+  "devDependencies": {
+    "playwright-core": "1.56.1",
+    "pngjs": "7.0.0"
+  }
+}

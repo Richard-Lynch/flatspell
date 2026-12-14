@@ -1,0 +1,315 @@
+//! A tilted orthographic camera looks onto textured 3D furniture. Its front
+//! edges project onto the same coordinates as the second camera's sprites.
+use bevy::{
+    asset::RenderAssetUsages,
+    camera::{ScalingMode, Viewport, visibility::RenderLayers},
+    core_pipeline::tonemapping::{DebandDither, Tonemapping},
+    image::{CompressedImageFormats, ImageSampler, ImageType},
+    mesh::Indices,
+    prelude::*,
+    render::render_resource::PrimitiveTopology,
+};
+use flatspell::{PlatformKind, Room};
+
+use crate::{
+    HEIGHT, Session, WIDTH,
+    atlas::{ROOMS, Region, SHEETS, SIZES, prop},
+};
+
+pub const PARALLAX: f32 = 0.16;
+const TILT: f32 = 0.19;
+const BACK: f32 = 135.;
+
+#[derive(Resource)]
+pub struct Art {
+    pub sheets: Vec<Handle<Image>>,
+    pub font: Handle<Font>,
+}
+
+#[derive(Component)]
+pub struct Part {
+    index: usize,
+    backdrop: bool,
+}
+
+fn load(bytes: &[u8]) -> Image {
+    Image::from_buffer(
+        bytes,
+        ImageType::Extension("png"),
+        CompressedImageFormats::NONE,
+        true,
+        ImageSampler::linear(),
+        RenderAssetUsages::default(),
+    )
+    .expect("embedded game art")
+}
+
+fn projection(mut lens: OrthographicProjection) -> Projection {
+    lens.scaling_mode = ScalingMode::Fixed {
+        width: WIDTH,
+        height: HEIGHT,
+    };
+    Projection::Orthographic(lens)
+}
+
+fn camera_at(scroll: f32) -> Transform {
+    let rotation = Quat::from_rotation_x(-TILT);
+    let centre = vec3(scroll + WIDTH * 0.5, HEIGHT * 0.5 / TILT.cos(), 0.);
+    Transform::from_translation(centre + rotation * Vec3::Z * 400.).with_rotation(rotation)
+}
+
+pub fn setup(
+    mut commands: Commands,
+    mut images: ResMut<Assets<Image>>,
+    mut fonts: ResMut<Assets<Font>>,
+    mut meshes: ResMut<Assets<Mesh>>,
+    mut materials: ResMut<Assets<StandardMaterial>>,
+) {
+    let sheets: Vec<_> = SHEETS.iter().map(|bytes| images.add(load(bytes))).collect();
+    let stage = materials.add(StandardMaterial {
+        base_color_texture: Some(sheets[prop::FLOOR.page].clone()),
+        unlit: true,
+        ..default()
+    });
+    commands.insert_resource(Art {
+        sheets,
+        font: fonts.add(Font::from_bytes(
+            include_bytes!("../assets/Fredoka.ttf").to_vec(),
+        )),
+    });
+    commands.spawn((
+        Camera3d::default(),
+        projection(OrthographicProjection::default_3d()),
+        camera_at(0.),
+        DebandDither::Disabled,
+        Msaa::Off,
+        Tonemapping::None,
+    ));
+    commands.spawn((
+        Camera2d,
+        Camera {
+            order: 1,
+            clear_color: ClearColorConfig::None,
+            ..default()
+        },
+        projection(OrthographicProjection::default_2d()),
+        Transform::from_xyz(WIDTH * 0.5, HEIGHT * 0.5, 0.),
+        RenderLayers::layer(1),
+        Msaa::Off,
+        Tonemapping::None,
+        #[cfg(feature = "inspector")]
+        bevy_inspector_egui::bevy_egui::PrimaryEguiContext,
+    ));
+
+    for (index, bytes) in ROOMS.iter().enumerate() {
+        let room = Room::load(index);
+        let wall = materials.add(StandardMaterial {
+            base_color_texture: Some(images.add(load(bytes))),
+            unlit: true,
+            ..default()
+        });
+        commands.spawn((
+            Part {
+                index,
+                backdrop: true,
+            },
+            Mesh3d(meshes.add(Rectangle::new(room.width, HEIGHT / TILT.cos()))),
+            MeshMaterial3d(wall),
+            Transform::from_xyz(
+                room.width * 0.5,
+                (HEIGHT * 0.5 - BACK * TILT.sin()) / TILT.cos(),
+                -BACK,
+            ),
+            Visibility::Hidden,
+        ));
+        commands.spawn((
+            Part {
+                index,
+                backdrop: false,
+            },
+            Mesh3d(meshes.add(furniture(&room))),
+            MeshMaterial3d(stage.clone()),
+            Visibility::Hidden,
+        ));
+    }
+    info!("FLATSPELL ready");
+    info!("FLATSPELL room={}", Room::load(0).name);
+}
+
+pub fn follow(
+    session: Res<Session>,
+    mut camera: Single<&mut Transform, (With<Camera3d>, Without<Part>)>,
+    mut parts: Query<(&Part, &mut Transform, &mut Visibility)>,
+) {
+    **camera = camera_at(session.scroll);
+    for (part, mut transform, mut visibility) in &mut parts {
+        if part.index == session.game.room_index {
+            *visibility = Visibility::Visible;
+            if part.backdrop {
+                let width = session.game.room.width;
+                transform.translation.x =
+                    width * 0.5 + (session.scroll - (width - WIDTH) * 0.5) * PARALLAX;
+            }
+        } else {
+            *visibility = Visibility::Hidden;
+        }
+    }
+}
+
+pub fn fit(window: Single<&Window>, mut cameras: Query<&mut Camera>) {
+    let size = window.physical_size();
+    if size.x == 0 || size.y == 0 {
+        return;
+    }
+    let scale = (size.x as f32 / WIDTH).min(size.y as f32 / HEIGHT);
+    let view = (vec2(WIDTH, HEIGHT) * scale)
+        .round()
+        .as_uvec2()
+        .max(UVec2::ONE);
+    let corner = (size - view) / 2;
+    for mut camera in &mut cameras {
+        if size == view {
+            if camera.viewport.is_some() {
+                camera.viewport = None;
+            }
+            continue;
+        }
+        if camera
+            .viewport
+            .as_ref()
+            .is_none_or(|v| v.physical_size != view || v.physical_position != corner)
+        {
+            camera.viewport = Some(Viewport {
+                physical_position: corner,
+                physical_size: view,
+                ..default()
+            });
+        }
+    }
+}
+
+#[derive(Default)]
+struct StageMesh {
+    points: Vec<[f32; 3]>,
+    normals: Vec<[f32; 3]>,
+    uv: Vec<[f32; 2]>,
+    triangles: Vec<u32>,
+}
+
+impl StageMesh {
+    fn face(&mut self, corners: [Vec3; 4], tile: Region) {
+        let n = self.points.len() as u32;
+        let normal = (corners[1] - corners[0])
+            .cross(corners[3] - corners[0])
+            .normalize();
+        self.points.extend(corners.map(|v| v.to_array()));
+        self.normals.extend([normal.to_array(); 4]);
+        let [w, h] = SIZES[tile.page];
+        let size = vec2(w as f32, h as f32);
+        let bounds = tile.bounds();
+        let [left, top] = (bounds.min / size).to_array();
+        let [right, bottom] = (bounds.max / size).to_array();
+        self.uv
+            .extend([[left, bottom], [right, bottom], [right, top], [left, top]]);
+        self.triangles.extend([n, n + 1, n + 2, n, n + 2, n + 3]);
+    }
+
+    fn block(&mut self, origin: Vec2, size: Vec2, tile: Region, depth: f32) {
+        let bl = vec3(origin.x, origin.y / TILT.cos(), 0.);
+        let br = bl + Vec3::X * size.x;
+        let tl = bl + Vec3::Y * size.y / TILT.cos();
+        let tr = tl + Vec3::X * size.x;
+        let back = vec3(depth * 0.20, 0., -depth);
+        self.face([bl, br, tr, tl], tile);
+        self.face([tl, tr, tr + back, tl + back], prop::TOP);
+        self.face([br, br + back, tr + back, tr], prop::SIDE);
+    }
+}
+
+fn furniture(room: &Room) -> Mesh {
+    let mut scene = StageMesh::default();
+    let mut x = -96.;
+    while x <= room.width {
+        scene.block(vec2(x, -2.), vec2(96., room.floor + 2.), prop::FLOOR, 48.);
+        x += 96.;
+    }
+    for p in &room.platforms {
+        let tile = match p.kind {
+            PlatformKind::Books => prop::BOOKS,
+            PlatformKind::Box => prop::BOX,
+            PlatformKind::Cushion => prop::CUSHION,
+            PlatformKind::Table => prop::TABLE,
+            PlatformKind::Shelf => prop::SHELF,
+        };
+        if p.kind == PlatformKind::Table {
+            for offset in [8., p.w - 15.] {
+                scene.block(
+                    vec2(p.x + offset, room.floor),
+                    vec2(7., p.y - room.floor),
+                    prop::SIDE,
+                    9.,
+                );
+            }
+        }
+        scene.block(
+            vec2(p.x, p.y),
+            vec2(p.w, p.h),
+            tile,
+            if p.solid { 28. } else { 19. },
+        );
+    }
+    Mesh::new(
+        PrimitiveTopology::TriangleList,
+        RenderAssetUsages::default(),
+    )
+    .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, scene.points)
+    .with_inserted_attribute(Mesh::ATTRIBUTE_NORMAL, scene.normals)
+    .with_inserted_attribute(Mesh::ATTRIBUTE_UV_0, scene.uv)
+    .with_inserted_indices(Indices::U32(scene.triangles))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_mesh_tile_samples_its_own_atlas_cell() {
+        for tile in [
+            prop::FLOOR,
+            prop::BOOKS,
+            prop::BOX,
+            prop::CUSHION,
+            prop::TABLE,
+            prop::SHELF,
+            prop::TOP,
+            prop::SIDE,
+        ] {
+            let [w, h] = SIZES[tile.page];
+            let [x, y, width, height] = tile.rect;
+            let mut mesh = StageMesh::default();
+            mesh.face([Vec3::ZERO, Vec3::X, Vec3::ONE, Vec3::Y], tile);
+            for [u, v] in mesh.uv {
+                assert!((x..x + width).contains(&((u * w as f32) as u32)));
+                assert!((y..y + height).contains(&((v * h as f32) as u32)));
+            }
+        }
+    }
+
+    #[test]
+    fn a_mesh_front_edge_projects_onto_the_collision_top() {
+        for index in 0..flatspell::ROOM_COUNT {
+            let room = Room::load(index);
+            for p in &room.platforms {
+                let scroll = (p.x - 150.).max(0.);
+                let mut mesh = StageMesh::default();
+                mesh.block(vec2(p.x, p.y), vec2(p.w, p.h), prop::BOOKS, 28.);
+                let camera = camera_at(scroll);
+                let top_left = Vec3::from_array(mesh.points[3]);
+                let projected = camera.rotation.inverse() * (top_left - camera.translation);
+                assert!((projected.x + WIDTH / 2. - (p.x - scroll)).abs() < 0.001);
+                assert!((projected.y + HEIGHT / 2. - p.top()).abs() < 0.001);
+                assert!(mesh.uv.iter().flatten().all(|v| (0.0..=1.0).contains(v)));
+            }
+        }
+    }
+}
