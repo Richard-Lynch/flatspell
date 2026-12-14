@@ -7,6 +7,7 @@ import { extname, join, sep } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { checkFavicon } from './check-favicon.mjs';
+import { observeAudio } from './check-audio.mjs';
 import { chromium } from 'playwright-core';
 import { PNG } from 'pngjs';
 
@@ -76,6 +77,7 @@ async function checkNoteWidths(page, history) {
 
 async function exercise(page, log) {
   const deadline = Date.now() + 360_000;
+  const { sound, readMusic } = await observeAudio(page, log);
   const markers = [];
   let error;
   function fail(reason) {
@@ -90,6 +92,7 @@ async function exercise(page, log) {
   });
   page.on('console', msg => {
     log(`[${msg.type()}] ${msg.text()}`);
+    if (/AudioContext.*not allowed|user gesture.*audio/i.test(msg.text())) fail(msg.text());
     if (msg.text().includes('FLATSPELL ')) markers.push(msg.text());
   });
 
@@ -170,6 +173,7 @@ async function exercise(page, log) {
   await expect('room=Bedroom');
   await canvas.focus();
   const title = await capture('title');
+  assert.equal((await readMusic()).starts, 0, 'Music started without activation');
   assert.equal(await current(), null, 'Empty title must not write to storage');
   const history = JSON.parse(await readFile(new URL('../releases.json',import.meta.url),'utf8'));
   await checkNoteWidths(page, history);
@@ -190,13 +194,32 @@ async function exercise(page, log) {
   assert.equal(await backup(),null);
   await click(365, 141, 'menu=Controls');
   await capture('controls', title);
+  await click(140, 50, 'audio music=false effects=true');
+  await click(340, 50, 'audio music=false effects=false');
+  await capture('muted', title);
+  await click(140, 50, 'audio music=true effects=false');
+  assert.equal((await readMusic()).starts, 0, 'A title gesture started music');
   await press('Escape', 'menu=Title');
   await click(365, 171, 'menu=Rooms');
   await capture('rooms', title);
   await click(383, 134, 'playing=Kitchen practice=true');
+  await sound('playing');
+  await press('KeyM', 'audio music=false effects=false');
+  await sound('muted');
+  await press('KeyN', 'audio music=false effects=true');
+  await sound('muted');
+  await press('KeyM', 'audio music=true effects=true');
+  await sound('playing');
+  await press('KeyN', 'audio music=true effects=false');
+  await sound('playing');
+  await press('KeyR','room=Kitchen');
+  await sound('playing');
   await press('KeyP', 'paused=true');
+  await sound('paused');
   await click(240, 117, 'menu=Rooms');
   await click(240, 134, 'playing=Lounge practice=true');
+  await sound('playing');
+  assert((await readMusic()).states.includes('suspended'), 'No pause event');
   await press('KeyP', 'paused=true');
   await click(240, 65, 'menu=Title');
   assert.equal(await current(), null, 'Practice must not create a campaign');
@@ -224,6 +247,10 @@ async function exercise(page, log) {
     await page.keyboard.up('KeyQ');
   }
   await press('KeyE', 'upcast');
+  await press('KeyM', 'audio music=false effects=false');
+  await sound('muted');
+  const preferences = () => page.evaluate(() => JSON.parse(localStorage.getItem('flatspell.audio.v1')));
+  assert.deepEqual(await preferences(), { music: false, effects: false });
   await press('KeyP', 'paused=true');
   await capture('paused');
   const saved = await current();
@@ -234,6 +261,11 @@ async function exercise(page, log) {
   await expect('ready', previous, Date.now() + 30_000);
   await canvas.focus();
   await press('Enter', 'playing=Bedroom practice=false active=Iulia');
+  assert.deepEqual(await preferences(), { music: false, effects: false });
+  await press('KeyN', 'audio music=false effects=true');
+  assert.equal((await readMusic()).starts, 0, 'Reload ignored music preference');
+  await press('KeyM', 'audio music=true effects=true');
+  await sound('playing');
   await press('KeyP', 'paused=true');
   await click(240, 65, 'menu=Title');
   const before = await current();
@@ -292,17 +324,28 @@ async function exercise(page, log) {
   await press('KeyP', 'paused=true');
   await press('KeyP', 'paused=false');
   const replay = await press('F8', 'replay');
+  await sound('playing');
   const checkpoint = await current();
   const loungeStart = await expect('room=Lounge', replay);
+  await sound('playing');
   const lounge = await capture('lounge', bedroom);
   const joined = await expect('buddy=joined', loungeStart);
   const kitchenStart = await expect('room=Kitchen', joined);
+  await sound('playing');
+  const track = await readMusic();
+  assert(track.time > track.duration, 'Replay never crossed the loop boundary');
   await capture('kitchen', lounge);
   await expect('won', kitchenStart);
   await capture('won');
+  assert.equal((await readMusic()).starts, 1, 'Replay restarted the score');
   assert.equal(await current(), checkpoint, 'Replay overwrote the campaign');
   // A fresh, compact title has Continue and both recovery slots occupied.
   const small = markers.length;
+  await page.addInitScript(() => {
+    for (const name of ['AudioContext', 'webkitAudioContext']) {
+      Object.defineProperty(window, name, { value: undefined, configurable: true });
+    }
+  });
   await page.setViewportSize({width:480,height:270});
   await page.reload({waitUntil:'domcontentloaded'});
   await expect('ready', small, Date.now() + 30_000);
@@ -317,6 +360,9 @@ async function exercise(page, log) {
   await press('Escape','menu=Title');
   assert.equal(await current(),checkpoint,'Release notes changed the campaign');
   assert.equal(await backup(),restored,'Release notes changed the backup');
+  await click(365, 216, 'playing=Bedroom practice=false');
+  await press('KeyP', 'paused=true');
+  assert.equal((await readMusic()).starts, 0, 'Audio fallback failed');
   if (error) throw error;
 }
 
@@ -337,7 +383,7 @@ try {
   });
   page = await browser.newPage({ viewport: { width: 1200, height: 675 }, serviceWorkers: 'block' });
   await exercise(page, log);
-  console.log('Chrome passed WebGL 2, release notes at both sizes, menus, room switching, reload, backup, transfers, controls and three-room replay. See logs/web-*.png');
+  console.log('Chrome passed WebGL 2, loop and audio controls, release notes at both sizes, menus, room switching, reload, backup, transfers, controls and three-room replay. See logs/web-*.png');
 } catch (reason) {
   log(reason.stack || String(reason));
   console.error(transcript.slice(-30).join('\n'));

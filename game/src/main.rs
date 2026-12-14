@@ -1,6 +1,7 @@
 //! Desktop and WebGL entry point. The library owns the game rules.
 mod animation;
 mod atlas;
+mod audio;
 mod controls;
 mod debug;
 mod draw;
@@ -79,6 +80,9 @@ fn main() {
         .add_systems(FixedUpdate, controls::advance)
         .add_systems(Update, (stage::follow, draw::paint));
 
+    if !testing {
+        audio::install(&mut app);
+    }
     debug::install(&mut app);
     #[cfg(not(target_arch = "wasm32"))]
     if testing {

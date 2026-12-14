@@ -53,6 +53,7 @@ pub struct Burst {
 pub struct Session {
     pub game: Game,
     pub menu: Menu,
+    pub audio: crate::audio::Preferences,
     pub replay: bool,
     pub inspecting: bool,
     pub boxes: bool,
@@ -79,6 +80,7 @@ impl Default for Session {
             buddy: default(),
             game,
             menu: default(),
+            audio: default(),
             replay: false,
             inspecting: false,
             boxes: false,
@@ -341,6 +343,12 @@ pub fn sample(
         session.using_pad = true;
     }
 
+    if keys.just_pressed(KeyM) {
+        session.audio.toggle(true);
+    }
+    if keys.just_pressed(KeyN) {
+        session.audio.toggle(false);
+    }
     if keys.just_pressed(F3) && matches!(session.menu.page, None | Some(Page::Pause)) {
         session.inspecting = !session.inspecting;
     }

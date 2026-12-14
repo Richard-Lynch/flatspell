@@ -28,6 +28,16 @@ fn directory() -> Option<PathBuf> {
     }
 }
 
+pub fn read_audio() -> Option<String> {
+    load(&directory()?.join("audio.json")).ok()
+}
+
+pub fn write_audio(json: &str) {
+    if let Some(dir) = directory() {
+        let _ = save(&dir.join("audio.json"), json);
+    }
+}
+
 fn file(backup: bool) -> Result<PathBuf, ()> {
     Ok(directory()
         .ok_or(())?

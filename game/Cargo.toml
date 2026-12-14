@@ -1,6 +1,6 @@
 [package]
 name = "flatspell"
-version = "0.1.3"
+version = "0.1.4"
 edition = "2024"
 publish = false
 
@@ -11,7 +11,7 @@ required-features = ["client"]
 
 [features]
 default = ["client", "inspector"]
-client = ["dep:bevy", "dep:wasm-bindgen"]
+client = ["dep:bevy", "dep:wasm-bindgen", "dep:cpal"]
 inspector = ["client", "dep:bevy-inspector-egui"]
 remote = ["client", "bevy/bevy_remote"]
 
@@ -29,6 +29,9 @@ bevy-inspector-egui = { version = "0.38", optional = true, default-features = fa
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 wasm-bindgen = { version = "0.2", optional = true }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+cpal = { version = "0.17.3", optional = true }
 
 [build-dependencies]
 serde = { version = "1", features = ["derive"] }

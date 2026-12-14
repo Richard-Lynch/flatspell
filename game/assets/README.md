@@ -14,3 +14,7 @@ Personal photos and reference artwork are excluded from the repository.
 [Fredoka](https://github.com/google/fonts/tree/main/ofl/fredoka) is the variable
 font used in the game. The included typeface is distributed under the
 [SIL Open Font License 1.1](OFL.txt). Keep that notice with every build.
+
+## Audio
+
+*Half past midnight* is an original Flatspell score. Its [notes and instruments](../src/music.rs) were written for this game and use no third-party recordings or samples. No separate licence is specified for the score or its render. [Playback and reproduction](../../docs/audio.md) cover both builds.
