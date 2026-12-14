@@ -22,7 +22,8 @@ def build():
     home = Path.home()
     if home.parent.name in {"Users", "home"} and str(home).encode() in (OUT / "flatspell_bg.wasm").read_bytes():
         sys.exit("Rebuild the browser client with the home path remapped")
-    shutil.copyfile(ROOT / "game/web/index.html", OUT / "index.html")
+    subprocess.run(["node", "game/art/icon.mjs", "--html", "game/web/index.html", OUT / "index.html"],
+                   cwd=ROOT, check=True)
     shutil.copyfile(ROOT / "game/assets/OFL.txt", OUT / "OFL.txt")
     print(f"WebGL build in {OUT}")
 

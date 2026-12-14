@@ -68,6 +68,9 @@ def web():
         with zipfile.ZipFile(archive) as z:
             if z.testzip() or set(z.namelist()) != set(WEB) or not z.read("flatspell_bg.wasm").startswith(b"\0asm"):
                 sys.exit("Invalid browser bundle")
+            html = z.read("index.html")
+            if html != (ROOT / "data/site/index.html").read_bytes() or html.count(b"data:image/png;base64,") != 1:
+                sys.exit("Missing or stale tab icon")
         os.replace(archive, ARCHIVE)
     print(f"WebAssembly site in {ARCHIVE}")
 

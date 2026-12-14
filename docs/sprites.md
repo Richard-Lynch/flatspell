@@ -129,3 +129,12 @@ clients use the same data, with no runtime manifest fetch.
 a deliberately irregular layout. `make check` adds generated-file comparisons
 and both builds. The [game workflow](../.github/workflows/game.yml) runs
 these checks and rendered playthroughs for pull requests and pushes to main.
+
+## App and browser icons
+
+[The star renderer](../game/art/star-icon.mjs) draws the gold star from the
+prop sheet at each Finder size. The 32-pixel PNG also goes into the game
+and gallery HTML as a data URL. Run `make art-setup` once. `make app`,
+`make web` and `make art-export` regenerate their icons automatically.
+`make test-web test-gallery` checks both icons in Chrome against the same
+drawing, including the transparent corners.
