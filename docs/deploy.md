@@ -58,3 +58,47 @@ development site leaves the live site unchanged.
 `make test-deploy` tests both native package layouts, rollback, stale test
 receipts and the HTTP allowlist with temporary fixtures. It uses a private
 socket pair and leaves the installed game and server alone.
+
+## Sharing the game temporarily
+
+Start `make share` in the **primary checkout** after a
+[verified local installation](#first-installation-or-update). The installed
+commit must be on the history of main and match its Git tree.
+Keep that terminal open. The command downloads the pinned cloudflared
+archive into the primary checkout on its first run and checks its SHA-256
+digest. To cache it without starting a tunnel, run `make share-setup`.
+
+1. In another terminal run `make share-status` for the temporary HTTPS link.
+   Run `make share-probe` before sending it. New DNS records may need a
+   moment. Retry the probe if the hostname is still propagating.
+2. Anyone with the link can play the installed game. Keep the URL out
+   of issues, pull requests and public logs. Share it privately.
+3. After each deployment run `make probe-live share-probe`. Reload the
+   same URL to pick up the new release. An already open game keeps its
+   loaded code until reloaded. Pause before reloading to save. If a load overlaps a release
+   switch and fails to start, reload when the checks finish.
+4. Use Ctrl+C in the sharing terminal or `make share-stop` from any linked
+   checkout to end sharing. Local play remains available.
+
+The [Quick Tunnel](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/)
+lasts for this process. Keep the Mac awake and connected. Restarting the
+tunnel gives you a new address and a fresh browser storage origin. Export
+the save before the old link goes away if you want to move it.
+
+Development in a topic checkout cannot change the public game. Even on
+the primary checkout, building into `data/site/` or importing a candidate
+with `make adopt-tested` leaves the live copy alone. After merging and
+passing main checks, the installer verifies all files and switches a
+single pointer in `data/live/` as its final step. If the switch fails,
+players still get the last successful installation. Keep the tunnel
+running during development and deployment. No URL update is needed.
+
+The helper binds its own loopback port and serves the same four
+hash-checked files from the primary installation. Application restarts and
+local port changes leave this listener alone. It never forwards requests
+to the local server, art book, API or debug ports. Saves stay in the
+player's browser. `make test-share` checks this boundary and a release
+switch offline. `make share-probe` checks HTTPS, content types, commit
+headers, cache settings, exact hashes and that private paths are denied.
+Use `make share-play` for a fresh Chrome session through the link. It checks
+WebGL 2, starts a game, walks, swaps, pauses and verifies the browser save.
