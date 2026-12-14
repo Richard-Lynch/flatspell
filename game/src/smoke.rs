@@ -87,6 +87,16 @@ fn moment(s: &Session, taken: &mut HashSet<&'static str>) -> Option<&'static str
     .find_map(|(label, visible)| (visible && taken.insert(label)).then_some(label))
 }
 
+/// Exercise the actual keyboard mapping after the initial hint capture.
+pub fn swap_key(mut frame: Local<usize>, mut keys: ResMut<ButtonInput<KeyCode>>) {
+    *frame += 1;
+    match *frame {
+        157 => keys.press(KeyCode::KeyQ),
+        164 => keys.release(KeyCode::KeyQ),
+        _ => {}
+    }
+}
+
 pub fn capture(
     mut commands: Commands,
     target: Single<&bevy::camera::RenderTarget, With<Camera2d>>,
@@ -120,6 +130,7 @@ pub fn capture(
             }
         }
         155 => snap("bedroom"),
+        163 => snap("swap"),
         165 => {
             session.inspecting = true;
             session.boxes = true;

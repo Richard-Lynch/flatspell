@@ -24,8 +24,12 @@ cooldown, so you can change lead even during a jump.
 | **S** or **↓** | Duck or crawl. Press while running to slide under an electric arc. Press in mid-air as Richie to slam down |
 | **Space** | Cast a die as Richie or a forward missile as Iulia. Hold to repeat |
 | **E** | Cast Iulia's missile straight up |
-| **J** | Switch the leader |
+| **Q** | Switch the leader once per press, including mid-jump |
 | **R** | Retry the room. After winning, use the title screen to start another run |
+
+The [controls panel](controls.png) shows the current bindings. Tap Q to
+[put Iulia in the lead](swap.png) and tap again to switch back. Holding Q
+keeps the same leader until you release it and press again.
 
 On a controller, use the left stick or D-pad for movement and ducking. The
 four face buttons jump (bottom), cast (left), switch (top) and cast upwards

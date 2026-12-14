@@ -36,8 +36,11 @@ def native():
     log = transcript.read_text()
     if result.returncode or "FLATSPELL won" not in log or "FLATSPELL buddy=joined" not in log or "panic" in log:
         sys.exit(log[-3500:] + f"\nDesktop replay failed. See {transcript}")
+    before_replay = log.split("FLATSPELL replay", 1)[0]
+    if before_replay.count("FLATSPELL active=") != 1 or "FLATSPELL active=Iulia" not in before_replay:
+        sys.exit("Expected one Q swap to Iulia before replay")
     for label in [
-        "title", "controls", "rooms", "practice", "files", "confirm", "bedroom", "stats", "paused", "jump", "sofa", "buddy", "lounge", "kitchen",
+        "title", "controls", "rooms", "practice", "files", "confirm", "bedroom", "swap", "stats", "paused", "jump", "sofa", "buddy", "lounge", "kitchen",
         "die", "missile", "upcast", "slide", "slam", "spring", "chest", "treasure", "door", "won",
     ]:
         frame = LOGS / f"native-{label}.png"

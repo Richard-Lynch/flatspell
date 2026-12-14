@@ -16,4 +16,4 @@ function preview(name) {
   console.log('Verified lossless preview,', name, output.length, 'bytes');
 }
 
-for (const name of ['bedroom', 'title', 'rooms']) preview(name);
+for (const name of ['bedroom', 'title', 'rooms', 'controls', 'swap']) preview(name);
