@@ -208,13 +208,13 @@ mod desktop {
                 ));
                 ui.horizontal(|ui| {
                     if ui
-                        .button(if s.paused { "Resume" } else { "Pause" })
+                        .button(if s.paused() { "Resume" } else { "Pause" })
                         .clicked()
                     {
                         s.pause();
                     }
                     if ui
-                        .add_enabled(s.paused, egui::Button::new("Step"))
+                        .add_enabled(s.paused(), egui::Button::new("Step"))
                         .clicked()
                     {
                         s.single_step = true;

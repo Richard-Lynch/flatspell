@@ -1,4 +1,5 @@
 """Run the desktop client and verify that this run produced fresh frames."""
+import json
 import os
 import shutil
 import subprocess
@@ -13,20 +14,30 @@ ROOT = Path(__file__).resolve().parents[2]
 LOGS = ROOT / "logs"
 
 
+def check_save(folder):
+    save = (folder / "save.json").read_bytes()
+    state = json.loads(save)["state"]
+    if state["room"] != 0 or state["tick"] == 0 or (folder / "backup.json").read_bytes() != save:
+        sys.exit("Expected a paused Bedroom save unchanged by practice and replay")
+    return state["tick"]
+
+
 def native():
     exe = ROOT / "data/target/debug/flatspell"
     transcript = LOGS / "native-test.log"
     started = time.time()
-    with transcript.open("w") as out:
+    with tempfile.TemporaryDirectory(dir=LOGS) as folder, transcript.open("w") as out:
         result = subprocess.run(
             [exe, "--smoke"], cwd=ROOT, stdout=out, stderr=subprocess.STDOUT, timeout=330,
-            env=dict(os.environ, RUST_LOG="info,wgpu=error,naga=warn"),
+            env=dict(os.environ, RUST_LOG="info,wgpu=error,naga=warn", FLATSPELL_SAVE_DIR=folder),
         )
+        if not result.returncode:
+            check_save(Path(folder))
     log = transcript.read_text()
     if result.returncode or "FLATSPELL won" not in log or "FLATSPELL buddy=joined" not in log or "panic" in log:
         sys.exit(log[-3500:] + f"\nDesktop replay failed. See {transcript}")
     for label in [
-        "bedroom", "stats", "paused", "jump", "sofa", "buddy", "lounge", "kitchen",
+        "title", "controls", "rooms", "practice", "files", "confirm", "bedroom", "stats", "paused", "jump", "sofa", "buddy", "lounge", "kitchen",
         "die", "missile", "upcast", "slide", "slam", "spring", "chest", "treasure", "door", "won",
     ]:
         frame = LOGS / f"native-{label}.png"
@@ -44,7 +55,7 @@ def packaged():
         (Path(work) / "logs").mkdir()
         result = subprocess.run(
             [BUNDLE / PROGRAM, "--smoke"], cwd=work, stdout=out, stderr=subprocess.STDOUT, timeout=330,
-            env=dict(os.environ, RUST_LOG="info,wgpu=error,naga=warn"),
+            env=dict(os.environ, RUST_LOG="info,wgpu=error,naga=warn", FLATSPELL_SAVE_DIR=work),
         )
         log = transcript.read_text()
         if result.returncode or "FLATSPELL won" not in log or "FLATSPELL buddy=joined" not in log:
@@ -53,6 +64,14 @@ def packaged():
         if final_frame.stat().st_size < 20_000:
             sys.exit("Missing final frame in packaged build")
         shutil.copyfile(final_frame, LOGS / "app-won.png")
+        tick = check_save(Path(work))
+        second = subprocess.run(
+            [BUNDLE / PROGRAM, "--smoke"], cwd=work, stdout=out, stderr=subprocess.STDOUT, timeout=330,
+            env=dict(os.environ, RUST_LOG="info,wgpu=error,naga=warn", FLATSPELL_SAVE_DIR=work),
+        )
+        if second.returncode or f"FLATSPELL restored tick={tick}" not in transcript.read_text():
+            sys.exit(f"Packaged app could not resume its save. See {transcript}")
+        print(f"Packaged app restored the exact saved tick ({tick}) on relaunch.")
     print("Packaged build completed the three-room replay.")
 
 

@@ -26,6 +26,7 @@ const BACK: f32 = 135.;
 #[derive(Resource)]
 pub struct Art {
     pub sheets: Vec<Handle<Image>>,
+    pub previews: Vec<(String, Handle<Image>, Vec2)>,
     pub font: Handle<Font>,
 }
 
@@ -74,12 +75,13 @@ pub fn setup(
         unlit: true,
         ..default()
     });
-    commands.insert_resource(Art {
+    let mut art = Art {
+        previews: Vec::new(),
         sheets,
         font: fonts.add(Font::from_bytes(
             include_bytes!("../assets/Fredoka.ttf").to_vec(),
         )),
-    });
+    };
     commands.spawn((
         Camera3d::default(),
         projection(OrthographicProjection::default_3d()),
@@ -109,8 +111,15 @@ pub fn setup(
         let span = room.width / panels.len() as f32;
         for (number, bytes) in panels.iter().enumerate() {
             let centre = (number as f32 + 0.5) * span - WALL_INSET;
+            let picture = load(bytes);
+            let size = picture.size_f32();
+            let texture = images.add(picture);
+            if number == 0 {
+                art.previews
+                    .push((room.name.clone(), texture.clone(), size));
+            }
             let wall = materials.add(StandardMaterial {
-                base_color_texture: Some(images.add(load(bytes))),
+                base_color_texture: Some(texture),
                 unlit: true,
                 ..default()
             });
@@ -139,6 +148,7 @@ pub fn setup(
             Visibility::Hidden,
         ));
     }
+    commands.insert_resource(art);
     info!("FLATSPELL ready");
     info!("FLATSPELL room={}", Room::load(0).name);
 }
@@ -148,12 +158,22 @@ pub fn follow(
     mut camera: Single<&mut Transform, (With<Camera3d>, Without<Part>)>,
     mut parts: Query<(&Part, &mut Transform, &mut Visibility)>,
 ) {
-    **camera = camera_at(session.scroll);
+    let title = session.menu.title_scene();
+    **camera = camera_at(if title { 0. } else { session.scroll });
     for (part, mut transform, mut visibility) in &mut parts {
-        if part.index == session.game.room_index {
+        let show = if title {
+            part.index == 0 && part.panel_x.is_some()
+        } else {
+            part.index == session.game.room_index
+        };
+        if show {
             *visibility = Visibility::Visible;
             if let Some(x) = part.panel_x {
-                transform.translation.x = x + session.scroll * PARALLAX;
+                transform.translation.x = if title {
+                    x
+                } else {
+                    x + session.scroll * PARALLAX
+                };
             }
         } else {
             *visibility = Visibility::Hidden;

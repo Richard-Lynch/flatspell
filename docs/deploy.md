@@ -15,7 +15,7 @@ different port with `make serve PORT=8080` if you need both builds running.
    changing the live build.
 3. Start `make live` and leave it running. Open [the local game](http://127.0.0.1:8040/).
    On updates, the existing server picks up the new release. Reload the tab to
-   start a fresh game. Stop the server with Ctrl+C.
+   open the updated title screen. Use **Continue** to return to your save. Stop the server with Ctrl+C.
 4. In another terminal, run `make probe-live`. It checks the installed native
    files, Git revision, response types, cache settings and SHA-256 hashes of
    all four HTTP responses against the tested build. A stale development

@@ -72,15 +72,29 @@ pub fn draw(f: &mut Frame, a: &Art, s: &Session, stats: &Stats) {
         if g.unlocked() { MINT } else { GOLD },
     );
 
+    if !s.replay && (s.menu.practice || s.menu.slot.offline) {
+        f.tile(a, prop::PILL, 240., 218., 115., 16.);
+        f.text(
+            if s.menu.practice {
+                "Practice  •  no saves"
+            } else {
+                "Saving unavailable"
+            },
+            240.,
+            218.,
+            8.,
+            GOLD,
+        );
+    }
     if s.replay {
         f.tile(a, prop::PILL, 240., 15., 142., 19.);
         f.text("Replay    •    F8 to take over", 240., 15., 9., CREAM);
-    } else if g.status == Status::Playing && !s.paused {
+    } else if g.status == Status::Playing && !s.paused() {
         controls(f, a, s.using_pad, g.active);
     }
 
     if g.status == Status::Playing
-        && !s.paused
+        && !s.paused()
         && !s.inspecting
         && !s.boxes
         && (g.can_wake_buddy() || (g.buddy && s.buddy.perched()))
@@ -92,16 +106,21 @@ pub fn draw(f: &mut Frame, a: &Art, s: &Session, stats: &Stats) {
         } else {
             "Cast with Space to wake Buddy"
         };
-        f.tile(a, prop::PILL, 240., 212., 161., 19.);
-        f.text(tip, 240., 212.5, 8.7, MINT);
+        let y = if s.menu.practice || s.menu.slot.offline {
+            198.
+        } else {
+            212.
+        };
+        f.tile(a, prop::PILL, 240., y, 161., 19.);
+        f.text(tip, 240., y + 0.5, 8.7, MINT);
     }
 
-    if !s.started && !s.paused && !s.inspecting && !s.boxes {
+    if !s.started && !s.paused() && !s.inspecting && !s.boxes {
         f.tile(a, prop::PANEL, 80., 116., 137., 43.);
         f.tile(a, prop::LEAF, 19., 135., 13., 15.);
         f.text("One joint and we’re tiny?!", 80., 123., 9.6, GOLD);
         f.text("Find 3 stars to open the door.", 80., 110., 8.3, CREAM);
-    } else if g.status == Status::Playing && !s.paused && !s.inspecting {
+    } else if g.status == Status::Playing && !s.paused() && !s.inspecting {
         if g.unlocked_at
             .is_some_and(|at| g.tick - at < u64::from(TICKS_PER_SECOND) * 2)
         {
@@ -119,9 +138,6 @@ pub fn draw(f: &mut Frame, a: &Art, s: &Session, stats: &Stats) {
         }
     }
 
-    if g.status != Status::Playing || (s.paused && !s.inspecting) {
-        modal(f, a, s);
-    }
     #[cfg(not(feature = "inspector"))]
     if s.inspecting {
         debug::compact(f, a, stats);
@@ -202,66 +218,4 @@ fn controls(f: &mut Frame, a: &Art, pad: bool, active: usize) {
         f.text(key, key_x, 15.75, 7.7, INK);
         f.text(action, centre + 2. + width * 0.5, 15.6, 8.5, CREAM);
     }
-}
-
-fn modal(f: &mut Frame, a: &Art, s: &Session) {
-    let (title, subtitle, line1, line2, button) = match s.game.status {
-        Status::Playing => (
-            "Flatspell",
-            "PAUSED",
-            "Collect three stars in each room.",
-            "Hold towards a wall, then jump to kick off.",
-            if s.using_pad {
-                "Start    Resume"
-            } else {
-                "P    Resume       R    Retry room"
-            },
-        ),
-        Status::Dead => (
-            "Out of hearts",
-            "TRY AGAIN",
-            "Dust bunnies and moths bite. Cast to clear a path.",
-            "Jump over green spills and rising steam.",
-            if s.using_pad {
-                "A    Retry room"
-            } else {
-                "Enter    Retry room"
-            },
-        ),
-        Status::Won => (
-            "Full size again!",
-            "ALL STARS FOUND",
-            "The kitchen clicks back into place.",
-            "Maybe we should order in.",
-            if s.using_pad {
-                "A    Play again"
-            } else {
-                "Enter    Play again"
-            },
-        ),
-    };
-    f.rect(
-        Vec2::ZERO,
-        vec2(480., 270.),
-        Color::srgba(0.051, 0.029, 0.13, 0.70),
-    );
-    f.tile(a, prop::PANEL, 240., 134., 264., 151.);
-    for (i, tile) in [prop::SPARK, prop::STAR, prop::SPARK]
-        .into_iter()
-        .enumerate()
-    {
-        let size = if i == 1 { 27. } else { 12. };
-        f.tile(a, tile, 217. + 23. * i as f32, 204., size, size)
-            .color = if tile == prop::STAR {
-            Color::WHITE
-        } else {
-            GOLD
-        };
-    }
-    f.text(subtitle, 240., 181., 9.3, MINT);
-    f.text(title, 240., 158., 22., GOLD);
-    f.text(line1, 240., 133., 9., CREAM);
-    f.text(line2, 240., 120., 9., CREAM);
-    f.tile(a, prop::PILL, 240., 91., 177., 24.);
-    f.text(button, 240., 91.3, 10.5, CREAM);
 }

@@ -1,5 +1,5 @@
 //! Native visual replay. Invoked by make test-native only.
-use crate::{Session, WIDTH};
+use crate::{Session, WIDTH, menu::Action};
 use bevy::{
     prelude::*,
     render::view::screenshot::{Screenshot, save_to_disk},
@@ -101,19 +101,45 @@ pub fn capture(
             .observe(save_to_disk(format!("logs/native-{label}.png")));
     };
     match progress.frame {
-        55 => snap("bedroom"),
-        65 => {
+        40 => snap("title"),
+        44 => session.choose(Action::Controls),
+        55 => snap("controls"),
+        60 => session.choose(Action::Back),
+        65 => session.choose(Action::Rooms),
+        75 => snap("rooms"),
+        80 => session.choose(Action::Practice(2)),
+        90 => snap("practice"),
+        94 => session.pause(),
+        95 => session.choose(Action::Title),
+        100 => {
+            if let Some(game) = &session.menu.slot.current {
+                info!("FLATSPELL restored tick={}", game.tick);
+                session.choose(Action::Continue);
+            } else {
+                session.choose(Action::Start);
+            }
+        }
+        155 => snap("bedroom"),
+        165 => {
             session.inspecting = true;
             session.boxes = true;
         }
-        80 => snap("stats"),
-        85 => {
+        180 => snap("stats"),
+        185 => {
             session.inspecting = false;
             session.boxes = false;
         }
-        95 => session.pause(),
-        105 => snap("paused"),
-        115 => session.demo(),
+        195 => session.pause(),
+        205 => snap("paused"),
+        210 => session.choose(Action::Title),
+        215 => session.choose(Action::Start),
+        223 => snap("confirm"),
+        225 => session.choose(Action::Back),
+        228 => session.choose(Action::Files),
+        230 => session.choose(Action::BackUp),
+        242 => snap("files"),
+        245 => session.choose(Action::Back),
+        250 => session.choose(Action::Replay),
         _ => {}
     }
     let g = &session.game;

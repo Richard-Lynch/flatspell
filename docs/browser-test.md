@@ -17,10 +17,17 @@ requests outside that origin. Chrome renders WebGL 2 through SwiftShader
 at a viewport size of 1200 × 675. This exercises the browser graphics path
 even on a machine without a GPU. It does not benchmark hardware performance.
 
-1. Focus the game canvas, confirm a live WebGL 2 context and sample the bedroom pixels.
+1. Check the title, visit Controls, switch from Kitchen to Lounge with the pointer
+   and return to the title without creating a save. Use Space to start, check
+   that it did not trigger a cast, and confirm a live WebGL 2 context.
 2. Send D, W, S, Space, J, E and P twice to move, jump, duck, cast, switch to Iulia, aim up, pause and resume.
    Each key waits for a fresh acknowledgement in the game console.
-3. Press F8 to replay the recorded route. Check for the lounge, Buddy joining, kitchen and victory
+3. Reload the campaign, cancel New game, make a backup, export a JSON file and
+   test malformed, oversized and invalid UTF-8 imports. Confirm import of a
+   jump with a live missile from the [Rust fixture](../game/examples/exchange.rs).
+   After Chrome exits, Rust must restore the browser download byte for byte.
+4. Press F8 to replay the recorded route without changing the save.
+   Check for the lounge, Buddy joining, kitchen and victory
    in order. Each room must have at least 100 distinct sampled colours after
    quantisation, and more than 10% of samples must change substantially between rooms.
 

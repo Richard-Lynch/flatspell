@@ -2,6 +2,7 @@
 //! Speeds use pixels per second, gravity uses pixels per second squared.
 
 use crate::{DT, Input, Room};
+use serde::{Deserialize, Serialize};
 
 pub const PLAYER_WIDTH: f32 = 14.0;
 pub const PLAYER_HEIGHT: f32 = 24.0;
@@ -13,7 +14,8 @@ const HALF: f32 = PLAYER_WIDTH / 2.0;
 const COYOTE_TICKS: u8 = 6;
 const BUFFER_TICKS: u8 = 8;
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "inspector", derive(bevy::prelude::Reflect))]
 pub struct Tuning {
     pub gravity: f32,
@@ -35,7 +37,19 @@ impl Default for Tuning {
     }
 }
 
-#[derive(Debug, Clone, Copy)]
+impl Tuning {
+    /// Match the desktop inspector's editing limits on every target.
+    pub(crate) fn valid_for_save(self) -> bool {
+        (120.0..=2200.).contains(&self.gravity)
+            && (35.0..=450.).contains(&self.run_speed)
+            && (80.0..=650.).contains(&self.jump_speed)
+            && (12.0..=135.).contains(&self.blast_radius)
+            && (1..=9).contains(&self.max_hp)
+    }
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Player {
     pub x: f32,
     pub y: f32,
@@ -63,6 +77,25 @@ pub struct Player {
 }
 
 impl Player {
+    pub(crate) fn valid_for_save(self) -> bool {
+        self.hp <= 9
+            && self.facing.abs() == 1.
+            && (-1..=1).contains(&self.wall)
+            && self.vx.abs() <= 700.
+            && (-5000.0..=900.).contains(&self.vy)
+            && (!self.grounded || self.vy == 0.)
+            && (!self.slamming || !self.grounded)
+            && (!self.crouching || self.grounded)
+            && (self.slide_ticks == 0 || self.crouching)
+            && self.slide_ticks <= SLIDE_TICKS
+            && self.attack <= CAST_TICKS
+            && self.cooldown <= 26
+            && self.hurt <= IMMUNITY_TICKS
+            && self.coyote <= COYOTE_TICKS
+            && self.jump_buffer <= BUFFER_TICKS
+            && self.steering_lock <= 9
+    }
+
     pub(crate) fn spawn(room: &Room, tuning: Tuning) -> Self {
         Self {
             x: room.spawn,

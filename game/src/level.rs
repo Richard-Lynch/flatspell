@@ -1,6 +1,6 @@
 //! Level files are included at compile time, including in the browser build.
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use crate::{PLAYER_HEIGHT, PLAYER_WIDTH};
 
@@ -83,7 +83,7 @@ pub struct Hazard {
     pub h: f32,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum EnemyKind {
     Bunny,
@@ -91,7 +91,7 @@ pub enum EnemyKind {
     Wisp,
 }
 
-#[derive(Debug, Clone, Copy, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct EnemySpawn {
     pub kind: EnemyKind,
@@ -101,7 +101,7 @@ pub struct EnemySpawn {
     pub range: f32,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum PickupKind {
     Star,
@@ -111,7 +111,7 @@ pub enum PickupKind {
     Magnet,
 }
 
-#[derive(Debug, Clone, Copy, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Pickup {
     pub kind: PickupKind,

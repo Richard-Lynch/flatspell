@@ -20,7 +20,8 @@ pub struct Input {
     pub switch: bool,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum Status {
     Playing,
     Dead,
@@ -33,7 +34,7 @@ pub struct Enemy {
     pub x: f32,
     pub y: f32,
     pub facing: f32,
-    patrol: EnemySpawn,
+    pub(crate) patrol: EnemySpawn,
 }
 
 impl Enemy {
@@ -100,7 +101,7 @@ pub struct Game {
     pub drops: Vec<DropNug>,
     pub opened: Vec<Chest>,
     pub unlocked_at: Option<u64>,
-    entry_nugs: u32,
+    pub(crate) entry_nugs: u32,
 }
 
 impl Default for Game {
@@ -112,6 +113,11 @@ impl Default for Game {
 impl Game {
     pub fn new() -> Self {
         Self::enter(0, Tuning::default(), 0, false)
+    }
+
+    /// Start the selected room with the same fresh party as a new run.
+    pub fn practice(index: usize) -> Option<Self> {
+        (index < ROOM_COUNT).then(|| Self::enter(index, Tuning::default(), 0, false))
     }
 
     fn enter(room_index: usize, tuning: Tuning, active: usize, buddy: bool) -> Self {

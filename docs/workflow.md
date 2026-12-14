@@ -1,0 +1,61 @@
+# The stable release and feature worktrees
+
+Run Make targets from the root of the checkout named in each step.
+The **primary checkout** keeps `main`, the local installation and the
+browser server. Each subsequent change gets a fresh linked checkout, its
+own `feat/` branch, a tracked issue and a reviewed pull request.
+
+## Mark the menu release once
+
+1. Merge the reviewed menu PR after the gameplay and menu work has passed
+   CI. Check the linked issues. Keep #19 open until the tag is published.
+2. In the primary checkout run `make sync`, then `make deploy`. You can
+   substitute `make deploy-tested` when both clients passed their replays
+   on the exact merged tree. Run `make live` if needed, then `make probe-live`.
+3. Run `make stable-check PR=number` with the actual menu PR number. It checks
+   that the clean checkout, remote main and squash commit match, #3 and #4
+   are closed, the core, native and browser jobs passed **on that main
+   commit**, and both local packages match their test receipts.
+4. Once authorised, run `make stable-tag PR=number` to create the annotated
+   tag locally, then `make stable-push PR=number` to publish just that tag.
+   Each command repeats the checks. The publisher verifies both the remote
+   tag object and the commit it names. Record these IDs and CI links on #19
+   alongside the installation evidence. Leave `stable` fixed on this release.
+
+## Start a feature
+
+From the primary checkout, run `make worktree NAME=audio`. Choose a new short
+name with lowercase letters, digits and hyphens. The target syncs main,
+checks the published milestone, and creates `feat/audio` from `origin/main`
+at `$HOME/.codex/worktrees/audio/flatspell`. Use `make worktrees` to inspect
+the paths. Attach the printed directory to the Codex conversation, then run
+`make setup` from the **new worktree**.
+
+The worktree's `.git` file points into the primary checkout. The existing
+devcontainer mounts both the worktree and the common Git directory at their
+host paths. Each checkout has its own Compose project. Git hooks run against
+the current checkout and index. Keep the primary checkout in place.
+
+The host reuses `data/cargo`, `data/rustup`, `data/target`, `data/sim` and
+`data/web-target` through directory links. Run builds and play tests in one
+checkout at a time because the final executables share names. A toolchain
+update or cache trim affects all linked checkouts. Logs, node modules,
+generated art books, packages, Web sites and receipts stay local to each.
+
+## Test and release
+
+In the feature worktree, use `make status`, `make stage`, `make staged`,
+`make diff` and `make commit MSG="..."`. Run `make verify` and `make test-app`
+on the clean commit. Follow [review and publication](development.md#review-and-publish)
+through the squash merge. Link the issue and include passing evidence in the
+PR. Run `make down` there when finished. Keep the checkout until its evidence
+and tested packages have been collected.
+
+Back in the **primary checkout**, run `make sync`. After the main checks pass,
+use `make adopt-tested NAME=audio` to copy the tested packages and receipts.
+This verifies the source tree and every package file before import. It leaves
+the running site and installed Mac app untouched. Run `make deploy-tested`
+and `make probe-live` to [update and verify](deploy.md). If the merge changed
+the tree or any package differs, use `make deploy` instead. Post the results
+on the PR and check the issue state. Subsequent releases keep the original
+`stable` tag.

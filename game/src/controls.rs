@@ -5,6 +5,7 @@ use std::collections::VecDeque;
 use crate::{
     NAMES, WIDTH,
     animation::{Animator, Buddy},
+    menu::{Menu, Page},
     route,
 };
 use bevy::prelude::*;
@@ -13,9 +14,20 @@ use flatspell::{Game, Input, Player, Status};
 #[derive(Default)]
 struct Buttons {
     held: Input,
+    guard: Guard,
     tapped_cast: bool,
     tapped_down: bool,
     tapped_upcast: bool,
+}
+
+/// Only the controls carried out of a menu wait for release. Walking and
+/// fresh presses still work while another button is held.
+#[derive(Default)]
+struct Guard {
+    jump: bool,
+    cast: bool,
+    crouch: bool,
+    upcast: bool,
 }
 
 impl Buttons {
@@ -40,7 +52,7 @@ pub struct Burst {
 #[derive(Resource)]
 pub struct Session {
     pub game: Game,
-    pub paused: bool,
+    pub menu: Menu,
     pub replay: bool,
     pub inspecting: bool,
     pub boxes: bool,
@@ -66,7 +78,7 @@ impl Default for Session {
             animation: default(),
             buddy: default(),
             game,
-            paused: false,
+            menu: default(),
             replay: false,
             inspecting: false,
             boxes: false,
@@ -85,7 +97,7 @@ impl Default for Session {
 }
 
 impl Session {
-    fn reset_view(&mut self) {
+    pub(crate) fn reset_view(&mut self) {
         self.scroll = (self.game.player.x - 180.).clamp(0., self.game.room.width - WIDTH);
         self.animation = default();
         self.door_seen = None;
@@ -96,7 +108,7 @@ impl Session {
         self.companion.x = (self.game.player.x - 27.).max(9.);
         self.buttons = default();
         self.single_step = false;
-        self.paused = false;
+        self.menu.close();
     }
 
     pub fn retry(&mut self) {
@@ -108,11 +120,14 @@ impl Session {
         }
         self.replay = false;
         self.reset_view();
+        self.remember();
         info!("FLATSPELL room={}", self.game.room.name);
     }
 
     pub fn demo(&mut self) {
         // Replay the same authored jumps even after experimenting with gravity.
+        self.remember();
+        self.menu.practice = true;
         self.game = Game::new();
         self.reset_view();
         self.started = true;
@@ -122,14 +137,24 @@ impl Session {
     }
 
     pub fn pause(&mut self) {
-        self.paused = !self.paused;
+        match self.menu.page {
+            None => {
+                self.remember();
+                self.menu.open(Page::Pause);
+            }
+            Some(Page::Pause) => self.menu.close(),
+            _ => return,
+        }
         self.single_step = false;
         self.buttons = default();
-        info!("FLATSPELL paused={}", self.paused);
+        info!("FLATSPELL paused={}", self.paused());
     }
 
     fn step(&mut self) {
-        if self.game.status != Status::Playing || (self.paused && !self.single_step) {
+        if self.paused() {
+            self.menu.clock = self.menu.clock.wrapping_add(1);
+        }
+        if self.game.status != Status::Playing || (self.paused() && !self.single_step) {
             return;
         }
         self.single_step = false;
@@ -149,6 +174,14 @@ impl Session {
         let stars = self.game.stars;
         let room_index = self.game.room_index;
         self.game.step(action);
+        if room_index != self.game.room_index
+            || self.game.status != Status::Playing
+            || (self.started && self.game.tick.is_multiple_of(120))
+            || self.game.buddy != buddy
+            || self.game.stars != stars
+        {
+            self.remember();
+        }
         if room_index != self.game.room_index {
             info!("FLATSPELL room={}", self.game.room.name);
             self.reset_view();
@@ -163,7 +196,12 @@ impl Session {
                     "dead"
                 }
             );
-            self.paused = false;
+            self.inspecting = false;
+            self.menu.open(if self.game.status == Status::Won {
+                Page::Won
+            } else {
+                Page::Dead
+            });
             self.replay = false;
         }
         let p = self.game.player;
@@ -280,6 +318,9 @@ fn follow(trail: &mut VecDeque<Player>, companion: &mut Player, game: &Game) {
 pub fn sample(
     keys: Res<ButtonInput<KeyCode>>,
     pads: Query<&Gamepad>,
+    windows: Query<&Window>,
+    mouse: Option<Res<ButtonInput<MouseButton>>>,
+    touches: Option<Res<Touches>>,
     mut session: ResMut<Session>,
 ) {
     use GamepadButton as Pad;
@@ -288,19 +329,23 @@ pub fn sample(
     let held = |b| pad.is_some_and(|p| p.pressed(b));
     let tap = |b| pad.is_some_and(|p| p.just_pressed(b));
     let stick = pad.map_or(0., |p| p.left_stick().x);
+    if !session.paused() {
+        // Entering a menu with the stick held must leave its first action focused.
+        session.menu.tilted = pad.is_some_and(|p| p.left_stick().abs().max_element() > 0.28);
+    }
     if keys.get_just_pressed().next().is_some() {
         session.using_pad = false;
     } else if stick.abs() > 0.18 || pad.is_some_and(|p| p.get_just_pressed().next().is_some()) {
         session.using_pad = true;
     }
 
-    if keys.just_pressed(F3) {
+    if keys.just_pressed(F3) && matches!(session.menu.page, None | Some(Page::Pause)) {
         session.inspecting = !session.inspecting;
     }
     if keys.just_pressed(F4) {
         session.boxes = !session.boxes;
     }
-    if keys.just_pressed(F8) {
+    if keys.just_pressed(F8) && !matches!(session.menu.page, Some(Page::Confirm(_))) {
         if session.replay {
             session.replay = false;
             session.buttons = default();
@@ -309,22 +354,35 @@ pub fn sample(
         }
         return;
     }
-    let ended = session.game.status != Status::Playing;
-    if keys.just_pressed(KeyR) || (ended && (keys.just_pressed(Enter) || tap(Pad::South))) {
+    if keys.just_pressed(KeyR) && matches!(session.menu.page, None | Some(Page::Pause | Page::Dead))
+    {
         session.retry();
         return;
     }
-    if ended {
-        return;
-    }
-    if keys.any_just_pressed([Escape, KeyP]) || tap(Pad::Start) {
+    let pause = keys.just_pressed(KeyP) || tap(Pad::Start);
+    if session.menu.page == Some(Page::Pause) && (pause || keys.just_pressed(Escape)) {
         session.pause();
-    }
-    if session.paused {
-        session.single_step |= keys.just_pressed(Period);
-        if !session.single_step {
-            return;
+    } else if session.paused() {
+        if session.menu.page == Some(Page::Pause) && keys.just_pressed(Period) {
+            session.single_step = true;
         }
+        let touch = touches
+            .as_ref()
+            .and_then(|t| t.iter_just_pressed().next())
+            .map(|input| input.position());
+        let click = touch.is_some() || mouse.is_some_and(|m| m.just_pressed(MouseButton::Left));
+        let point = windows.iter().next().and_then(|window| {
+            touch
+                .or_else(|| window.cursor_position())
+                .and_then(|pos| crate::menu::pointer(window, pos))
+        });
+        if !session.inspecting {
+            session.menu_input(&keys, pad, point, click);
+        }
+        return;
+    } else if pause || keys.just_pressed(Escape) {
+        session.pause();
+        return;
     }
     if session.replay {
         return;
@@ -336,7 +394,16 @@ pub fn sample(
     let duck = keys.any_pressed(down)
         || held(Pad::DPadDown)
         || pad.is_some_and(|p| p.left_stick().y < -0.6);
+    let leaving_menu = std::mem::take(&mut session.menu.guard);
     let buttons = &mut session.buttons;
+    let allow = |blocked: &mut bool, pressed: bool, tapped: bool| {
+        *blocked = (leaving_menu || *blocked) && pressed && !tapped;
+        pressed && !*blocked
+    };
+    let jump_pressed = keys.any_just_pressed(jump) || tap(Pad::South);
+    let cast_pressed = keys.just_pressed(Space) || tap(Pad::West);
+    let down_pressed = keys.any_just_pressed(down) || tap(Pad::DPadDown);
+    let upcast_pressed = keys.just_pressed(KeyE) || tap(Pad::East);
     buttons.held.axis = if left || right {
         f32::from(u8::from(right)) - f32::from(u8::from(left))
     } else if stick.abs() > 0.18 {
@@ -344,27 +411,39 @@ pub fn sample(
     } else {
         0.
     };
-    buttons.held.jump_held = keys.any_pressed(jump) || held(Pad::South);
-    buttons.held.attack = keys.pressed(Space) || held(Pad::West);
+    buttons.held.jump_held = allow(
+        &mut buttons.guard.jump,
+        keys.any_pressed(jump) || held(Pad::South),
+        jump_pressed,
+    );
+    buttons.held.attack = allow(
+        &mut buttons.guard.cast,
+        keys.pressed(Space) || held(Pad::West),
+        cast_pressed,
+    );
     buttons.held.switch |= keys.just_pressed(KeyJ) || tap(Pad::North);
-    buttons.held.crouch = duck;
-    buttons.held.upcast = keys.pressed(KeyE) || held(Pad::East);
-    if keys.any_just_pressed(down) || tap(Pad::DPadDown) {
+    buttons.held.crouch = allow(&mut buttons.guard.crouch, duck, down_pressed);
+    buttons.held.upcast = allow(
+        &mut buttons.guard.upcast,
+        keys.pressed(KeyE) || held(Pad::East),
+        upcast_pressed,
+    );
+    if down_pressed {
         info!("FLATSPELL crouch");
         buttons.tapped_down = true;
     }
-    if keys.just_pressed(KeyE) || tap(Pad::East) {
+    if upcast_pressed {
         info!("FLATSPELL upcast");
         buttons.tapped_upcast = true;
     }
     if keys.any_just_pressed([KeyD, ArrowRight, KeyA, ArrowLeft]) {
         info!("FLATSPELL move");
     }
-    if keys.any_just_pressed(jump) || tap(Pad::South) {
+    if jump_pressed {
         info!("FLATSPELL jump");
         buttons.held.jump = true;
     }
-    if keys.just_pressed(Space) || tap(Pad::West) {
+    if cast_pressed {
         info!("FLATSPELL attack");
         buttons.tapped_cast = true;
     }
@@ -377,6 +456,233 @@ pub fn advance(mut session: ResMut<Session>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn title() -> Session {
+        let mut s = Session::default();
+        s.menu.open(Page::Title);
+        s
+    }
+
+    #[test]
+    fn title_and_pause_capture_inputs_until_confirm_is_released() {
+        use KeyCode::*;
+        let mut app = App::new();
+        app.insert_resource(title())
+            .init_resource::<ButtonInput<KeyCode>>()
+            .add_systems(Update, (sample, advance).chain());
+        let key = |app: &mut App, key| {
+            let mut keys = app.world_mut().resource_mut::<ButtonInput<KeyCode>>();
+            keys.reset_all();
+            keys.press(key);
+            app.update();
+        };
+        key(&mut app, KeyS);
+        key(&mut app, Enter);
+        assert_eq!(
+            app.world().resource::<Session>().menu.page,
+            Some(Page::Rooms)
+        );
+        assert_eq!(app.world().resource::<Session>().game.tick, 0);
+        key(&mut app, Escape);
+        key(&mut app, KeyW);
+        key(&mut app, Space);
+        app.world_mut()
+            .resource_mut::<ButtonInput<KeyCode>>()
+            .clear();
+        for _ in 0..35 {
+            app.update();
+        }
+        let s = app.world().resource::<Session>();
+        assert!(!s.paused());
+        assert!(
+            s.game.projectiles.is_empty() && s.game.player.attack == 0 && s.game.player.grounded
+        );
+        let x = s.game.player.x;
+        app.world_mut()
+            .resource_mut::<ButtonInput<KeyCode>>()
+            .press(KeyD);
+        app.update();
+        let s = app.world().resource::<Session>();
+        assert!(s.game.player.x > x && s.game.player.attack == 0);
+        key(&mut app, KeyP);
+        let tick = app.world().resource::<Session>().game.tick;
+        key(&mut app, KeyS);
+        key(&mut app, KeyS);
+        key(&mut app, Enter);
+        assert_eq!(
+            app.world().resource::<Session>().menu.page,
+            Some(Page::Rooms)
+        );
+        key(&mut app, Escape);
+        let s = app.world().resource::<Session>();
+        assert_eq!(s.menu.page, Some(Page::Pause));
+        assert_eq!(s.game.tick, tick);
+        assert_eq!(s.menu.focus, 2);
+    }
+
+    #[test]
+    fn confirming_a_defeated_campaign_respawns_without_casting() {
+        let mut s = title();
+        let mut defeated = Game::new();
+        defeated.status = Status::Dead;
+        defeated.player.hp = 0;
+        s.menu.slot.current = Some(defeated);
+        let mut app = App::new();
+        let mut keys = ButtonInput::default();
+        keys.press(KeyCode::Space);
+        app.insert_resource(s)
+            .insert_resource(keys)
+            .add_systems(Update, (sample, advance).chain());
+        app.update();
+        app.world_mut()
+            .resource_mut::<ButtonInput<KeyCode>>()
+            .clear();
+        for _ in 0..30 {
+            app.update();
+            let s = app.world().resource::<Session>();
+            assert!(!s.paused() && s.game.status == Status::Playing);
+            assert!(s.game.player.attack == 0 && s.game.projectiles.is_empty());
+        }
+    }
+
+    #[test]
+    fn held_cast_does_not_block_movement_or_jumping_through_a_door() {
+        use KeyCode::*;
+        let mut s = Session::default();
+        s.game.stars = flatspell::STARS_PER_ROOM;
+        s.game.player.x = s.game.room.exit;
+        let mut app = App::new();
+        let mut keys = ButtonInput::default();
+        keys.press(KeyD);
+        keys.press(Space);
+        app.insert_resource(s)
+            .insert_resource(keys)
+            .add_systems(Update, (sample, advance).chain());
+        app.update();
+        let s = app.world().resource::<Session>();
+        assert_eq!(s.game.room_index, 1);
+        let x = s.game.player.x;
+        let mut keys = app.world_mut().resource_mut::<ButtonInput<KeyCode>>();
+        keys.clear();
+        keys.press(KeyW);
+        app.update();
+        let s = app.world().resource::<Session>();
+        assert!(s.game.player.x > x && !s.game.player.grounded);
+        assert!(s.game.player.attack > 0);
+    }
+
+    #[test]
+    fn controller_stick_needs_a_fresh_tilt_and_south_selects_only_once() {
+        let mut s = title();
+        let mut device = Gamepad::default();
+        device.analog_mut().set(GamepadAxis::LeftStickY, -0.65);
+        let input = ButtonInput::default();
+        for _ in 0..14 {
+            s.menu_input(&input, Some(&device), None, false);
+        }
+        assert_eq!(s.menu.focus, 1);
+        device.digital_mut().press(GamepadButton::South);
+        s.menu_input(&input, Some(&device), None, false);
+        assert_eq!(s.menu.page, Some(Page::Rooms));
+        device.digital_mut().reset_all();
+        device.analog_mut().set(GamepadAxis::LeftStickY, 0.);
+        s.menu_input(&input, Some(&device), None, false);
+        device.digital_mut().press(GamepadButton::DPadRight);
+        s.menu_input(&input, Some(&device), None, false);
+        device.digital_mut().reset_all();
+        device.digital_mut().press(GamepadButton::South);
+        s.menu_input(&input, Some(&device), None, false);
+        assert!(s.menu.practice && !s.paused());
+        assert_eq!(s.game.room_index, 1);
+        assert_eq!(s.game.player.attack, 0);
+    }
+
+    #[test]
+    fn practice_replay_and_takeover_never_replace_the_campaign() {
+        use crate::menu::Action::*;
+        let mut s = title();
+        s.choose(Start);
+        s.buttons.held.switch = true;
+        s.buttons.held.axis = 1.;
+        for _ in 0..16 {
+            s.step();
+        }
+        s.pause();
+        let saved = s.game.save_json().unwrap();
+        for index in 0..flatspell::ROOM_COUNT {
+            s.choose(Rooms);
+            s.choose(Practice(index));
+            assert_eq!(s.game.room_index, index);
+            assert_eq!(s.scroll, 0.);
+            assert!(s.buttons.held.axis == 0. && s.trail.is_empty() && s.bursts.is_empty());
+            assert!(s.companion.x < s.game.player.x);
+            for _ in 0..155 {
+                s.step();
+            }
+            s.pause();
+        }
+        s.demo();
+        for _ in 0..160 {
+            s.step();
+        }
+        s.replay = false;
+        for _ in 0..130 {
+            s.step();
+        }
+        s.pause();
+        s.choose(Title);
+        assert_eq!(
+            s.menu.slot.current.as_ref().unwrap().save_json().unwrap(),
+            saved
+        );
+        s.choose(Continue);
+        assert!(!s.menu.practice);
+        assert_eq!(s.game.save_json().unwrap(), saved);
+    }
+
+    #[test]
+    fn destructive_choices_default_to_cancel_and_backup_is_restorable() {
+        use crate::menu::Action::*;
+        let mut s = title();
+        s.choose(Start);
+        s.buttons.held.switch = true;
+        s.step();
+        s.pause();
+        s.choose(Title);
+        s.choose(Start);
+        assert_eq!(s.menu.page, Some(Page::Confirm(Start)));
+        assert_eq!(s.menu.buttons()[s.menu.focus].action, Back);
+        s.choose(Back);
+        assert_eq!(s.menu.slot.current.as_ref().unwrap().active, 1);
+        s.choose(Start);
+        s.choose(Confirm);
+        assert_eq!(s.game.active, 0);
+        s.pause();
+        s.choose(Title);
+        s.choose(Files);
+        s.choose(Restore);
+        s.choose(Confirm);
+        assert_eq!(s.game.active, 1);
+        assert_eq!(s.menu.slot.backup.as_ref().unwrap().active, 0);
+    }
+
+    #[test]
+    fn mouse_hit_tests_exclude_letterbox_bars() {
+        let mut window = Window::default();
+        window.resolution.set(900., 900.);
+        assert_eq!(
+            crate::menu::pointer(&window, vec2(450., 450.)),
+            Some(vec2(240., 135.))
+        );
+        assert_eq!(crate::menu::pointer(&window, vec2(450., 150.)), None);
+        let mut s = title();
+        let input = ButtonInput::default();
+        s.menu_input(&input, None, Some(vec2(365., 171.)), true);
+        assert_eq!(s.menu.page, Some(Page::Rooms));
+        s.menu_input(&input, None, Some(vec2(240., 134.)), true);
+        assert_eq!(s.game.room_index, 1);
+        assert!(s.menu.practice && !s.paused());
+    }
 
     #[test]
     fn a_standing_jump_keeps_both_takeoff_points_and_the_delayed_arc() {
@@ -486,7 +792,7 @@ mod tests {
         }
         app.update();
         let stopped = app.world().resource::<Session>();
-        assert!(stopped.paused);
+        assert!(stopped.paused());
         assert_eq!(stopped.game.tick, 2);
         {
             let mut pad = app.world_mut().get_mut::<Gamepad>(id).unwrap();
@@ -496,10 +802,12 @@ mod tests {
         }
         app.update();
         let resumed = app.world().resource::<Session>();
-        assert!(!resumed.paused);
+        assert!(!resumed.paused());
         assert_eq!(resumed.buttons.held.axis, -1.);
         assert_eq!(resumed.game.active, 1);
-        app.world_mut().resource_mut::<Session>().game.status = Status::Dead;
+        let mut ended = app.world_mut().resource_mut::<Session>();
+        ended.game.status = Status::Dead;
+        ended.menu.open(Page::Dead);
         {
             let mut pad = app.world_mut().get_mut::<Gamepad>(id).unwrap();
             pad.digital_mut().reset_all();

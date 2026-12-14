@@ -1,19 +1,22 @@
 //! A nug is a recoverable score pickup. Hearts still decide survival.
 use crate::{DT, Effect, Game, Impact, PICKUP_RADIUS, PickupKind, Player, Room};
+use serde::{Deserialize, Serialize};
 
 pub const POWER_TICKS: u16 = 720;
 pub const MAGNET_TICKS: u16 = 480;
 pub const DROP_TICKS: u16 = 390;
 pub const LOCKOUT_TICKS: u16 = 32;
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Chest {
     pub x: f32,
     pub y: f32,
     pub opened_at: u64,
 }
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct DropNug {
     pub x: f32,
     pub y: f32,
@@ -35,6 +38,15 @@ fn pull(player: Player, x: &mut f32, y: &mut f32) {
 }
 
 impl DropNug {
+    pub(crate) fn valid_for_save(&self, room: &Room) -> bool {
+        self.age < DROP_TICKS
+            && self.value > 0
+            && (0.0..=room.width).contains(&self.x)
+            && (room.floor..=4096.).contains(&self.y)
+            && self.vx.abs() <= 200.
+            && self.vy.abs() <= 700.
+    }
+
     fn bounce(&mut self, room: &Room) {
         let radius = 4.;
         let mut floor = room.floor;

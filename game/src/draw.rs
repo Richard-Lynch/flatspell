@@ -11,6 +11,7 @@ const MINT: Color = Color::srgb(0.54, 1., 0.87);
 struct Label {
     text: String,
     colour: Color,
+    font_px: f32,
     transform: Transform,
 }
 
@@ -26,11 +27,29 @@ impl Frame {
     }
 
     pub fn text(&mut self, text: impl Into<String>, x: f32, y: f32, size: f32, colour: Color) {
+        let font_px = if size >= 18. { 144. } else { FONT };
         self.labels.push(Label {
+            font_px,
             text: text.into(),
             colour,
-            transform: Transform::from_xyz(x, y, self.depth()).with_scale(Vec3::splat(size / FONT)),
+            transform: Transform::from_xyz(x, y, self.depth())
+                .with_scale(Vec3::splat(size / font_px)),
         });
+    }
+
+    pub fn backdrop(&mut self, texture: Handle<Image>, source: Vec2, at: Vec2, size: Vec2) {
+        // Crop a wide panorama to the room card at its native aspect ratio.
+        let crop = size * (source / size).min_element();
+        let origin = (source - crop) * vec2(0.26, 0.5);
+        self.pictures.push((
+            Sprite {
+                image: texture,
+                rect: Some(Rect::from_corners(origin, origin + crop)),
+                custom_size: Some(size),
+                ..default()
+            },
+            Transform::from_translation(at.extend(self.depth())),
+        ));
     }
 
     pub fn rect(&mut self, origin: Vec2, size: Vec2, colour: Color) {
@@ -217,6 +236,7 @@ type CaptionPool<'w, 's> = Query<
     's,
     (
         &'static mut Text2d,
+        &'static mut TextFont,
         &'static mut Transform,
         &'static mut TextColor,
         &'static mut Visibility,
@@ -233,8 +253,17 @@ pub fn paint(
     mut pictures: PicturePool,
     mut captions: CaptionPool,
 ) {
-    frame.room(&art, &session);
-    hud::draw(&mut frame, &art, &session, &stats);
+    if !session.menu.title_scene() {
+        frame.room(&art, &session);
+        if !session.paused() || session.inspecting {
+            hud::draw(&mut frame, &art, &session, &stats);
+        }
+    }
+    if !session.inspecting
+        && let Some(page) = session.menu.page
+    {
+        crate::menu_view::paint(&mut frame, &art, &session, page);
+    }
 
     let mut pool = pictures.iter_mut();
     for (sprite, transform) in frame.pictures.drain(..) {
@@ -252,7 +281,10 @@ pub fn paint(
 
     let mut pool = captions.iter_mut();
     for label in frame.labels.drain(..) {
-        if let Some((mut text, mut transform, mut colour, mut visibility)) = pool.next() {
+        if let Some((mut text, mut font, mut transform, mut colour, mut visibility)) = pool.next() {
+            if font.font_size != FontSize::Px(label.font_px) {
+                font.font_size = FontSize::Px(label.font_px);
+            }
             if text.0 != label.text {
                 text.0 = label.text;
             }
@@ -265,7 +297,7 @@ pub fn paint(
                 Text2d::new(label.text),
                 TextFont {
                     font: art.font.clone().into(),
-                    font_size: FontSize::Px(FONT),
+                    font_size: FontSize::Px(label.font_px),
                     weight: FontWeight::SEMIBOLD,
                     ..default()
                 },
@@ -275,7 +307,7 @@ pub fn paint(
             ));
         }
     }
-    for (_, _, _, mut visibility) in pool {
+    for (_, _, _, _, mut visibility) in pool {
         visibility.set_if_neq(Visibility::Hidden);
     }
 }

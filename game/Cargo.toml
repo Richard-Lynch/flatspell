@@ -11,7 +11,7 @@ required-features = ["client"]
 
 [features]
 default = ["client", "inspector"]
-client = ["dep:bevy"]
+client = ["dep:bevy", "dep:wasm-bindgen"]
 inspector = ["client", "dep:bevy-inspector-egui"]
 remote = ["client", "bevy/bevy_remote"]
 
@@ -26,6 +26,9 @@ bevy = { version = "0.20.1", optional = true, default-features = false, features
   "bevy_mesh", "bevy_color", "bevy_shader"
 ] }
 bevy-inspector-egui = { version = "0.38", optional = true, default-features = false, features = ["3d"] }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = { version = "0.2", optional = true }
 
 [build-dependencies]
 serde = { version = "1", features = ["derive"] }

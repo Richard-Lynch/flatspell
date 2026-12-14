@@ -6,11 +6,18 @@ mod debug;
 mod draw;
 mod effects;
 mod hud;
+mod menu;
+mod menu_view;
+#[cfg(not(target_arch = "wasm32"))]
+mod native_save;
 #[path = "../tests/route/mod.rs"]
 mod route;
+mod slot;
 #[cfg(not(target_arch = "wasm32"))]
 mod smoke;
 mod stage;
+#[cfg(target_arch = "wasm32")]
+mod web_save;
 
 use bevy::{
     diagnostic::FrameTimeDiagnosticsPlugin,
@@ -65,7 +72,7 @@ fn main() {
     app.add_plugins(FrameTimeDiagnosticsPlugin::default())
         .insert_resource(ClearColor(Color::srgb_u8(20, 13, 38)))
         .insert_resource(Time::<Fixed>::from_hz(f64::from(TICKS_PER_SECOND)))
-        .init_resource::<Session>()
+        .insert_resource(Session::title(testing))
         .add_systems(Startup, stage::setup)
         .add_systems(PreUpdate, controls::sample.after(InputSystems))
         .add_systems(FixedUpdate, controls::advance)
