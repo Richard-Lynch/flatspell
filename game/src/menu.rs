@@ -108,7 +108,7 @@ pub struct Menu {
     pub release: usize,
     pub talk_line: usize,
     pub intro: intro::Intro,
-    local_book: bool,
+    pub local_book: bool,
 }
 
 pub struct Button {

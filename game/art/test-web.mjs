@@ -79,6 +79,16 @@ async function checkTextWidths(page, history, dialogue, beats) {
       if (!fits(tag, 8.6, 112) || !fits(item.title, 15, 336)
         || item.lines.some(line => !fits(line,10.5,336))) problems.push(tag);
     }
+    for (const room of ['Bedroom', 'Lounge', 'Kitchen', 'Bathroom', 'Balcony']) {
+      if (!fits('2·4  ' + room, 9, 66)) problems.push('Save name ' + room);
+    }
+    for (const warning of ['Storage unavailable. Memory only.', 'Unreadable save. See Save files.',
+      'Memory only. Export to keep it.']) {
+      if (!fits(warning, 8.2, 142)) problems.push(warning);
+    }
+    for (const digit of '0123456789') {
+      if (!fits(digit.repeat(4),9,22) || !fits(digit.repeat(7),8,36)) problems.push('Nug count ' + digit);
+    }
     const rowsFit = (text, size, width) => Array.isArray(text) && text.length > 0 && text.length <= 2
       && text.every(row => row.trim() && !/[\r\n]/.test(row) && fits(row, size, width));
     for (const { id, line } of beats) {
@@ -322,6 +332,65 @@ async function exercise(page, log, hiDpi) {
   // Let the game consume held inputs and render the new page before inspecting it.
   const frames = () => page.evaluate(() => new Promise(resolve =>
     requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(resolve)))));
+  // Start on Continue, then put the focus next to the saved room. An
+  // unobstructed badge has visible text and stays put under either input.
+  async function checkTitleFooter(width) {
+    const hosted = !!process.env.FLATSPELL_TEST_ORIGIN;
+    const box = await canvas.boundingBox();
+    const point = (x,y) => page.mouse.move(box.x + box.width*x/480, box.y + box.height*(1-y/270));
+    const size = width === 480 ? '-small' : width === 1920 ? '-1080p' : '';
+    const tag = (hosted ? 'local' : 'standalone') + '-saved' + size;
+    await point(365,216);
+    await frames();
+    const before = PNG.sync.read(await canvas.screenshot());
+    if (width === 480) {
+      await point(hosted ? 397 : 83, 34);
+    } else {
+      // Two up from Continue passes Release notes and selects Art book
+      // (Watch intro on the static site). Do not activate either button.
+      for (const key of ['KeyW', 'ArrowUp']) {
+        await page.keyboard.down(key);
+        await frames();
+        await page.keyboard.up(key);
+        await frames();
+      }
+    }
+    await frames();
+    const after = PNG.sync.read(await canvas.screenshot({path:join(logs,'web-' + tag + '.png')}));
+    const scale = width/480;
+    for (const png of [before,after]) {
+      assert.deepEqual([png.width,png.height], [480*scale,270*scale]);
+    }
+    // Check composited pixels, including the actual focus outline. Ignore
+    // the outermost anti-aliased edges and scale thresholds with pixel area.
+    const count = (x,y,w,h,match) => {
+      let n = 0;
+      for(let j=Math.round((270-y-h)*scale);j<Math.round((270-y)*scale);j++) {
+        for(let i=Math.round(x*scale);i<Math.round((x+w)*scale);i++) {
+          const p = 4*(j*after.width+i);
+          if (match(after.data[p],after.data[p+1],after.data[p+2],p)) n++;
+        }
+      }
+      return n/(scale*scale);
+    };
+    const mint = (r,g,b) => g>175 && g-r>45 && b>150;
+    const cream = (r,g,b) => r>188 && g>180 && b>155;
+    const gold = (r,g,b) => r>228 && g>190 && b<190;
+    const moved = (r,g,b,i) => Math.abs(before.data[i]-r)+Math.abs(before.data[i+1]-g)+Math.abs(before.data[i+2]-b)>20;
+    assert(count(hosted ? 345 : 31,29,104,10,gold)>380, tag+' missing focus');
+    assert(count(170,28,62,12,mint)>35, tag+' missing room');
+    assert(count(251,28,8,12,cream)>4, tag+' missing star count');
+    assert(count(285,28,23,12,cream)>4, tag+' missing nug count');
+    assert(count(28,7,110,12,mint)>45, tag+' missing version');
+    assert(count(168,7,144,12,cream)>45, tag+' missing controls');
+    assert(count(168,28,144,12,moved)<2, tag+' focus changed save status');
+    log('Visible save, version and controls under '+(width === 480 ? 'pointer' : 'keyboard')+' focus on '+tag);
+    // Keyboard focus leaves the cursor parked on Continue. Move within
+    // its hit box so the next Enter also sees a fresh pointer position.
+    await point(360,216);
+    await frames();
+  }
+
   async function checkEffect(cue, action, heldKey) {
     const before = (await readEffects()).length;
     try {
@@ -582,6 +651,8 @@ async function exercise(page, log, hiDpi) {
   const saved = await current();
   assert.equal(JSON.parse(saved).state.active, 1);
   await click(240, 65, 'menu=Title');
+  await checkTitleFooter(1200);
+  assert.equal(await current(), saved, 'Focusing a title action changed the paused campaign');
   const previous = markers.length;
   await page.reload({waitUntil:'domcontentloaded'});
   await expect('ready', previous, Date.now() + 30_000);
@@ -902,6 +973,7 @@ async function exercise(page, log, hiDpi) {
     await page.reload({waitUntil:'domcontentloaded'});
     await expect('ready', start, Date.now()+40_000);
     await canvas.focus();
+    if (next === 3) await checkTitleFooter(1920); // Bathroom, longest physical room name.
     assert.equal(await current(), cleared);
     await press('Enter', 'playing=' + rooms[next] + ' practice=false active=Iulia');
     await press('KeyP', 'paused=true');
@@ -948,6 +1020,7 @@ async function exercise(page, log, hiDpi) {
     assert.equal(frame.height, 270);
     assert(frame.colours > 45, 'Missing small ' + name + ' frame');
   }
+  await checkTitleFooter(480);
   await click(397,13,label(history.length));
   await compact('notes');
   await press('Escape','menu=Title');

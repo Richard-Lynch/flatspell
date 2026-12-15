@@ -20,7 +20,7 @@ ROOMS = (
 )
 STAGE_FRAMES = ("jump", *(room.lower() for room in ROOMS[1:]))
 FRAMES = (
-    "title", "notes", "controls", "rooms", "rooms-dream", "practice", "files", "confirm",
+    "title", "title-saved", "notes", "controls", "rooms", "rooms-dream", "practice", "files", "confirm",
     "bedroom", "swap", "stats", "paused", "sofa", "buddy", *STAGE_FRAMES,
     "tap-warning", "tap-flow", "tap-safe", "rail", "rail-bounds", "tap-bounds",
     "enemy-warn", "enemy-hunt", "enemy-dodge", "die", "missile", "upcast", "slide", "slam", "spring", "chest", "treasure", "door", "won",
@@ -213,7 +213,7 @@ def packaged():
         result = run(BUNDLE / PROGRAM, work, out, work)
         log = transcript.read_text()
         check_replay(result, log, transcript)
-        for label in ("rooms", "rooms-dream", "bedroom", *STAGE_FRAMES, "won"):
+        for label in ("title-saved", "rooms", "rooms-dream", "bedroom", *STAGE_FRAMES, "won"):
             frame = Path(work) / f"logs/native-{label}.png"
             if not frame.is_file() or frame.stat().st_size < 20_000:
                 sys.exit(f"Missing {label} frame in packaged build")

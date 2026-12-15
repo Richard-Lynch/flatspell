@@ -1,4 +1,5 @@
 //! The menu uses the same sprites, frame timings and 480 × 270 stage as the game.
+mod footer;
 mod intro;
 use crate::{
     Session,
@@ -32,10 +33,7 @@ pub fn paint(f: &mut Frame, art: &Art, s: &Session, page: Page) {
     let clock = (tick % 3600) as f32 / 60.;
     if page == Page::Title {
         title(f, art, s, clock);
-        let notes = crate::releases::catalogue();
-        let last = notes.len() - 1;
-        f.tile(art, prop::PILL, 83., 13., 128., 17.);
-        f.text(notes[last].label(last), 83., 13.5, 8.6, MINT);
+        footer::title(f, art, &m.slot);
     } else {
         f.rect(Vec2::ZERO, vec2(480., 270.), INK.with_alpha(0.73));
         match page {
@@ -215,15 +213,7 @@ pub fn paint(f: &mut Frame, art: &Art, s: &Session, page: Page) {
         }
         (false, _) => "W  S   Move       Enter   Select       Esc   Back",
     };
-    f.tile(
-        art,
-        prop::PILL,
-        240.,
-        13.,
-        if page == Page::Title { 156. } else { 206. },
-        17.,
-    );
-    f.text(help, 240., 13.5, 8., CREAM);
+    footer::help(f, art, page == Page::Title, help);
 }
 
 fn talk(f: &mut Frame, a: &Art, s: &Session) {
@@ -274,13 +264,15 @@ fn panel(f: &mut Frame, a: &Art, heading: &str, y: f32, w: f32, h: f32) {
     f.text(heading, 240., y, 19., GOLD);
 }
 
+const FOCUS_LAYERS: [(f32, f32, Color); 3] = [
+    (-1.2, 1.5, INK),
+    (-0.9, 0.5, Color::srgb(0.81, 0.42, 0.31)),
+    (0.5, 0., Color::srgb(1., 0.87, 0.63)),
+];
+
 fn selected(f: &mut Frame, a: &Art, at: Vec2, w: f32, h: f32) {
     let span = w - h;
-    for (delta, depth, colour) in [
-        (-1.2, 1.5, INK),
-        (-0.9, 0.5, Color::srgb(0.81, 0.42, 0.31)),
-        (0.5, 0., Color::srgb(1., 0.87, 0.63)),
-    ] {
+    for (delta, depth, colour) in FOCUS_LAYERS {
         let y = at.y + delta;
         let r = 0.5 * h + depth;
         f.rect(vec2(at.x - span * 0.5, y - r), vec2(span, 2. * r), colour);
@@ -552,18 +544,6 @@ fn title(f: &mut Frame, a: &Art, s: &Session, t: f32) {
     f.tile(a, prop::SHADOW, 134., 50., 40., 7.);
     f.tile(a, brush_buddy::FLOAT.frame(tick), 134., buddy_y, 58., 58.);
     f.tile(a, magic::SHIMMER.frame(tick), 153., buddy_y + 18., 25., 25.);
-    let slot = &s.menu.slot;
-    let note = if slot.offline || slot.damaged {
-        slot.notice.to_string()
-    } else {
-        slot.current
-            .as_ref()
-            .map_or_else(|| "".to_owned(), Slot::describe)
-    };
-    if !note.is_empty() {
-        f.tile(a, prop::PILL, 365., 35., 181., 18.);
-        f.text(note, 365., 35.6, 8.6, MINT);
-    }
 }
 
 fn controls(f: &mut Frame, a: &Art, s: &Session) {
