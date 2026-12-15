@@ -10,6 +10,15 @@ This skips compilation, so changes to the Rust game or its assets require
 `make test-web` before they appear. Run `make syntax-web` for a quick syntax
 check of [the test script](../game/art/test-web.mjs).
 
+Run `make test-gallery` to open the art book offline in Chrome. For a full
+test of [the local service](deploy.md#local-game-and-art-book), use
+`make test-service` for the host or `make test-container` for Docker.
+Each runs the gallery checks and game replay against one temporary
+installation. Chrome follows the **Art book** and **Play game** links, downloads
+a sprite and compares it with the exported drawing. The checks also verify
+the response hashes, reject corrupt content switch to a second release
+and roll back while the service is running.
+
 ## What a passing run covers
 
 The test serves the built files on an ephemeral loopback port and blocks

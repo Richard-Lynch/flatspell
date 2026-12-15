@@ -46,6 +46,8 @@ on a low-memory machine.
 | `make web-zip` | Portable site in `data/dist/Flatspell-web.zip` |
 | `make bundle` | Both packaged builds for local testing |
 | `make deploy` | Test and install a [verified main release](deploy.md) |
+| `make local-up` | [Game and art book](deploy.md#local-game-and-art-book) in a local container |
+| `make live` | Same service on the host using Python |
 | `make serve-built` | Serve the existing site without recompiling |
 | `make probe` | Check a running server against the local files and verify the Wasm MIME type |
 | `make serve` | Build and serve the site at http://127.0.0.1:8040/ |
@@ -60,7 +62,7 @@ For the browser, `make web` compiles the client for `wasm32-unknown-unknown`
 and uses `wasm-bindgen` to generate the JavaScript loader. The same Rust
 simulation runs in WebAssembly. Bevy's renderer uses WebGL 2 to draw onto the
 canvas in [index.html](../game/web/index.html). Browser and release builds
-omit the editable inspector. The game needs no backend. Extract the web ZIP
+omit the editable inspector. The standalone game needs no backend. Extract the web ZIP
 to any static server, including a subdirectory, and preserve the relative paths.
 
 The executable embeds its sprites, level data and font. Include
@@ -99,6 +101,8 @@ See [gameplay](gameplay.md) to expose another value or change a default.
 | `make test-visitors` | Compare desktop and browser visitor reactions using [the pinned baseline](visitors.md#reproduce-the-comparison) |
 | `make test-gallery` | All exported animations and controls in offline Chrome |
 | `make preview` | Refresh the menu, gameplay, melee, opening and dialogue images from the desktop smoke runs |
+| `make test-service` or `make test-container` | Play the game and open the book in a temporary host or Docker installation |
+| `make preview-service` | Copy the local game and art book images from a passing service test |
 | `make preview-web` | Copy the two WebGL strikes from the latest passing `make test-web` |
 
 The desktop test renders to a texture and advances four fixed ticks per

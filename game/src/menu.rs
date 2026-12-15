@@ -43,6 +43,7 @@ pub enum Action {
     Older,
     Newer,
     WatchIntro,
+    ArtBook,
     IntroPause,
     IntroMotion,
     NextLine,
@@ -73,6 +74,7 @@ impl Action {
             Self::Older => "Older",
             Self::Newer => "Newer",
             Self::WatchIntro => "Watch intro",
+            Self::ArtBook => "Art book",
             Self::IntroPause => "Pause",
             Self::IntroMotion => "Motion",
             Self::NextLine => "Next",
@@ -97,6 +99,7 @@ pub struct Menu {
     pub release: usize,
     pub talk_line: usize,
     pub intro: intro::Intro,
+    local_book: bool,
 }
 
 pub struct Button {
@@ -174,6 +177,9 @@ impl Menu {
                 );
                 if crate::opening::script().triggers.title_replay {
                     items.push(Button::new(WatchIntro, 83., 34., 128., 17.));
+                }
+                if self.local_book {
+                    items.push(Button::new(ArtBook, 397., 34., 128., 17.));
                 }
                 items.push(Button::new(Notes, 397., 13., 128., 18.));
             }
@@ -325,6 +331,26 @@ pub fn pointer(window: &Window, pos: Vec2) -> Option<Vec2> {
     Some(vec2(point.x, HEIGHT - point.y))
 }
 
+// Only the installed FastAPI origin advertises a gallery. The same four
+// game files work in a static ZIP and on the game-only sharing link.
+fn art_book(open: bool) -> bool {
+    #[cfg(target_arch = "wasm32")]
+    {
+        use wasm_bindgen::prelude::*;
+        #[wasm_bindgen]
+        extern "C" {
+            #[wasm_bindgen(catch, js_name = flatspellArtBook)]
+            fn gallery(open: bool) -> Result<bool, JsValue>;
+        }
+        gallery(open).unwrap_or_default()
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let _ = open;
+        false
+    }
+}
+
 impl Session {
     pub fn title(testing: bool) -> Self {
         let mut s = Self::default();
@@ -334,6 +360,7 @@ impl Session {
         let storage = !testing;
         if storage {
             s.menu.slot = Slot::open();
+            s.menu.local_book = art_book(false);
         }
         s.menu.intro.still = !testing && intro::Intro::preferred_still();
         s.menu.open(Page::Title);
@@ -378,6 +405,12 @@ impl Session {
         info!("FLATSPELL choose={action:?}");
         match action {
             WatchIntro => self.open_intro(true),
+            ArtBook => {
+                if self.menu.local_book && self.menu.page == Some(Page::Title) {
+                    info!("FLATSPELL artbook=open");
+                    art_book(true);
+                }
+            }
             IntroPause | IntroMotion => self.intro_input(action),
             NextLine if page == Page::Intro => self.intro_input(action),
             NextLine => self.advance_talk(false),
@@ -534,6 +567,26 @@ impl Session {
 mod history_tests {
     use super::*;
     use crate::releases::catalogue;
+
+    #[test]
+    fn gallery_is_a_title_only_action_on_the_combined_service() {
+        let mut s = Session::title(true);
+        assert!(!s.menu.buttons().iter().any(|b| b.action == Action::ArtBook));
+        s.menu.local_book = true;
+        let buttons = s.menu.buttons();
+        assert_eq!(buttons.last().unwrap().action, Action::Notes);
+        let book = buttons
+            .iter()
+            .find(|b| b.action == Action::ArtBook)
+            .unwrap();
+        for other in buttons.iter().filter(|b| b.action != Action::ArtBook) {
+            let distance = (book.centre - other.centre).abs();
+            let gap = (book.size + other.size) / 2.;
+            assert!(distance.x > gap.x || distance.y > gap.y);
+        }
+        s.menu.open(Page::Pause);
+        assert!(!s.menu.buttons().iter().any(|b| b.action == Action::ArtBook));
+    }
 
     #[test]
     fn notes_restore_title_focus_and_never_change_either_save() {

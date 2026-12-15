@@ -2,6 +2,7 @@
 include game/tools/repo.mk
 include game/tools/deploy.mk
 include game/tools/share.mk
+include game/server/server.mk
 ifneq ($(IN_DEVCONTAINER),1)
 include game/tools/visitors.mk
 ifneq ($(wildcard /opt/homebrew/bin/python3),)
@@ -56,7 +57,7 @@ serve-built: ## serve the last make web output on loopback without compiling
 	python3 game/tools/site.py serve $(PORT)
 linux-setup: ## install Ubuntu build libraries and the software Vulkan renderer
 	sudo apt-get update
-	sudo apt-get install -y --no-install-recommends build-essential curl pkg-config libudev-dev libx11-dev libxkbcommon-dev libasound2-dev mesa-vulkan-drivers libvulkan1
+	sudo apt-get install -y --no-install-recommends build-essential curl pkg-config libudev-dev libx11-dev libxkbcommon-dev libasound2-dev python3-venv mesa-vulkan-drivers libvulkan1
 
 init: setup ## initialize a clone, including build tools and hooks
 setup: game-setup ## prepare the native and web toolchains and the template devcontainer
@@ -127,9 +128,9 @@ preview: test-native ## refresh the README screenshot from a passing playthrough
 preview-web: ## copy both validated melee screenshots after make test-web
 	cd game/art && node preview.mjs --web
 test-gallery: art-export ## check the offline sprite viewer in Chrome
-	cd game/art && node test-gallery.mjs
+	cd game/art && FLATSPELL_TEST_ORIGIN= node test-gallery.mjs
 test-web: web ## launch and exercise the WebGL build using Chrome
-	$(MAKE) smoke-web
+	FLATSPELL_TEST_ORIGIN= $(MAKE) smoke-web
 	python3 game/tools/deploy.py tested web
 smoke-web: ## exercise the current static site without rebuilding
 	cd game && cargo run --locked --no-default-features --target-dir ../data/sim --example exchange -- write
@@ -151,15 +152,19 @@ timing: ## update the manifest and art book after changing frame holds only
 	$(MAKE) manifest art-export
 art: ## regenerate all artwork and Bevy atlas indices from source
 	cd game/art && node generate.mjs all
+	$(MAKE) art-export
 art-export: ## create an offline animation viewer, SVGs, frames and manifest in data/art
 	cd game/art && node generate.mjs export
-sprites: art-actors art-export ## draw sprite sheets and preview all poses
+sprites: art-actors ## draw sprite sheets and preview all poses
 art-actors: ## draw the character sprite atlas
 	cd game/art && node generate.mjs actors
+	$(MAKE) art-export
 art-rooms: ## draw the apartment backdrops
 	cd game/art && node generate.mjs rooms
+	$(MAKE) art-export
 art-props: ## draw the platforms, pickups, controls and effects
 	cd game/art && node generate.mjs props
+	$(MAKE) art-export
 art-check: ## verify that assets match their sources
 	cd game/art && node generate.mjs check
 endif

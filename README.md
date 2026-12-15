@@ -34,6 +34,11 @@ standalone executable in `data/dist/Flatspell/` on Linux.
 Rust compiles to WebAssembly and Bevy renders to a WebGL 2 canvas. Use
 `make web-zip` for a portable static site. Serve the extracted files over HTTP.
 
+For the installed release on this machine, [run the local service](docs/deploy.md#local-game-and-art-book)
+with Docker or Python. Open the [game](http://127.0.0.1:8040/) or the
+[art book](http://127.0.0.1:8040/art/). Choose **Art book** on the local title screen
+and **Play game** in the viewer to switch between them. Both update on deployment.
+
 ![Title screen with both friends and Brush Buddy](docs/title.png)
 
 The lower left shows the package version and release number. Open **Release notes**

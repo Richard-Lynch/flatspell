@@ -118,6 +118,7 @@
   <header>
     <div class="character"><img src="props/star.png" width="38" height="38" alt=""><h1>Flatspell <span> / Art book</span></h1></div>
     <nav id="jump" aria-label="Art book sections">
+      <a href="/" id="returnToGame" hidden>Play game</a>
       <a href="#sprites" id="castJump">Characters</a>
       <a href="#sprites" id="effectJump">Effects</a>
       <a href="#props">Props</a>
@@ -179,6 +180,8 @@
 <script>
   const atlas = /*MANIFEST*/;
   const el = id => document.getElementById(id);
+  el('returnToGame').hidden = !(location.pathname.startsWith('/art/') &&
+    ['127.0.0.1','localhost'].includes(location.hostname));
   const title = word => word[0].toUpperCase() + word.slice(1);
   const sheets = new Map(atlas.sheets.flatMap(sheet =>
     sheet.frames.map(frame => [frame.name,{...frame,file:sheet.file,logical:sheet.logical}])));

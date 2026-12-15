@@ -13,12 +13,12 @@ different port with `make serve PORT=8080` if you need both builds running.
    replays the native game, and builds and replays the Web game in Chrome.
    Both replays must succeed. The installer checks the revision again before
    changing the live build.
-3. Start `make live` and leave it running. Open [the local game](http://127.0.0.1:8040/).
-   On updates, the existing server picks up the new release. Reload the tab to
-   open the updated title screen. Use **Continue** to return to your save. Stop the server with Ctrl+C.
-4. In another terminal, run `make probe-live`. It checks the installed native
+3. Start the [local service](#local-game-and-art-book) with `make local-up` or
+   `make live`. Both use [the local game](http://127.0.0.1:8040/). On updates,
+   reload the tab and choose **Continue** to return to your save.
+4. In another terminal, run `make probe-service`. It checks the installed native
    files, Git revision, response types, cache settings and SHA-256 hashes of
-   all four HTTP responses against the tested build. A stale development
+   the game and every art file against the tested build. A stale development
    server on port 8040 will fail this check.
 
 On macOS, launch `~/Applications/Flatspell.app` from Finder. The installer
@@ -44,7 +44,7 @@ artifact differs, run `make deploy` to rebuild and retest.
 
 ## What the server exposes
 
-`make live` binds only to `127.0.0.1:8040`. It serves `index.html`,
+The game-only fallback `make live-basic` binds only to `127.0.0.1:8040`. It serves `index.html`,
 `flatspell.js`, `flatspell_bg.wasm` and `OFL.txt`. The root opens the HTML
 page. Each response carries `Cache-Control: no-store`. Successful responses
 identify the deployed revision in `X-Flatspell-Commit`.
@@ -58,6 +58,75 @@ development site leaves the live site unchanged.
 `make test-deploy` tests both native package layouts, rollback, stale test
 receipts and the HTTP allowlist with temporary fixtures. It uses a private
 socket pair and leaves the installed game and server alone.
+
+## Local game and art book
+
+The Mac app and the browser game are separate clients. The local service
+serves the browser game and the art book on the same loopback port.
+
+| Address | Contents |
+| --- | --- |
+| [Play](http://127.0.0.1:8040/) | The tested WebAssembly client, launcher, JavaScript and font licence |
+| [Art book](http://127.0.0.1:8040/art/) | Sprite frames, timing controls, PNG and SVG sheets and scenery |
+| [Buddy](http://127.0.0.1:8040/art/#brush-buddy/cheer) | A deep link into the viewer |
+| [Health](http://127.0.0.1:8040/api/health) | The current commit and number of art files |
+
+Use **one** of these commands in the primary checkout after installing a release.
+
+- `make local-up` runs FastAPI in Docker Compose in the background.
+  The process uses your numeric user and group IDs for read access.
+  It publishes only `127.0.0.1:8040`. Stop it with `make local-down`.
+  If an existing Docker network overlaps the small private subnets, use
+  `FLATSPELL_SUBNET` for the service or `FLATSPELL_TEST_SUBNET` for its test
+  to choose unused CIDR ranges. The defaults are `10.253.253.0/28` and `10.253.253.16/28`.
+  Rerun `make local-up` after changes to the service code or dependencies.
+- `make live` starts FastAPI directly on the host with the same URLs. Leave
+  the terminal open. Ctrl+C stops it. The first launch installs the pinned
+  wheels in `data/service/`. For a game-only fallback use `make live-basic`.
+
+If you already run a game-only server on port 8040, stop that server with
+Ctrl+C before switching to the combined service. Leave `make share` running.
+Its origin has a separate port. Switching the local server preserves both
+the temporary URL and your browser save at the same local address.
+
+Open **Art book** on the installed browser title screen, then use **Play game**
+in the book to return. Use the direct link above if your browser does not
+support Server Timing. The game also runs on static hosts and the temporary
+link without requesting any gallery files. Keep the exported `data/art/`
+directory together to use its `index.html` offline.
+
+| Game | Art book |
+| --- | --- |
+| ![Title screen with Art book above Release notes](service-title.png) | ![The book opens on the run cycle with Play game in the top bar](service-book.png) |
+
+`make deploy` and `make deploy-tested` regenerate the art book from source.
+The installer checks its embedded atlas against the game atlas. It takes
+only the named frames, sheets and panels from the export. An unlisted file
+in `data/art/` stays private. Installation stages all of these files in the
+new release directory before atomically switching `data/live/current.json`.
+The server verifies content hashes on each request and returns the build
+ID in `X-Flatspell-Commit`. If Docker sees the new pointer before its
+directory becomes visible, the server retries the lookup for up to 1.13
+seconds. A missing release or a failed file hash returns HTTP 503.
+No directory listing or source checkout is exposed.
+
+Run `make probe-service` after each deployment. Both local server options
+read the same pointer. Reload the game or viewer to see the latest release.
+Ordinary game or art updates leave the container and temporary link running.
+The browser keeps its current game in memory until you reload it. Pause first.
+
+If an art file fails verification, rerun `make deploy-tested` from the
+same clean, tested main revision. The installer can stage a replacement
+book alongside a damaged one without rewriting any running game files.
+Confirm the repair with `make probe-service`.
+
+For development use `make test-service` or `make test-container`. Each
+starts an isolated copy on an unused loopback port, validates every served
+file, checks private paths and replays the game and art book in Chrome. The
+tests use temporary directories, separate Compose projects and fresh browser
+profiles. After either test passes, `make preview-service` refreshes the two
+screenshots in this guide. Use `make service-lock` with uv to update server dependencies
+deliberately. Review the hashes and repeat both tests before committing.
 
 ## Sharing the game temporarily
 
@@ -73,7 +142,7 @@ digest. To cache it without starting a tunnel, run `make share-setup`.
    moment. Retry the probe if the hostname is still propagating.
 2. Anyone with the link can play the installed game. Keep the URL out
    of issues, pull requests and public logs. Share it privately.
-3. After each deployment run `make probe-live share-probe`. Reload the
+3. After each deployment run `make probe-service share-probe`. Reload the
    same URL to pick up the new release. An already open game keeps its
    loaded code until reloaded. Pause before reloading to save. If a load overlaps a release
    switch and fails to start, reload when the checks finish.

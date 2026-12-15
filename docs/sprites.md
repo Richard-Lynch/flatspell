@@ -152,3 +152,10 @@ and gallery HTML as a data URL. Run `make art-setup` once. `make app`,
 `make web` and `make art-export` regenerate their icons automatically.
 `make test-web test-gallery` checks both icons in Chrome against the same
 drawing, including the transparent corners.
+
+## Viewing the installed artwork
+
+[Local game and art book](deploy.md#local-game-and-art-book) share one
+loopback server. A successful installation regenerates the gallery automatically.
+Use [the viewer](http://127.0.0.1:8040/art/) to see the installed build or
+open `data/art/index.html` for work in progress.

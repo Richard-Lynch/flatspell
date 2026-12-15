@@ -183,14 +183,20 @@ async function exercise(page, log, hiDpi) {
     await chooser.setFiles({name:'copy.json', mimeType:'application/json', buffer});
     await expect(`import_valid=${expected}`, start, Date.now() + 15_000);
   }
-  const origin = `http://127.0.0.1:${server.address().port}`;
+  const origin = process.env.FLATSPELL_TEST_ORIGIN || `http://127.0.0.1:${server.address().port}`;
   await page.route('**/*', route => {
     if (new URL(route.request().url()).origin === origin) return route.continue();
     return route.abort('blockedbyclient');
   });
   await page.routeWebSocket('**/*', socket => socket.close());
   const url = hiDpi ? origin + '/?quality=lite' : origin;
-  await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60_000 });
+  const loaded = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60_000 });
+  if (process.env.FLATSPELL_TEST_ORIGIN) {
+    assert.equal(new URL(page.url()).origin, origin);
+    assert.match(process.env.FLATSPELL_TEST_COMMIT ?? '', /^[0-9a-f]{40}$/);
+    assert.equal(await loaded.headerValue('x-flatspell-commit'),process.env.FLATSPELL_TEST_COMMIT);
+    log('Confirmed game served by ' + origin + ' at ' + process.env.FLATSPELL_TEST_COMMIT);
+  }
   await expect('ready');
   if (hiDpi) {
     assert(markers.some(m => /FLATSPELL quality=Lite max_dimension=\d+/.test(m)), 'Lite profile missing');
@@ -216,12 +222,33 @@ async function exercise(page, log, hiDpi) {
     assert.deepEqual(view, { dpr: 2, css: [960, 540], physical: hd, surface: hd, buffer: hd });
     await click(365, 171, 'menu=Rooms');
     await capture('rooms-2x');
+    if (process.env.FLATSPELL_TEST_ORIGIN) {
+      await press('Escape', 'menu=Title');
+      await capture('local-title');
+      await page.emulateMedia({reducedMotion:'reduce'});
+      await click(397, 34, 'artbook=open');
+      await page.waitForURL(origin + '/art/');
+      const back = page.locator('#returnToGame');
+      await back.waitFor({state:'visible'});
+      assert.equal(await back.evaluate(a=>a.href), origin + '/');
+      assert.equal(await back.innerText(),'Play game');
+      await page.locator('#pose').evaluate(img => img.decode());
+      const start = markers.length;
+      await back.click();
+      await page.waitForURL(origin + '/');
+      await expect('ready', start, Date.now()+60_000);
+      await page.locator('#notice').waitFor({state:'detached', timeout:40_000});
+      await page.locator('canvas#game').waitFor({state:'visible'});
+      assert.equal(await current(),null);
+      log('Title → art book → title on the same installed origin');
+    }
     if (error) throw error;
     return;
   }
   await checkFavicon(page);
   await expect('room=Bedroom');
   await canvas.focus();
+  assert.equal(await page.evaluate(() => window.flatspellArtBook(false)), !!process.env.FLATSPELL_TEST_ORIGIN);
   const title = await capture('title');
   assert.equal((await readMusic()).starts, 0, 'Music started without activation');
   assert.equal(await current(), null, 'Empty title must not write to storage');
@@ -670,8 +697,12 @@ let page;
 const transcript = [];
 const log = line => transcript.push(`${new Date().toISOString()} ${line}`);
 try {
-  server.listen(0, '127.0.0.1');
-  await once(server, 'listening');
+  if (process.env.FLATSPELL_TEST_ORIGIN) {
+    assert.match(process.env.FLATSPELL_TEST_ORIGIN, /^http:\/\/127\.0\.0\.1:\d+$/);
+  } else {
+    server.listen(0, '127.0.0.1');
+    await once(server, 'listening');
+  }
   // Match the Chromium display scale to the Playwright context. Winit reads
   // the physical ResizeObserver box, which context emulation alone leaves at 1×.
   for (const dpr of [1, 2]) {
@@ -703,6 +734,6 @@ try {
   process.exitCode = 1;
 } finally {
   await browser?.close();
-  server.close();
+  if (server.listening) server.close();
   await writeFile(join(logs, 'web-test.log'), transcript.join('\n') + '\n');
 }

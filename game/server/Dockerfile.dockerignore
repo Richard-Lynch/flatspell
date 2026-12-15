@@ -1,0 +1,7 @@
+**
+!server/
+!server/requirements.txt
+!server/flatspell_site.py
+!tools/
+!tools/deploy.py
+!tools/artbook.py

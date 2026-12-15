@@ -85,6 +85,14 @@
     // Keep browser APIs here. Rust owns save validation and confirmation.
     globalThis.flatspellQuality = () => new URLSearchParams(location.search).get('quality') ?? 'auto';
     globalThis.flatspellReducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // Discover the installed book from this response, without probing
+    // unsupported paths on the standalone version or temporary link.
+    const localBook = ['127.0.0.1', 'localhost'].includes(location.hostname) &&
+      performance.getEntriesByType('navigation')[0]?.serverTiming?.some(t => t.name === 'flatspell-art');
+    globalThis.flatspellArtBook = open => {
+      if (open && localBook) location.assign('/art/');
+      return !!localBook;
+    };
     globalThis.flatspellSave = {
       readAudio: () => localStorage.getItem('flatspell.audio.v1'),
       writeAudio: text => localStorage.setItem('flatspell.audio.v1', text),

@@ -1,0 +1,27 @@
+HOST_TARGETS += preview-service service-setup service-lock live local-up local-down probe-service test-service test-container
+.PHONY: preview-service service-setup service-lock live local-up local-down probe-service test-service test-container
+SERVICE = data/service/bin/python
+LOCAL_COMPOSE = FLATSPELL_UID=$$(id -u) FLATSPELL_GID=$$(id -g) docker compose --project-name flatspell-local -f game/server/compose.yml
+
+preview-service: ## refresh the two deployment guide images from a passing service test
+	cd game/art && node preview.mjs --service
+service-lock: ## update the hash-pinned server dependency set with uv
+	UV_CACHE_DIR=data/uv uv pip compile game/server/requirements.in --universal --python-version 3.11 --no-header --generate-hashes -o game/server/requirements.txt
+service-setup: data/service/.ready ## install the pinned FastAPI tools in a private virtual environment
+data/service/.ready: game/server/requirements.txt
+	python3 -m venv data/service
+	$(SERVICE) -m pip install --disable-pip-version-check --no-cache-dir --only-binary=:all: --require-hashes -r $<
+	touch $@
+
+live: require-primary service-setup ## run the installed game and art book on loopback without Docker
+	PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=game/tools:game/server $(SERVICE) -m uvicorn flatspell_site:app --host 127.0.0.1 --port 8040 --no-access-log --no-server-header --no-proxy-headers
+local-up: require-primary ## build and run the local game and art book with Docker Compose
+	$(LOCAL_COMPOSE) up --detach --build --wait
+local-down: require-primary ## stop the local Flatspell Compose project
+	$(LOCAL_COMPOSE) down
+probe-service: probe-live ## verify both routes against the installed release
+	PYTHONPATH=game/tools python3 -B game/server/check.py probe
+test-service: service-setup art-export web ## exercise a private loopback FastAPI deployment and both browser clients
+	PYTHONPATH=game/tools $(SERVICE) -B game/server/check.py host
+test-container: art-export web ## test the Docker service on an ephemeral loopback port
+	PYTHONPATH=game/tools python3 -B game/server/check.py container

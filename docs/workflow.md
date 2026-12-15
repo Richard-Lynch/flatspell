@@ -46,7 +46,9 @@ generated art books, packages, Web sites and receipts stay local to each.
 
 In the feature worktree, use `make status`, `make stage`, `make staged`,
 `make diff` and `make commit MSG="..."`. Run `make verify` and `make test-app`
-on the clean commit. Follow [review and publication](development.md#review-and-publish)
+on the clean commit. For the local service, run `make test-service` and
+`make test-container` in the same worktree. They never replace the installed build.
+Follow [review and publication](development.md#review-and-publish)
 through the squash merge. Link the issue and include passing evidence in the
 PR. Run `make down` there when finished. Keep the checkout until its evidence
 and tested packages have been collected.
@@ -55,7 +57,9 @@ Back in the **primary checkout**, run `make sync`. After the main checks pass,
 use `make adopt-tested NAME=audio` to copy the tested packages and receipts.
 This verifies the source tree and every package file before import. It leaves
 the running site and installed Mac app untouched. Run `make deploy-tested`
-and `make probe-live` to [update and verify](deploy.md). If the merge changed
+and `make probe-service` to [update and verify](deploy.md). Restart the
+service with `make local-up` before probing if its code changed. For the
+host version, relaunch `make live` instead. If the merge changed
 the tree or any package differs, use `make deploy` instead. Post the results
 on the PR and check the issue state. Subsequent releases keep the original
 `stable` tag.
