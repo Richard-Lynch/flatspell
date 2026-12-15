@@ -116,7 +116,8 @@ simulated Bevy controller through the same control system, including stick
 dead zone, jump, cast, swap, pause, D-pad and retry. The `--smoke --talk` run checks speaker changes and dismissal separately from the full replay. The `--smoke --opening`
 run uses a separate temporary save directory to check preview, pause, still
 shots, skip and the [handoff to play](story.md). The automatic player only
-sends input.
+sends input. The desktop and packaged replays wait for [all requested screenshots](../game/src/smoke/readback.rs)
+to finish before exiting. An outstanding request after 20 seconds of wall time fails the run.
 [Its route](../game/tests/route/mod.rs) is shared between F8 and both clients.
 Review the captures for composition, text and legibility after art changes.
 

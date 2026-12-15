@@ -94,6 +94,7 @@ fn check(
     mut s: ResMut<Session>,
     proof: Res<Proof>,
     mut exit: MessageWriter<AppExit>,
+    mut readback: super::readback::Readback,
 ) {
     let frame = proof.frame;
     if frame == 20 {
@@ -150,8 +151,11 @@ fn check(
         } else if frame >= play_frame() + 10 {
             assert_eq!(m.intro.curtain(), 0.);
         }
-        assert!(frame < play_frame() + 100, "opening readback timed out");
-        if frame >= play_frame() + 20 && proof.pictures.iter().all(|p| !p.is_empty()) {
+        if frame >= play_frame() + step().max(20) && readback.ready() {
+            assert!(
+                proof.pictures.iter().all(|p| !p.is_empty()),
+                "missing opening capture"
+            );
             assert!(game.tick > 0);
             compare(&proof.pictures);
             info!("FLATSPELL opening verified");

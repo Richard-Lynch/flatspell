@@ -3,6 +3,7 @@ pub mod fidelity;
 pub mod keys;
 pub mod melee;
 pub mod opening;
+mod readback;
 pub mod sneak;
 pub mod talk;
 pub mod visitors;
@@ -259,6 +260,7 @@ pub fn capture(
     mut session: ResMut<Session>,
     mut progress: Local<Progress>,
     mut exit: MessageWriter<AppExit>,
+    mut readback: readback::Readback,
 ) {
     progress.frame += 1;
     let mut snap = |label: &str| {
@@ -400,7 +402,7 @@ pub fn capture(
         if progress.finished == 10 {
             snap("won");
         }
-        if progress.finished == 35 {
+        if progress.finished >= 35 && readback.ready() {
             exit.write(AppExit::Success);
         }
     }

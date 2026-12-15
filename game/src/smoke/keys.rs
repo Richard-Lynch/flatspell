@@ -22,7 +22,6 @@ pub fn install(app: &mut App, scene: &'static str) {
         frame: 0,
         part: 0,
         ticks: 0,
-        readback: 0,
     })
     .add_systems(PreUpdate, keys.after(InputSystems).before(controls::sample))
     .add_systems(Last, check);
@@ -35,7 +34,6 @@ pub struct Probe {
     frame: u32,
     part: usize,
     ticks: u32,
-    readback: u32,
 }
 
 impl Probe {
@@ -77,6 +75,7 @@ fn check(
     mut s: ResMut<Session>,
     mut probe: ResMut<Probe>,
     mut exit: MessageWriter<AppExit>,
+    mut readback: super::readback::Readback,
 ) {
     if probe.frame == 12 {
         s.menu.slot.current = Some(if probe.scene == "sneak" {
@@ -88,9 +87,7 @@ fn check(
         return;
     }
     let Some(&(ticks, _, name)) = probe.steps.get(probe.part) else {
-        // Allow the final GPU readback to finish.
-        probe.readback += 1;
-        if probe.readback == 12 {
+        if readback.ready() {
             info!("FLATSPELL {} verified", probe.scene);
             exit.write(AppExit::Success);
         }
