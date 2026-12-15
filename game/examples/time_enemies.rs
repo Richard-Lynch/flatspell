@@ -8,7 +8,7 @@ use std::{hint::black_box, time::Instant};
 fn main() {
     let signatures = std::env::args().any(|a| a == "--signatures");
     let mut g = Game::new();
-    for _ in 0..9000 {
+    for _ in 0..flatspell::ROOM_COUNT * 2700 {
         let input = route::input(&g);
         let p = g.player;
         let mut events = Vec::new();

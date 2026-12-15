@@ -63,7 +63,7 @@ fn layout(room: &Room) -> Result<u32, String> {
         .iter()
         .map(|p| (p.x, p.y, p.w, p.h, p.solid, p.kind == PlatformKind::Spring))
         .collect();
-    checksum(&(
+    let base = checksum(&(
         room.width,
         room.floor,
         room.spawn,
@@ -72,7 +72,27 @@ fn layout(room: &Room) -> Result<u32, String> {
         geometry,
         &room.enemies,
         &room.pickups,
-    ))
+    ))?;
+    // Preserve every pre-Balcony fingerprint. A different swing can move
+    // the floor out from under a rider so its timing is part of the layout.
+    let motions: Vec<_> = room
+        .platforms
+        .iter()
+        .enumerate()
+        .filter_map(|(i, p)| match p.kind {
+            PlatformKind::Planter {
+                swing,
+                ticks,
+                offset,
+            } => Some((i, swing, ticks, offset)),
+            _ => None,
+        })
+        .collect();
+    if motions.is_empty() {
+        Ok(base)
+    } else {
+        checksum(&(base, motions))
+    }
 }
 
 impl Game {
@@ -143,6 +163,20 @@ impl Game {
 
     /// Validate an untrusted save in isolation before replacing a live game.
     pub fn from_save(json: &str) -> Result<Self, String> {
+        let mut game = Self::saved_visit(json)?;
+        // Versions through 0.1.16 stopped at the Kitchen door. Validate the
+        // whole old visit before crossing it with its original rewards.
+        if game.status == Status::Won && game.room_index + 1 < ROOM_COUNT {
+            if game.room.name != "Kitchen" {
+                return Err("Victory recorded before the final door".into());
+            }
+            game.cross_door(game.room_index + 1, game.nugs);
+            game.validate_save()?;
+        }
+        Ok(game)
+    }
+
+    fn saved_visit(json: &str) -> Result<Self, String> {
         if json.len() > MAX_SAVE_BYTES {
             return Err("Save too large".into());
         }
@@ -167,6 +201,9 @@ impl Game {
         // The original routes, including generated nug trails, are still
         // present as a prefix. Never let new ground or treasure legitimize
         // an invalid old save: restore against its own layout first.
+        if !matches!(room.name.as_str(), "Bedroom" | "Lounge" | "Kitchen") {
+            return Err("This room has changed since the save".into());
+        }
         let previous = room.without_routes();
         if file.layout != layout(&previous)? {
             return Err("This room has changed since the save".into());
@@ -249,8 +286,7 @@ impl Game {
             || (p.grounded
                 && p.y != room.floor
                 && !room
-                    .platforms
-                    .iter()
+                    .platforms_at(self.tick)
                     .any(|b| p.y == b.top() && p.x + half > b.x && p.x - half < b.x + b.w))
             || room
                 .platforms
@@ -388,6 +424,18 @@ mod tests {
         rejects(|s| s.projectiles[0].age = u16::MAX);
         rejects(|s| s.projectiles[0].trail[0].0 = -1.);
         rejects(|s| s.impacts = vec![Impact::at(Effect::Slam, 10., 36., 12.); 257]);
+    }
+
+    #[test]
+    fn a_kitchen_win_must_also_be_a_valid_bathroom_entry() {
+        let mut save: Save =
+            serde_json::from_str(include_str!("../tests/fixtures/kitchen-0.1.16.json")).unwrap();
+        save.state.entry_nugs = 1_000_000;
+        save.state.nugs = 1_000_001;
+        save.checksum = checksum(&(save.version, save.layout, &save.state)).unwrap();
+        let json = serde_json::to_string(&save).unwrap();
+        assert!(Game::saved_visit(&json).is_ok());
+        assert!(Game::from_save(&json).is_err());
     }
 
     fn before_routes(index: usize) -> Game {

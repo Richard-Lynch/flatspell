@@ -70,7 +70,7 @@
     #map.inspecting :is(#base,#line,#pins,#sprite) { opacity:.25; pointer-events:none }
     .rail { display:grid; gap:14px }
     #edit { display:flex; flex-wrap:wrap; gap:9px; align-items:center }
-    #add { color:var(--mint) }
+    #add,#travel { color:var(--mint) }
     .list { max-height:345px; overflow:auto; margin-inline:-5px }
     table { border-spacing:0 5px; width:100%; table-layout:fixed; text-align:center; font-size:.93rem }
     th { font-weight:600 }
@@ -176,7 +176,8 @@
         </table>
       </div>
       <div id="edit"><button id="add">+ Add after</button><button id="remove">Delete point</button></div>
-      <p id="drag">Drag a point to move it. Point 1 stays at the spawn. Drag the map or focus it and use the arrow keys to pan.</p>
+      <p id="drag">Drag a point to move it. Point 1 stays at the spawn. Drag the map or focus it and use the arrow keys to pan.
+        <span id="travel" hidden>Mint brackets mark the full swing of each planter. Keep stops clear. Bunnies need fixed footing.</span></p>
     </section>
   </div>
   <footer>
@@ -188,7 +189,7 @@
 <script type="module">
 'use strict';
 const el = id => document.getElementById(id);
-const {levels, encounters, clips, images, preview} = JSON.parse(el('data').textContent);
+const {levels, floors, encounters, clips, images, preview} = JSON.parse(el('data').textContent);
 const map = el('map'), rows = el('rows'), scrub = el('scrub');
 const clamp = (number,min,max) => Math.max(min,Math.min(number,max));
 const between = (x,a,b) => Number.isFinite(x) && x >= a && x <= b;
@@ -197,6 +198,7 @@ const height = () => map.clientHeight;
 let book, room, path, clip, selected, drag, cx, cy, scale, samples;
 let clock = 0, playing = false, last, segments, duration, changed = false;
 const historyStack = [];
+const planters = [];
 const topY = level => level.height;
 const landmarks = ['entry','checkpoint','landing'];
 const climb = () => room.routes?.[el('climb').selectedIndex];
@@ -206,7 +208,22 @@ function status(text,error=false) {
   el('status').textContent = text;
   el('status').classList.toggle('error',error);
 }
-// Check only the editing contract. The game checks the real collision paths.
+// Match Platform::envelope and navigation::valid for stationary stops.
+// Keep the full enemy body clear even when the planter is at the far end.
+function swingBounds({x,w,kind}) {
+  const {swing} = kind.planter;
+  return [x-swing,x+w+swing];
+}
+function blocksStop(level,kind,point) {
+  const half = 9, height = {bunny:16,moth:14,wisp:18}[kind];
+  return level.platforms.some(p => {
+    if (!p.kind.planter) return false;
+    const [left,right] = swingBounds(p), top = p.y+p.h;
+    if (kind === 'bunny' && point.y === top && between(point.x,left,right)) return true;
+    return point.x > left-half && point.x < right+half && point.y < top && point.y+height > p.y;
+  });
+}
+// Rust checks the whole trip between stops, including jumps and return legs.
 function validate(data) {
   if (!data?.profiles || !data.rooms) throw Error('Choose a complete encounters.json file.');
   let found = 0;
@@ -225,6 +242,9 @@ function validate(data) {
         throw Error('Check the spawn and points for ' + level.name + ' / ' + name);
       }
       for (const [i,q] of p.points.entries()) {
+        if (blocksStop(level,spawn.kind,q)) {
+          throw Error(level.name+' / '+name+' · Move point '+(i+1)+' clear of the swinging planter.');
+        }
         if (i === 0 && p.mode === 'reverse') continue;
         const prev = p.points.at(i-1);
         if (prev.x === q.x && prev.y === q.y) {
@@ -283,13 +303,14 @@ const sx = x => width()/2 + (x-cx)*scale;
 const sy = y => height()/2 - (y-cy)*scale;
 function buildWorld() {
   el('world').replaceChildren();
+  planters.length = 0;
   const floor = room.floor;
   const boards = el('boards');
   boards.setAttribute('width',84);
   boards.setAttribute('height',floor);
   boards.setAttribute('y',-floor);
   const image = boards.firstElementChild;
-  image.setAttribute('href',images.floor);
+  image.setAttribute('href',images[floors[room.name] ?? 'floor']);
   image.setAttribute('width',84);
   image.setAttribute('height',floor);
   svg('world','rect',{x:0,y:-floor,width:room.width,height:floor,fill:'url(#boards)',opacity:.54});
@@ -321,14 +342,30 @@ function buildWorld() {
     svg(group,'rect',{...bounds,fill:'url(#reserved)',stroke:colour,'stroke-width':1.6,
       'vector-effect':'non-scaling-stroke'});
   }
-  function tile({x,y,w,h,kind,solid},hazard,parent='world') {
-    const key = hazard ? 'fixtures-'+kind+'-1' : kind === 'spring' ? 'fixtures-cap-1' : kind;
+  function tile(platform,hazard,parent='world') {
+    const {x,y,w,h,kind,solid} = platform;
     const rect = {x,y:-y-h,width:w,height:h};
-    if (images[key]) svg(parent,'image',{...rect,href:images[key],preserveAspectRatio:'none',opacity:.75});
+    if (kind.planter) {
+      const [left,right] = swingBounds(platform);
+      const group = svg(parent,'g',{'data-swing':'planter'});
+      const mint = '#94f0ce';
+      svg(group,'title',{}).textContent = 'Planter · X '+left+'–'+right+' · '+kind.planter.ticks+' ticks each way';
+      svg(group,'rect',{...rect,x:left,width:right-left,fill:mint,'fill-opacity':.12,stroke:mint,
+        'stroke-dasharray':'3 3','vector-effect':'non-scaling-stroke'});
+      const sprite = svg(group,'image',{...rect,href:images.planter,preserveAspectRatio:'none',opacity:.9});
+      const top = -y-h;
+      svg(group,'path',{d:'M'+(left+4)+' '+top+'h-4v'+h+'h4M'+(right-4)+' '+top+'h4v'+h+'h-4',
+        fill:'none',stroke:mint,'stroke-width':2,'vector-effect':'non-scaling-stroke'});
+      planters.push({...kind.planter,x,sprite});
+      return;
+    }
+    const key = hazard ? 'fixtures-'+kind+'-1' : kind === 'spring' ? 'fixtures-cap-1' : kind;
+    svg(parent,'image',{...rect,href:images[key],preserveAspectRatio:'none',opacity:.75});
     svg(parent,'rect',{...rect,fill:hazard?'#ff6c8322':'#dec4ff0d',stroke:hazard?'#ff99a5':'#dfcfff',
       'stroke-dasharray':hazard||!solid?'4 2':'none','vector-effect':'non-scaling-stroke'});
   }
   room.platforms.forEach(p=>tile(p,false));
+  el('travel').hidden = !planters.length;
   room.hazards.forEach(h=>typeof h.kind === 'string' ? tile(h,true) : timed(h));
   for (const [i,route] of (room.routes ?? []).entries()) {
     const group = svg('world','g',{'data-climb':i});
@@ -515,6 +552,12 @@ function position(tick) {
 }
 function seek(tick) {
   clock = tick;
+  // Platform::at uses the preview tick, independent of the patrol's position.
+  for (const {sprite,x,swing,ticks,offset} of planters) {
+    const phase = (Math.floor(tick)+offset)%(2*ticks);
+    const t = Math.min(phase,2*ticks-phase)/ticks;
+    sprite.setAttribute('x',x+swing*(2*t*t*(3-2*t)-1));
+  }
   const [x,y,left] = position(tick);
   const sprite = el('sprite');
   sprite.setAttribute('transform','translate('+sx(x)+' '+sy(y)+') scale('+(left?-scale:scale)+' '+scale+')');

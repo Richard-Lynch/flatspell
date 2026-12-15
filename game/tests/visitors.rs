@@ -11,7 +11,7 @@ fn same_inputs_finish_with_and_without_visitors() {
     let mut observing = control.clone();
     let mut visitors = Visitors::in_room(&control.room);
     let mut cues = Vec::new();
-    for _ in 0..8100 {
+    for _ in 0..flatspell::ROOM_COUNT * 2700 {
         let old = control.room_index;
         let input = route::input(&control);
         control.step(input);

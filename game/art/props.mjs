@@ -151,6 +151,76 @@ function controls(radius) {
     +path('M28 6H36','none','#895371',1.7);
 }
 
+// Bathroom shelves have porcelain lips, stitched towels and ceramic tile.
+// Balcony landings share a gilt walking edge with the hanging planters.
+function dish() {
+  return rect(1,1,62,61,'url(#porcelain)',8,ink,2)
+    +rect(1,4,62,10,'#cbfffb',5)+rect(3,13,58,10,'#52c6c8',3)
+    +rect(4,26,56,23,'#4378a1',7)
+    +many(6,i=>rect(8+i*9,29,3,15,'#82dbc9',1.5))
+    +path('M4 53H60','none','#ffa86c',4)
+    +path('M6 6H20M32 6H54','none','#fffbea',4);
+}
+
+function towels() {
+  return rect(1,1,62,62,ink,5,ink,2)
+    +['#88e7cc','#ffa58b','#d382a2'].map((c,i)=>{
+      const y=i*20+2;
+      return rect(1,y,62,19,c,5,ink,1.5)
+        +rect(4,y+11,56,6,['#388b92','#b55769','#7d436d'][i],3)
+        +path(`M5 ${y+5}h48`,'none','#fff7cf',1.6)
+        +many(2,k=>rect(12+3*k+20*(i%2),y+2,1.6,15,'#ffe7bc',1));
+    }).join('');
+}
+
+function clay(pot) {
+  const foot = pot ? 'M5 7H59L53 55Q52 62 46 62H18Q12 62 11 55Z' : 'M1 4H63V61H1Z';
+  return path(foot,'url(#clay)',ink,2)
+    +path(pot?'M10 29H54L52 43H12Z':'M2 29H62V43H2Z','#954461')
+    +many(5,i=>path(`M${16+i*8} 31l3 5-3 5-3-5Z`,i%2 ? '#ff9669':honey))
+    +rect(0,1,64,15,'#dd735b',3,ink,2)
+    +rect(1,2,62,4,cream,2)
+    +path('M4 10H54M16 54H48','none','#ffa76d',3)
+    + (pot ? many(2,i=>disc(6+i*52,10,3,ink)+disc(6+i*52,10,1.6,honey)) : '');
+}
+
+function bamboo() {
+  return rect(0,0,64,64,'#27233f',6)
+    +rect(1,2,62,56,'url(#reed)',6)
+    +path('M3 10H61M3 43H61','none','#5ea677',6)
+    +path('M3 5H61','none','#e5ffc1',6)
+    +path('M14 20H34M29 33H53M15 40H20','none','#4b967b',3)
+    +many(2,i=>rect(6+46*i,0,6,64,'#ffd389',2,ink,1)
+      +many(3,j=>rect(6+46*i,13+j*16,6,5,'#bb6659',2)));
+}
+
+function mosaic() {
+  return rect(0,0,64,64,ink)
+    +many(8,i=>{
+      const x=i%4*16,y=i<4?0:30;
+      return rect(x+0.5,y+1,15,29,'url(#tile)',1.5)
+        +path(`M${x+2} ${y+5}h12`,'none','#6fbbbd',2)
+        +path(`M${x+8} ${y+9}l4 7-4 7-4-7Z`,i%3?'#305c71':'#598ca0');
+    })+rect(0,0,64,3,'#fed9a1');
+}
+
+function slats() {
+  return rect(0,0,64,64,ink)
+    +many(3,i=>{
+      const y=21*i;
+      return rect(0,y,64,18,'url(#deck)',1)+path(`M0 ${y+4}h37m6 0h19M12 ${y+12}h35`,'none','#8f5363',1.5)
+        +disc(5+48*(i%2),y+9,2,ink)+disc(5+48*(i%2),y+7,1.2,honey);
+    })+rect(0,0,64,3,'#ffbe76');
+}
+
+function vine() {
+  return path('M34 0Q22 16 30 32T22 58','none',ink,6)
+    +path('M34 0Q22 16 30 32T22 58','none','#80b865',3)
+    +path('M29 24Q2 26 5 3Q28 3 29 24M31 34Q28 12 56 10Q57 32 31 34M25 54Q26 36 51 39Q45 61 25 54','#429371',ink,2)
+    +path('M28 23 11 8M32 32 51 15M26 53 44 44','none','#bde97c',3)
+    +disc(21,56,6,'#dd5f65')+disc(19,54,2,'#ffd378');
+}
+
 export function props() {
   const tiles = [
     timber(false), books(),
@@ -198,6 +268,7 @@ export function props() {
     path('M32 1L63 31L32 63L1 31Z',honey)+path('M32 9L55 31L32 55L9 31Z','#c16c67')+sparkle(32,31,19,cream),
     dieIcon, flowerIcon,
     bookstep(), stitch(), handle(), trail(), checkpoint(), furled(),
+    dish(), towels(), clay(false), bamboo(), clay(true), mosaic(), slats(), vine(),
   ];
   if (tiles.length !== propNames.length) throw Error('Name each prop in layout.mjs');
   const sheet = atlas.sheets.find(s => s.file==='props.png');
@@ -209,7 +280,9 @@ export function props() {
     ['shut','#523157','#291d42'],['berry','#ff706c','#e6285a'],['gold','#fff88c','#f69627'],
     ['panel','#41294a','#201732'],['toxic','#c7ff6d','#3c974c'],['steam','#fff2c1','#ff7953'],
     ['binding','#456aab','#39214c'],['quilt','#f77269','#ad305f'],['braid','#fff3a8','#c86236'],
-    ['lacquer','#2f675f','#1b3247'],['sign','#219683','#156064'],['pennant','#ff873f','#e83646']
+    ['lacquer','#2f675f','#1b3247'],['sign','#219683','#156064'],['pennant','#ff873f','#e83646'],
+    ['porcelain','#96f0ea','#425980'],['clay','#ec955d','#9d4056'],['reed','#4eb89b','#18435b'],
+    ['tile','#377d91','#18304e'],['deck','#854858','#441d39']
   ].map(a=>linear(...a)).join('')}
     <radialGradient id="halo"><stop stop-color="white" stop-opacity=".92"/><stop offset=".5" stop-color="white" stop-opacity=".28"/><stop offset="1" stop-color="white" stop-opacity="0"/></radialGradient>
     <linearGradient id="shade" x2="0%" y2="100%"><stop stop-color="#140e28" stop-opacity=".8"/><stop offset="1" stop-color="#140e28" stop-opacity="0"/></linearGradient>

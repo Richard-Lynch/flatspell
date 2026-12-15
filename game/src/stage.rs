@@ -272,14 +272,23 @@ impl StageMesh {
 
 fn furniture(room: &Room) -> Mesh {
     let mut scene = StageMesh::default();
+    let floor = match room.name.as_str() {
+        "Bathroom" => prop::MOSAIC,
+        "Balcony" => prop::DECK,
+        _ => prop::FLOOR,
+    };
     let mut x = -96.;
     while x <= room.width {
-        scene.block(vec2(x, -2.), vec2(96., room.floor + 2.), prop::FLOOR, 48.);
+        scene.block(vec2(x, -2.), vec2(96., room.floor + 2.), floor, 48.);
         x += 96.;
     }
     for p in &room.platforms {
         let tile = match p.kind {
-            PlatformKind::Spring => continue,
+            PlatformKind::Spring | PlatformKind::Planter { .. } => continue,
+            PlatformKind::Dish => prop::DISH,
+            PlatformKind::Towel => prop::TOWEL,
+            PlatformKind::Terracotta => prop::TERRACOTTA,
+            PlatformKind::Bamboo => prop::BAMBOO,
             PlatformKind::Books => prop::BOOKS,
             PlatformKind::Bookstep => prop::BOOKSTEP,
             PlatformKind::Stitch => prop::STITCH,

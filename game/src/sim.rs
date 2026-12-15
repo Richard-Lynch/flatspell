@@ -221,7 +221,7 @@ impl Game {
         self.magnet_ticks = 0;
     }
 
-    fn cross_door(&mut self, room: usize, nugs: u32) {
+    pub(crate) fn cross_door(&mut self, room: usize, nugs: u32) {
         *self = Self::enter(room, self.tuning, self.active, self.buddy);
         self.entry_nugs = nugs;
         self.nugs = nugs;
@@ -263,7 +263,7 @@ impl Game {
         self.player.recharge(self.active, &mut emit);
         if self
             .player
-            .advance(input, &self.room, self.tuning, self.active)
+            .advance(input, &self.room, self.tuning, self.active, self.tick)
         {
             emit(GameEvent::Jump);
         }

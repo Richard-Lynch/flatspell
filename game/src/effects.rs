@@ -153,10 +153,58 @@ impl Frame {
         }
     }
 
+    /// Draw the ropes from fixed hooks to the same moving corners used
+    /// for landing. The little tendrils trail the turn of the basket.
+    fn hanging_garden(&mut self, art: &Art, s: &Session) {
+        let tick = s.game.tick;
+        for platform in &s.game.room.platforms {
+            let PlatformKind::Planter { .. } = platform.kind else {
+                continue;
+            };
+            let b = platform.at(tick);
+            let x = b.x + b.w * 0.5 - s.scroll;
+            if !visible(x, b.w) {
+                continue;
+            }
+            let centre = platform.x + platform.w * 0.5 - s.scroll;
+            let top = b.top();
+            let lag = platform.at(tick.saturating_sub(7)).x - b.x;
+            for side in [-1., 1.] {
+                let hook = vec2(centre + side * b.w * 0.28, top + 102.);
+                let rim = vec2(x + side * b.w * 0.405, top - 3.);
+                let cord = hook - rim;
+                let a = (-cord.x).atan2(cord.y);
+                self.scrap(
+                    (hook + rim) * 0.5,
+                    vec2(1.5, cord.length()),
+                    a,
+                    Color::srgba(0.13, 0.08, 0.19, 0.80),
+                );
+                self.scrap(
+                    (hook + rim) * 0.5,
+                    vec2(0.65, cord.length()),
+                    a,
+                    Color::srgba(1., 0.78, 0.49, 0.82),
+                );
+                self.tile(art, prop::GEM, hook.x, hook.y, 5.5, 6.5);
+                let tip = vec2(x + side * b.w * 0.36, b.y - 5.);
+                self.turned(
+                    art,
+                    prop::VINE,
+                    tip,
+                    vec2(12., 24.),
+                    lag * 0.05 + side * 0.19,
+                );
+            }
+            self.tile(art, prop::PLANTER, x, b.y + 0.5 * b.h, b.w, b.h);
+        }
+    }
+
     pub fn fixtures(&mut self, art: &Art, s: &Session) {
         let g = &s.game;
         let room = &g.room;
         let tick = g.tick;
+        self.hanging_garden(art, s);
         let door = room.exit - s.scroll;
         if visible(door, 58.) {
             let y = room.floor + 34.;

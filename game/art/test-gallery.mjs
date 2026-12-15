@@ -194,6 +194,8 @@ try {
   assert.equal(await page.locator('#scenes article').count(),atlas.scenes.length);
   assert.equal(await page.locator('#scenes .panels img').count(),atlas.panels.flat().length);
   assert.equal(atlas.panels.length,atlas.scenes.length);
+  assert(await page.locator('#scenes img').evaluateAll(
+    images => images.every(img => img.loading === 'lazy')), 'Offscreen panoramas should be deferred');
   for (const [i,panels] of atlas.panels.entries()) {
     const room = page.locator('#scenes article').nth(i);
     assert.equal(panels[0],atlas.scenes[i]);

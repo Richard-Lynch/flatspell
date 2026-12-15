@@ -1,13 +1,11 @@
 // Make a single portable editor. Crop just the sprites needed for the map.
 import assert from 'node:assert/strict';
-import {lstatSync, mkdirSync, readFileSync, readdirSync, writeFileSync} from 'node:fs';
+import {lstatSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {PNG} from 'pngjs';
 import {withFavicon} from './star-icon.mjs';
 
 const url = path => new URL(path, import.meta.url);
 const json = path => JSON.parse(readFileSync(url(path), 'utf8'));
-const levels = readdirSync(url('../levels/')).filter(name => name.endsWith('.json'))
-  .sort().map(name => json('../levels/' + name));
 const payload = readFileSync(0,'utf8');
 assert(payload.trim(), 'No checked paths supplied. Run make paths.');
 const {encounters, preview} = JSON.parse(payload);
@@ -22,19 +20,30 @@ if (preview) {
   }
 }
 const atlas = json('../assets/atlas.json');
+// Use the game's stage order, including when the final room sorts first.
+const levels = atlas.scenes.map(id => json('../levels/' + id + '.json'));
+const floors = {Bathroom:'mosaic',Balcony:'deck'};
 const clips = Object.fromEntries(atlas.actors.filter(a => a.role === 'enemy').map(a =>
   [a.id, {name:a.name, ...a.clips[0]}]));
-const wanted = new Set(['star','floor','box','books','table','cushion','shelf',
-  'fixtures-cap-1','fixtures-steam-1','fixtures-arc-1','fixtures-spill-1',
+const wanted = new Set(['star',
   'loot-chest-1','loot-nug-1','loot-star-1','loot-heart-1','loot-magnet-1',
   ...Object.values(clips).flatMap(c => c.frames)]);
-if (levels.some(level => level.routes?.length)) {
-  for (const name of ['bookstep','stitch','handle','trail','checkpoint']) wanted.add(name);
-}
-// A still frame is enough to identify a timed hazard. Older maps need none.
-for (const {hazards} of levels) {
+for (const {name,platforms,routes=[],hazards} of levels) {
+  wanted.add(floors[name] ?? 'floor');
+  if (routes.length) {
+    wanted.add('trail');
+    wanted.add('checkpoint');
+  }
+  for (const {kind} of [...platforms,...routes.flatMap(r=>r.platforms)]) {
+    assert(typeof kind === 'string' || kind?.planter,'Unknown platform in the route preview');
+    wanted.add(kind.planter ? 'planter' : kind === 'spring' ? 'fixtures-cap-1' : kind);
+  }
+  // A still frame is enough to identify a timed hazard.
   for (const {kind} of hazards) {
-    if (typeof kind === 'string') continue;
+    if (typeof kind === 'string') {
+      wanted.add('fixtures-'+kind+'-1');
+      continue;
+    }
     const parts = kind?.tap ? ['faucet','droplet','cascade','splash']
       : kind?.rail ? ['conduit','rail-spark'] : null;
     assert(parts,'Unknown hazard in the route preview');
@@ -55,7 +64,7 @@ for (const sheet of atlas.sheets) {
 }
 assert.equal(wanted.size,0,'Missing sprite ' + [...wanted].join(', '));
 const template = withFavicon(readFileSync(url('routes.html'),'utf8'));
-const data = JSON.stringify({levels,encounters,clips,images,preview}).replaceAll('<','\\u003c');
+const data = JSON.stringify({levels,floors,encounters,clips,images,preview}).replaceAll('<','\\u003c');
 const marker = '<!--ROUTE_DATA-->';
 assert.equal(template.split(marker).length,2);
 const dir = url('../../data/routes/');

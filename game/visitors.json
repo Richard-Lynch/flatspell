@@ -41,6 +41,29 @@
           { "kind": "duck", "x": 3356 },
           { "kind": "leaf", "x": 3874, "altitude": 198, "count": 2, "start": 547 },
           { "kind": "sprig", "x": 4500, "support": "shelf" }
+        ],
+        "Bathroom": [
+          { "kind": "duck", "x": 119 },
+          { "kind": "firefly", "x": 527, "altitude": 189, "count": 1, "start": 117 },
+          { "kind": "duck", "x": 814, "support": "towel", "count": 2 },
+          { "kind": "sprig", "x": 1281, "support": "dish" },
+          { "kind": "firefly", "x": 1883, "altitude": 170, "start": 138 },
+          { "kind": "duck", "x": 2536, "support": "towel" },
+          { "kind": "firefly", "x": 3159, "altitude": 199, "count": 3, "start": 289 },
+          { "kind": "duck", "x": 3953, "support": "dish" },
+          { "kind": "sprig", "x": 4444, "support": "dish" }
+        ],
+        "Balcony": [
+          { "kind": "sprout", "x": 121, "count": 1 },
+          { "kind": "leaf", "x": 535, "altitude": 180, "count": 2, "start": 193 },
+          { "kind": "sprig", "x": 1014, "support": "bamboo" },
+          { "kind": "leaf", "x": 1463, "altitude": 175, "count": 1, "start": 511 },
+          { "kind": "sprout", "x": 1770, "support": "terracotta" },
+          { "kind": "firefly", "x": 2256, "altitude": 151, "count": 2, "start": 126 },
+          { "kind": "leaf", "x": 2854, "altitude": 180, "count": 3, "start": 340 },
+          { "kind": "sprig", "x": 3397, "support": "terracotta" },
+          { "kind": "firefly", "x": 3991, "altitude": 190, "start": 359 },
+          { "kind": "leaf", "x": 4592, "altitude": 191, "count": 1, "start": 98 }
         ]
       }
     }

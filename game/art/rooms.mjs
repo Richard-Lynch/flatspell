@@ -847,6 +847,506 @@ function conservatory() {
         [[183, 0, 33], [382, -7, 19], [605, -7, 30], [798, -5, 19], [971, -3, 27]]);
 }
 
+// Polished tile, brass fittings and a shell motif tie the five bays together.
+// The far wall stays cool and the pool of light hangs above the walking lane.
+function bathShell(x, y, size, tint) {
+    return place(x, y, path("M-5 10Q-19 1 -15 -4Q-14 -8 -10 -7Q-9 -13 -5 -11Q0 -16 5 -11Q10 -13 11 -7Q18 -7 16 -1Q15 3 5 10Z", tint, ink, 1.4)
+        + line("M-3 8L-11 -5M-1 8L-5 -9M1 8L5 -9M3 8L11 -5", "#b26c63", 1.4)
+        + oval(0, 9, 6, 2.5, "#f5ae79") + dot(0, 6, 3.1, lemon), 0, size);
+}
+
+function bathBay(tint, scene) {
+    const glaze = ramp("bathGlaze", "#162844", tint, "#245268", "#232242")
+        + ramp("bathChina", "#9dd6c8", "#5597a4", "#315774", "#243658")
+        + ramp("bathFoam", "#bae7d5", "#79bbbf", "#708cb9")
+        + ramp("bathBrass", "#ffd891", "#d28054", "#883c51")
+        + ramp("bathGlass", "#21477a", "#529ab4", "#a698b2", "#5b6894");
+    const grout = repeat(7, row => {
+        const seam = line("M0 0H960", "#102944", 2) + line("M0 1.8H960", "#72c7bc", 0.7);
+        const tile = line("M0 1V41", "#0d2c48", 1.8) + path("M2 35V3H45L5 5Z", "#77cfbe");
+        return place(0, 6 + 42 * row, seam + repeat(16, i => place(60 * i + 30 * (row % 2), 0, tile)));
+    });
+    const mosaic = box(0, 14, 960, 20, "#1a3651") + repeat(48, i => place(i * 20, 15,
+        path("M0 0Q10 2 10 15Q10 2 20 0M0 7Q5 10 6 18H0M20 7Q15 10 14 18H20", "#478698")
+        + dot(10, 15, 1.5, "#e9ad7b")));
+    const pier = box(0, 0, 24, 270, ink) + box(2, 0, 19, 270, "#205169")
+        + box(5, 0, 3, 270, "#54909a") + box(15, 0, 3, 270, "#15334f")
+        + box(0, 15, 26, 14, "bathBrass", 3) + box(0, 176, 26, 10, "#763e4f", 3)
+        + bathShell(12, 84, 0.62, gold) + vine(26, -8, 8, 0.84);
+    return `<defs>${glaze}</defs>` + box(0, 0, 960, 270, "bathGlaze") + fade(0.39, grout)
+        + fade(0.52, mosaic) + scene + pier;
+}
+
+function bathPearl(x, y, scale = 1) {
+    const cage = dot(0, 19, 14, ink) + dot(0, 19, 11, "bathBrass") + box(-3, 10, 6, 18, gold);
+    return place(x, y, dot(0, 0, 88, "glowAmber") + cage
+        + dot(0, -3, 17, "#a55854") + dot(0, -4, 15, "shade") + dot(-5, -10, 4, lemon)
+        + bathShell(0, 12, 1, "#ffca81") + fade(0.45, dot(0, -5, 46, "glowMoon")), 0, scale);
+}
+
+function bathBubbles(x, y, scale = 1) {
+    const bubble = fade(0.25, dot(0, 0, 10, "bathGlass"))
+        + line("M-9 4A10 10 0 1 1 -3 9.5", "#82d4de", 0.9)
+        + line("M-7 -2Q-6 -6 -2 -7", "#cbf4ec", 2) + dot(2, -7, 1, lemon)
+        + line("M3 7Q6 6 7 3", "#e9a5bb", 1.5);
+    return place(x, y, place(0, 0, bubble) + place(-19, -18, bubble, -18, 0.61)
+        + place(7, -38, bubble, 13, 0.44) + star(14, -12, 3) + star(-7, -27, 2), 0, scale);
+}
+
+function bathSuds(x, y, size) {
+    return place(x, y, path("M-56 6Q-56 -6 -46 -5Q-44 -19 -27 -13Q-13 -33 2 -17Q21 -27 22 -11Q39 -14 40 -5Q53 -7 55 6Z", "bathFoam")
+        + path("M-46 -5Q-43 -18 -27 -13Q-13 -33 2 -17Q-17 -23 -23 -9Q-38 -14 -46 -5M9 -17Q19 -16 20 -9L14 -12Z", "#d9ebd3")
+        + dot(-19, -5, 4, "#9ed8d4") + dot(21, -1, 2, "#b8d6dc"), 0, size);
+}
+
+function bathBottle(x, y, color, size = 1, pump = true) {
+    const cap = pump ? line("M0 -49V-64H15L19 -61M-6 -64H0", ink, 5)
+        + line("M0 -50V-64H15L19 -61M-6 -64H0", gold, 2.5) + box(-8, -57, 16, 10, "#57324b", 2)
+        : box(-9, -56, 18, 9, "#412445", 3) + box(-8, -55, 16, 5, gold, 2);
+    const label = oval(0, -22, 11, 14, "#ede2b2") + dot(-4, -23, 1.5, ink) + dot(4, -23, 1.5, ink)
+        + line("M-2 -19Q0 -16 2 -19", ink, 1.3) + path("M0 -27Q-4 -32 -6 -28Q-3 -25 0 -27Q3 -33 6 -30Q5 -26 0 -27", "#379780");
+    return place(x, y, cap + path("M-7 -49H7V-44Q16 -42 16 -34V-7Q16 0 9 0H-9Q-16 0 -16 -7V-34Q-16 -43 -7 -44Z", color, ink, 2)
+        + box(-8, -51, 16, 3, "#ffca85", 1) + line("M-12 -26V-34Q-12 -39 -7 -40", "#ffd7ad", 2.2)
+        + fade(0.2, path("M6 -42Q15 -41 15 -34V-7Q15 -1 10 -1H-10Q-13 -1 -14 -5Q12 0 10 -15V-37Z", ink))
+        + label, 0, size);
+}
+
+function bathTowel(x, y, color, size = 1) {
+    return place(x, y, path("M-41 0Q-40 -8 -30 -7H27Q38 -8 39 2L42 77Q29 84 12 79Q2 85 -14 80Q-30 85 -33 78L-35 0Z", color, ink, 2)
+        + path("M-26 -3Q-17 0 -19 35L-16 79L-28 80ZM25 -5Q35 0 31 30L38 76L28 78Z", "#76365b")
+        + line("M-32 64Q-16 70 -12 66Q3 70 14 65Q30 70 40 64M-31 71Q-17 76 -12 72Q0 77 14 71Q30 76 39 71", "#e9a478", 2)
+        + line("M-37 -2Q-37 -5 -30 -5H21", "#f2a183", 2.3)
+        + bathShell(5, 42, 0.68, "#edaf87"), 0, size);
+}
+
+function bathTap(x, y, size) {
+    const crook = "M0 -3V-51C0 -106 84 -105 84 -53";
+    const valve = line("M-51 -23H0M-31 -23V-42M-44 -39H-18", ink, 10)
+        + line("M-51 -23H0M-31 -23V-42M-44 -39H-18", "#bd6857", 6)
+        + line("M-48 -25H-8M-44 -41H-18", gold, 2) + dot(-31, -39, 7, ink) + dot(-31, -40, 5, "#ee815c");
+    return place(x, y, valve + line(crook, ink, 22) + line(crook, "#9a5056", 17)
+        + line("M-2 -8V-51C-2 -106 86 -107 86 -54", "#df845b", 10)
+        + line("M-6 -20V-50Q-5 -91 38 -94M47 -94Q68 -92 81 -76", "#ffce8a", 3)
+        + box(71, -61, 26, 18, ink, 4) + box(73, -59, 22, 11, "bathBrass", 2)
+        + box(76, -58, 4, 9, lemon, 2) + box(-19, -14, 38, 16, ink, 5)
+        + box(-17, -13, 34, 10, "bathBrass", 4) + star(18, -89, 6), 0, size);
+}
+
+function bathroom() {
+    const tub = path("M62 150H604Q593 251 528 262H134Q75 244 62 150Z", "bathChina", ink, 4)
+        + oval(332, 149, 278, 23, ink) + oval(332, 148, 274, 20, "#87bab4")
+        + oval(332, 150, 260, 17, "#38778b") + oval(332, 152, 251, 12, "#579eaa");
+    const bubbles = bathBubbles(201, 117, 0.55) + bathBubbles(282, 76, 1.1)
+        + bathBubbles(408, 96, 1.4) + bathBubbles(474, 57, 0.74);
+    const suds = bathSuds(132, 147, 1.32) + bathSuds(234, 147, 1.04) + bathSuds(353, 150, 1.44)
+        + bathSuds(475, 147, 1.33) + bathSuds(550, 150, 0.86)
+        + duck(304, 143, 1.57, -5) + duck(365, 145, 0.87, 8) + duck(400, 145, 0.61, -5)
+        + bathSuds(265, 152, 0.72) + bathSuds(339, 154, 0.66) + bathSuds(435, 155, 0.73);
+    const lip = path("M53 149Q340 163 609 149Q617 149 613 163Q313 182 53 163Q43 158 53 149", "bathChina", ink, 2.4)
+        + line("M61 152Q330 165 605 152", "#b2dfcc", 2.2) + bathTowel(507, 158, "cloth", 1.14);
+    return bathBay("#26778a", nightWindow(693, 8, 0.95, "sky")
+        + bathPearl(75, 71, 0.82) + bathPearl(528, 67)
+        + bench(598, 167, 3) + houseplant(666, 159, 0.81) + bathBottle(743, 163, "#b85b79", 1.18)
+        + bathBottle(784, 163, "#499e98", 0.87, false) + jar(812, 162, "#dd835a", 0.8)
+        + print(868, 63, -7, 0.93, "flower") + houseplant(896, 196, 0.87)
+        + tub + bathTap(151, 141, 1) + bubbles + suds + lip
+        + vine(117, -5, 6) + vine(457, -3, 8) + vine(581, -14, 14) + vine(820, -3, 9)
+        + fairyLights(-4, [[151, -6, 18], [354, -10, 40], [586, -8, 29], [791, 0, 21], [969, -5, 28]]));
+}
+
+function bathMirror(x, y) {
+    const arch = "M-110 148V78C-110 -20 110 -20 110 78V148Z";
+    const bulbs = repeat(11, i => light(117 * Math.cos(i * Math.PI / 10), 76 - 79 * Math.sin(i * Math.PI / 10), 3.25));
+    const glass = cut("bathReflection", path(arch, ink), path(arch, "bathGlass")
+        + fade(0.38, place(48, 58, mirror(bathPearl(0, 0, 0.85))) + vine(-26, -10, 9, 0.84))
+        + fade(0.18, path("M-121 93L-27 -8H-2L-118 123M-120 131L6 -8H13L-120 138M-66 155L93 -9H114L-42 155M51 155L125 74V81L60 155", "#daf4ec"))
+        + star(-68, 62, 8) + star(-56, 51, 4) + star(91, 107, 4));
+    return place(x, y, path(arch, ink, ink, 25) + path(arch, ink, "#a85956", 19)
+        + path(arch, ink, gold, 12) + path(arch, ink, "#673347", 9) + glass
+        + bulbs + repeat(6, i => light(i % 2 ? 117 : -117, 95 + Math.floor(i / 2) * 21, 3.25))
+        + bathShell(0, 1, 1.18, "#ffbe74"));
+}
+
+function bathBrushes(x, y) {
+    const brush = color => box(-4, -94, 8, 88, ink, 4) + box(-2.4, -92, 4.8, 85, color, 3)
+        + repeat(6, i => box(-10, -91 + i * 3.3, 9, 2.6, "#c1e0d0", 0.7));
+    return place(x, y, place(0, 0, brush("#f88e72"), -16) + place(0, 0, mirror(brush("#5bd0c9")), 13)
+        + path("M-21 -43H21L17 0H-17Z", "bathChina", ink, 2.2)
+        + line("M-20 -37H20", "#a8dbbd", 3) + bathShell(0, -19, 0.73, gold));
+}
+
+function bathroom2() {
+    const counter = bench(81, 181, 8) + bathBrushes(262, 171)
+        + bathBottle(176, 175, "#db7477", 1.43) + bathBottle(213, 175, "#448996", 1.02, false);
+    const basin = bathTap(355, 149, 0.6)
+        + path("M263 150Q275 198 393 196Q503 195 521 150Z", "bathChina", ink, 3)
+        + oval(392, 149, 128, 12, "#b2d6c2") + oval(392, 149, 113, 8, "#386784")
+        + oval(392, 152, 93, 5, "#669eae") + line("M285 167Q350 182 414 178", "#86beba", 3);
+    const swivel = box(729, 104, 9, 65, "#b1665e") + oval(734, 170, 34, 6, "bathBrass")
+        + dot(734, 91, 56, ink) + dot(734, 91, 53, "bathBrass") + dot(734, 91, 47, "#673347")
+        + dot(734, 91, 44, "bathGlass") + line("M700 99L739 57M707 111L749 67", "#98c3ce", 4)
+        + star(753, 98, 8) + star(766, 88, 3);
+    return bathBay("#456b92", print(157, 49, -9, 0.81) + bathMirror(391, 18)
+        + bathPearl(592, 67, 1.14) + counter + basin + swivel
+        + houseplant(102, 176, 0.86) + perfume(556, 174, "#d67e63", 1.16)
+        + jar(611, 173, "#ca8d68") + polish(655, 174, "#cb5972", 1.07)
+        + perfume(798, 175, "#6cb6b2", 1.02) + flowers(874, 177, 1.14, "#fc8c77")
+        + vine(202, -14, 10) + vine(537, -6, 7) + vine(844, -6, 9) + vine(912, -6, 14));
+}
+
+function bathShower() {
+    const pipe = "M153 142V55Q153 20 188 20H269Q292 20 292 44";
+    const bell = path("M-50 2Q-48 -10 -16 -20Q-14 -33 0 -32Q14 -33 16 -20Q47 -10 50 2Z", "bathBrass", ink, 2.8)
+        + line("M-40 -4Q-31 -11 -11 -16M-5 -25H4", lemon, 2.6)
+        + oval(0, 2, 53, 12, ink) + oval(0, 1, 50, 10, "#db8b66") + oval(0, 2, 46, 7, "#385069")
+        + repeat(13, i => dot((i - 6) * 6.4, i % 2 ? 0 : 4, 1.4, "#96c0bf"));
+    const control = box(107, 118, 92, 33, ink, 12) + box(110, 120, 86, 26, "bathChina", 10)
+        + [124, 182].map((x, i) => dot(x, 134, 13, ink) + dot(x, 133, 10, "bathBrass")
+            + dot(x, 132, 6, i ? "#60bdc0" : "#da535a") + dot(x - 2, 130, 1.8, lemon)).join("");
+    const hose = "M153 141C150 227 48 207 72 118";
+    return line(pipe, ink, 15) + line(pipe, "#b36958", 10) + line(pipe, "#efb173", 3)
+        + line(hose, ink, 9) + line(hose, "#527d89", 5)
+        + place(72, 125, box(-6, -37, 12, 39, ink, 3) + box(-4, -33, 8, 32, "bathBrass", 3)
+            + oval(1, -44, 14, 19, ink) + oval(3, -44, 10, 16, "bathChina"), 21)
+        + control + place(292, 64, bell);
+}
+
+function bathroom3() {
+    const curtain = box(344, 4, 231, 8, ink, 3) + box(342, 5, 234, 4, gold, 2)
+        + repeat(6, i => place(355 + i * 33, 0, box(8, 3, 12, 26, "#a16257", 6)
+            + box(11, 7, 6, 18, "#213550", 3)
+            + path("M-1 19Q12 12 33 20L37 231H-3Z", i % 2 ? "#75426a" : "#995574", ink, 2)
+            + path("M1 21Q18 15 17 20L23 192L5 196Z", "cloth")
+            + line("M2 35H31M2 42H32", "#d89483", 2)
+            + bathShell(17, i % 2 ? 110 : 71, 0.58, "#efa279")));
+    const glass = fade(0.15, path("M34 78L103 0H129L34 108M34 121L141 0H147L34 130M93 191L261 0H302L128 191", "#96f4f3"))
+        + bathBubbles(251, 117, 0.72) + bathBubbles(318, 160, 0.61);
+    const niche = box(589, 29, 233, 147, ink, 24) + box(592, 31, 227, 142, "#437c84", 22)
+        + box(599, 38, 213, 127, "#193553", 16) + box(601, 50, 208, 107, "sofa", 10)
+        + bathBottle(638, 156, "#ca6e64", 1.47) + bathBottle(694, 156, "#7967ba", 1.23, false)
+        + bathBottle(730, 156, "#3a9093", 0.89) + duck(776, 154, 0.97, -4)
+        + bathSuds(754, 156, 0.42) + line("M607 161H803", "#94bfaa", 3);
+    return bathBay("#31888d", oval(277, 76, 172, 118, "glowTV") + bathShower() + glass + curtain
+        + niche + vine(565, -7, 13) + vine(808, -6, 9) + bathPearl(892, 65)
+        + houseplant(897, 233, 0.92));
+}
+
+function bathWasher() {
+    const dial = dot(0, 0, 14, ink) + dot(0, -1, 11, "bathChina") + line("M3 -9L1 -4", lemon, 2.5);
+    const controls = box(210, 55, 250, 46, "#317082", 10) + box(224, 66, 64, 21, ink, 4)
+        + box(225, 66, 62, 13, "#84bbc1", 3) + place(333, 77, dial) + place(370, 77, dial)
+        + box(399, 69, 43, 16, ink, 4) + repeat(4, i => dot(407 + i * 9, 77, 2.7, i ? "#4eb297" : gold));
+    const glass = cut("bathDrum", dot(335, 171, 55, ink), dot(335, 171, 55, "#25305b")
+        + path("M271 162Q304 138 332 169T406 154V226H270", "#9e5177")
+        + path("M259 172Q302 160 333 185T407 153V231H259", "#456d9b")
+        + bathSuds(314, 163, 0.61) + bathSuds(372, 175, 0.74)
+        + bathBubbles(322, 144, 0.52) + fade(0.23, path("M280 163L342 101H366L277 193M287 195L375 106H383L290 203", "#a2fbe5")));
+    return box(201, 48, 268, 226, ink, 18) + box(205, 51, 260, 224, "bathChina", 15) + controls
+        + dot(335, 171, 69, ink) + dot(335, 170, 65, "#6799a6") + dot(335, 171, 59, ink) + glass
+        + line("M286 132Q300 111 331 109", "#b1dcca", 3) + box(389, 149, 15, 45, "#335770", 7);
+}
+
+function bathroom4() {
+    const socks = line("M438 -4Q700 97 966 0", "#cd9172", 2.5)
+        + repeat(5, i => {
+            const cloth = path("M-15 0H14V46Q14 64 -5 64H-32Q-50 55 -33 42L-15 39Z", ["#d87175", "#4eacab", "#de996b", "#7e6394", "#d87175"][i], ink, 2)
+                + box(-17, 0, 33, 12, "#e0bd9b", 3) + box(-3, -5, 6, 13, "#985552", 1)
+                + line("M-15 17H13", "#ddd4a1", 2.3) + star(0, 33, 7, "#f3d3a1");
+            const t = 0.13 + 0.18 * i;
+            return place(438 + 526 * t, 198 * t * (1 - t) - 4 * (1 - t), cloth, 16 * Math.sin(2 * i), i % 2 ? 0.84 : 1);
+        });
+    const wash = repeat(4, i => place(i * 38, i % 2 * 12, box(-39, -40, 78, 56, ink, 15)
+        + box(-37, -38, 74, 51, i % 2 ? "cloth" : "cushion", 14), i * 31 - 40));
+    const basket = path("M-24 -27Q55 -92 130 -25", "none", "#a96b5c", 9) + wash
+        + path("M-40 -11H152L133 102H-20Z", "copper", ink, 3)
+        + repeat(4, i => line(`M-33 ${3 + i * 9}H144`, "#883d50", 3))
+        + box(-45, -17, 202, 15, ink, 6) + box(-43, -15, 198, 9, "#d8835e", 4)
+        + bathTowel(90, -10, "duvet", 0.83);
+    return bathBay("#475d84", bathWasher() + bathBottle(263, 48, "#d16b63", 0.79, false)
+        + jar(413, 47, "#edb774", 0.84) + duck(318, 46, 1.08)
+        + bathPearl(121, 58, 0.85) + box(53, 100, 128, 9, "bathBrass", 4)
+        + bathTowel(112, 102, "cushion", 1.19) + socks + place(658, 174, basket)
+        + houseplant(537, 225, 0.78) + houseplant(898, 216, 0.91)
+        + vine(174, -4, 7) + vine(484, -7, 9) + vine(922, -3, 10));
+}
+
+function bathPort() {
+    const view = cut("bathPorthole", dot(0, 0, 108, ink), box(-108, -108, 216, 216, "sky")
+        + repeat(35, i => star(i * 47 % 208 - 104, i * 61 % 112 - 106, i % 3 + 0.8))
+        + dot(-24, -39, 65, "glowMoon") + dot(-24, -39, 19, "#ffe6ae")
+        + path("M-111 5L-67 -25L-31 1L20 -37L60 -21L105 -46V40H-111Z", "#524383")
+        + path("M-110 -15L-60 11L-27 5L0 20L54 -16L112 5V54H-110Z", "#303166")
+        + box(-108, 23, 216, 90, "bathGlass")
+        + line("M-44 25H-9M-32 29H-3M-49 33H-17M-31 37H-12M-24 41H-8", "#e7ac92", 1.6)
+        + path("M58 4Q76 -1 81 -32Q84 -10 117 -4V65H62Q80 33 44 26Z", "#24224c")
+        + line("M-67 -96V93M66 -94V86M-118 15H118", "#35284e", 7)
+        + line("M-68 -96V93M65 -94V86M-118 13H118", "#905878", 1.6));
+    return place(510, 111, dot(0, 0, 176, "glowBlue") + dot(0, 0, 120, ink)
+        + dot(0, 0, 117, "bathBrass") + dot(0, 0, 112, ink) + view);
+}
+
+function bathOrchid(x, y, size = 1) {
+    const bloom = repeat(5, i => place(0, 0, oval(0, -8, i % 2 ? 9 : 5, 9, "#a74f79")
+        + oval(1, -9, i % 2 ? 7.5 : 4.5, 8, i % 2 ? "#ffbaae" : "#ef8798"), i * 72))
+        + path("M-7 1Q0 -6 7 1L1 10Z", "#ce466b") + dot(0, 1, 3.6, lemon);
+    return place(x, y, line("M0 0Q-7 -145 77 -126M5 -81Q-14 -109 -34 -97", ink, 5)
+        + line("M0 0Q-7 -145 77 -126M5 -81Q-14 -109 -34 -97", "#509784", 2)
+        + place(-26, -99, bloom, -8) + place(16, -103, bloom, 6, 1.3)
+        + place(47, -126, bloom, -12, 1.04) + place(78, -124, bloom, 36, 0.71)
+        + path("M0 0Q-39 -12 -41 -53Q-7 -55 0 -5Q14 -57 62 -42Q49 -17 0 0", "leaf", ink, 2)
+        + box(-25, -23, 50, 24, "copper", 9) + box(-28, -26, 56, 8, "#ec986c", 3), 0, size);
+}
+
+function bathroom5() {
+    const spout = place(296, 112, box(-73, -2, 26, 70, "#396c60", 4) + box(-69, 12, 6, 57, "#729765")
+        + place(0, 0, box(-93, -11, 93, 23, ink, 4) + box(-91, -9, 90, 19, "#799963", 4)
+            + box(-88, -7, 82, 5, "#b7be76", 2) + box(-53, -11, 7, 23, "#375762", 2)
+            + oval(0, 0, 7, 11, "#e0b375") + oval(0, 0, 5, 8, "#373350"), 19));
+    const pool = box(64, 165, 826, 107, "#1a3053") + oval(483, 166, 404, 24, "#203956")
+        + oval(482, 166, 390, 21, "#3d8393") + oval(482, 166, 325, 16, "glowTV")
+        + line("M316 171H377M296 166H349M436 159H475M516 170H574M584 165H609", "#78b1b6", 1.9)
+        + repeat(16, i => place(95 + i * 52, 178 + 9 * Math.sin(i / 4.8),
+            oval(0, 0, 34, 12, ink) + oval(0, -2, 31, 9, i % 2 ? "#45637b" : "#3a4d67"), 6 * Math.sin(i)));
+    const lantern = line("M0 -100V0", ink, 3) + dot(0, 18, 70, "glowAmber")
+        + oval(0, 15, 21, 27, "shade") + box(-11, -14, 22, 6, "#733946", 2)
+        + box(-11, 37, 22, 6, "#733946", 2) + line("M0 43V51", gold, 2) + star(0, 53, 5)
+        + fade(0.52, line("M-16 0Q0 5 16 0M-20 11Q0 16 20 11M-19 24Q0 29 19 24", "#bd5757", 2));
+    return bathBay("#225969", bathPort() + bathOrchid(99, 164, 0.89) + spout
+        + place(782, 165, mirror(bathOrchid(0, 0))) + houseplant(870, 168, 0.92)
+        + pool + duck(405, 164, 0.71, -6) + bathBubbles(337, 129, 0.68)
+        + place(358, 42, lantern) + place(658, 25, lantern, 0, 0.79) + place(700, 53, lantern, 0, 0.63)
+        + vine(185, -6, 7) + vine(612, -7, 10) + vine(917, -6, 13));
+}
+
+// The skyline warms towards the east. The dark roofs, balusters and top
+// rail run across all five paintings. Each joint sits behind an iron post.
+function balCity(zone, sky, landmark = "") {
+    const colours = [
+        ["#171847", "#36478d", "#8468ad", "#544475"],
+        ["#1d2158", "#514a91", "#a06da5", "#664d89"],
+        ["#272557", "#635097", "#c67f9e", "#695386"],
+        ["#232858", "#695d99", "#dc8c94", "#735383"],
+        ["#1b345d", "#546fa4", "#f9aa86", "#a86680"],
+    ];
+    const stars = repeat(125 - zone * 18, i => {
+        const x = (i * 503.1 + zone * 57) % 962, y = (i * i * 3.2 + i * 81.3) % 104;
+        return i % 12 ? dot(x, y, 0.35 + i % 4 / 5, "#bfdfff") : star(x, y, 2 + i % 5);
+    });
+    const clouds = repeat(7, i => {
+        const shape = path("M-82 1Q-76 -3 -59 -3Q-49 -12 -31 -8C-18 -31 10 -24 16 -11Q35 -18 46 -6Q68 -7 80 1Z", "#f9bac9")
+            + path("M-60 0Q-43 -7 -23 -4Q-7 -20 10 -8Q24 -12 37 -4L66 0M-30 6Q-17 3 45 5Q28 8 -30 6", "#cf8fbf")
+            + line("M-75 1H31M38 1H66M-62 5H-44", "#ffd8ba", 1.3);
+        return place(i * 162, 57 + (i * 37 + 21 * zone) % 56, shape, 0, 0.64 + i % 3 * 0.26);
+    });
+    const streets = repeat(3, layer => {
+        const width = [21, 34, 51][layer], roof = ["#64578c", "#433e74", "#2a2a53"][layer];
+        const face = ["#796699", "#53477e", "#33325f"][layer];
+        return (layer === 1 ? landmark : "") + repeat(Math.ceil(960 / width) + 2, i => {
+            const k = i + 7 * zone + layer * 4;
+            const y = 115 + 27 * layer + Math.round(17 * Math.sin(37 * k) + 10 * Math.sin(8 * k));
+            const eaves = k % 3 ? box(3, -5, 6, 6, roof) + box(1, -1, width - 2, 2, face)
+                : path(`M-2 1L${width * 0.5} -12L${width + 2} 1Z`, roof);
+            const mast = k % 5 ? "" : line("M8 0V-22M3 -17H13M6 -20H10", roof, 1.2)
+                + dot(8, -22, 1.2, "#ffa1a0");
+            const windows = repeat(12, j => {
+                const on = (k * 17 + j * 7 + i * j) % 13;
+                return on > 5 ? "" : box(3 + j % 3 * width * 0.27, 4 + Math.floor(j / 3) * 8,
+                    width * 0.105, 3.5, ["#efaa83", "#efbf9f", "#b289b0", "#887cb4", "#8881b0", "#7878a8"][on], 0.6);
+            });
+            return place((i - 1) * width - 4 * layer, y, box(0, 0, width + 1, 190, roof)
+                + box(0, 0, width * 0.28, 63, face) + eaves + mast + fade(layer === 2 ? 0.4 : 0.78, windows));
+        });
+    });
+    const iron = repeat(20, i => place(i * 48, 173, box(-3, 0, 6, 92, ink)
+        + box(-1, 0, 1.6, 82, "#705074") + line("M0 30Q24 -6 48 30M0 30Q24 66 48 30", ink, 3)
+        + path("M24 21L31 30L24 39L17 30Z", "#533a61", ink, 2)));
+    return `<defs>${ramp("balSky", ...colours[zone])}</defs>`
+        + box(0, 0, 960, 182, "balSky") + fade(0.85, stars) + sky
+        + fade(0.24 + 0.045 * zone, clouds) + streets + iron
+        + box(0, 162, 960, 14, ink) + box(0, 163, 960, 7, "#684961")
+        + box(0, 163, 960, 1.8, "#c47c78") + box(0, 168, 960, 1.6, "#473350");
+}
+
+function balPost(spans) {
+    return fairyLights(-5, spans) + box(0, 0, 17, 270, ink)
+        + box(2, 0, 11, 270, "#403360") + box(3, 0, 2, 270, "#846087")
+        + [22, 159].map(y => box(0, y, 20, 10, ink, 2) + box(0, y + 2, 18, 4, "#995d65", 2)
+            + dot(8, y + 4, 2, gold)).join("") + vine(15, -6, 9, 0.92);
+}
+
+// Macramé, glazed pots and trailing strings of hearts.
+function balBasket(x, y, scale, glaze = "copper") {
+    const leaves = repeat(9, i => place((i % 3 - 1) * 7, -3,
+        path("M0 7C-24 -13 -8 -29 0 -44C13 -31 16 -9 0 7", "leaf", ink, 1.6)
+        + path("M-1 4Q-10 -17 -1 -39Q-6 -16 -1 4", "#9dc581")
+        + line("M-1 -5L6 -15M-3 -15L-8 -22", "#326367", 1.4),
+        -86 + 22 * i, 0.77 + (i * 3 % 5) * 0.1));
+    return place(x, y, line("M0 -160V-56M0 -56L-33 1M0 -56L33 1", ink, 3)
+        + line("M0 -160V-56M0 -56L-33 1M0 -56L33 1", "#c29885", 1.2)
+        + dot(0, -57, 4.2, ink) + dot(0, -57, 2.8, gold) + leaves
+        + path("M-30 0Q-28 30 0 32Q28 30 30 0Z", glaze, ink, 2.2)
+        + line("M-26 8L-14 21L0 8L14 21L26 8M-14 21L0 32L14 21", "#f1bd86", 1.7)
+        + box(-33, -4, 66, 11, ink, 4) + box(-31, -3, 62, 7, "#b56466", 3)
+        + box(-26, -2.5, 22, 1.6, gold, 1) + star(0, 20, 5)
+        + vine(24, -10, 8, 1.05) + vine(-28, -8, 5, 0.88), 0, scale);
+}
+
+function balLantern(x, y, scale, drift = 0) {
+    const ribs = repeat(6, i => line(`M-18 ${-15 + 6 * i}Q0 ${-10 + 6 * i} 18 ${-15 + 6 * i}`, "#a55751", 1));
+    return place(x, y, (drift ? "" : line("M0 -26V-168", ink, 2)) + dot(0, 1, 57, "glowAmber")
+        + path("M-13 -24Q-28 0 -12 24H12Q28 0 13 -24Z", "shade", ink, 2)
+        + fade(0.55, ribs) + star(0, 1, 11, "#fff5c8")
+        + box(-13, -27, 26, 6, ink, 2) + box(-12, 21, 24, 6, ink, 2)
+        + line("M-8 -25H7M-8 23H7", gold, 1.4)
+        + (drift ? light(0, 28, 2) : path("M0 23L-4 41L0 39L4 41Z", "#bf5450", ink)
+            + dot(0, 30, 3, gold)), drift, scale);
+}
+
+function balcony() {
+    const moon = place(305, 72, dot(0, 0, 80, "glowMoon") + dot(0, 0, 42, "glowMoon")
+        + path("M11 -29A31 31 0 1 0 31 5A28 28 0 0 1 11 -29Z", "#fff3c5")
+        + star(15, -11, 7) + star(1, -21, 3) + star(-46, 17, 4));
+    const door = box(0, 0, 94, 270, ink) + box(0, 0, 86, 270, "#914c59")
+        + box(0, 0, 66, 270, "cloth") + box(0, 0, 64, 157, "shade")
+        + box(0, 65, 65, 7, "#743859") + box(66, 0, 5, 270, ink)
+        + box(76, 103, 9, 31, ink, 4) + dot(80, 111, 5, gold)
+        + line("M80 111H59", "#bb654c", 6) + line("M80 110H59", lemon, 2);
+    const comet = path("M769 31L685 83L680 80Z", "#c09fe7") + star(682, 82, 6)
+        + path("M799 46L744 83L742 81Z", "#a697d8") + star(744, 82, 3);
+    return balCity(0, moon + comet) + door + houseplant(460, 234, 1.33)
+        + flowers(618, 163, 0.6) + houseplant(885, 235, 1.12)
+        + fairyLights(18, [[153, -4, 26], [421, -6, 25], [594, -5, 20], [834, 3, 25], [970, -8, 25]])
+        + balBasket(143, 74, 0.95) + vine(192, -7, 8) + vine(409, -6, 11)
+        + balLantern(541, 77, 0.9) + balBasket(853, 59, 0.8, "bowl") + vine(928, -7, 11);
+}
+
+function balcony2() {
+    // Clothes sit on the tangent to the dipping washing line.
+    const peg = box(-3, -6, 6, 16, ink, 2) + box(-2, -5, 4, 13, "#de8f66", 1) + dot(0, 1, 1.2, ink);
+    const balPinned = (x, gap, art) => {
+        const t = x / 500;
+        const pegs = gap ? place(-gap, -1, peg, -9) + place(gap, -1, peg, 7) : peg;
+        return place(x, 22 + 100 * t * (1 - t), art + pegs, Math.atan((1 - 2 * t) / 5) * 180 / Math.PI);
+    };
+    const towel = path("M-32 0H32Q22 41 42 83Q8 74 -26 88Q-43 55 -32 0Z", "cloth", ink, 2.3)
+        + line("M-25 78Q6 67 36 73M-25 72Q6 61 35 67", "#e79c8b", 2)
+        + repeat(3, i => star(-15 + i * 15, 32 + (i % 2) * 11, 6, "#dc978e"));
+    const sock = path("M-9 0H10V30Q36 36 26 48Q22 55 -6 45Q-13 42 -9 26Z", "bowl", ink, 2)
+        + path("M18 32Q12 37 16 49Q37 51 25 36M-10 29Q2 31 -5 45Q-14 44 -10 29", "#e99b70")
+        + line("M-7 5H8M-7 11H8", "#f3c997", 2);
+    const shirt = path("M-39 0Q-7 7 39 0L31 53L52 49L58 76L23 88Q4 73 -11 91L-42 85L-41 59L-29 57Z", "cushion", ink, 2.5)
+        + path("M-28 5L-24 51L-14 18M31 6L22 42L21 23M-9 86Q3 72 19 84Q3 61 -9 86", "#9e425c")
+        + line("M-34 6Q-6 11 35 6M-37 62V81M49 55L54 74", "#fdb98b", 2.3)
+        + star(3, 45, 17, "#f5b979") + star(-11, 37, 5) + star(17, 53, 4);
+    const laundry = line("M0 22Q250 72 500 22L614 -5", ink, 2.5)
+        + balPinned(106, 25, towel) + balPinned(205, 0, place(0, 0, sock, -9))
+        + balPinned(253, 0, place(0, 0, sock, -15)) + balPinned(363, 30, shirt);
+    const plane = place(708, 71, path("M-45 -6L39 -16L-13 19L-20 3Z", "#f5c59f", ink, 1.8)
+        + path("M-20 3L39 -16L-9 5L-13 19Z", "#b26883", ink, 1.3)
+        + path("M-9 5L39 -16L4 21Z", "#fce1ac", ink, 1.8), -6);
+    const loop = '<g stroke-dasharray="4 6">' + line("M477 96C508 62 620 132 608 82C595 38 529 99 591 103Q629 105 676 79", "#efbdc7", 1.4) + "</g>";
+    return balCity(1, loop + plane) + laundry + houseplant(514, 237, 1.03)
+        + flowers(818, 162, 0.8, "#d473a4") + flowers(874, 163, 0.61, "#ffb875")
+        + balPost([[209, -3, 23], [477, -9, 21], [744, -6, 22], [972, -6, 26]])
+        + vine(458, -6, 8) + balBasket(864, 59, 0.78) + vine(926, -4, 13);
+}
+
+function balCaps(x, y, scale) {
+    function balCap(angle, size, tint) {
+        const gills = repeat(11, i => {
+            const dx = (i - 5) * 6;
+            return line(`M${dx} -4Q${dx * 0.6} 0 ${dx / 4} 0`, "#b75c64", 0.85);
+        });
+        const spots = [[-21, -16, 4], [-7, -11, 3], [2, -26, 5], [19, -15, 3.7], [11, -11, 1.8]];
+        return place(0, 0, path("M-12 6Q-5 -32 -6 -65H6Q2 -29 14 6Z", "stem", ink, 2.2)
+            + path("M-9 -49L-3 -54L9 -48Q6 -44 1 -46Q-8 -41 -9 -49", "#e5907b", ink, 1.5)
+            + place(0, -62, oval(0, -3, 36, 11, "#ffcf85") + gills
+                + path("M-36 0C-38 -15 -16 -37 0 -37S38 -15 36 0Q33 6 26 1Q-1 -9 -27 1Q-34 6 -36 0Z", tint, ink, 2.4)
+                + line("M-30 -12Q-23 -24 -9 -30", "#ffa986", 2)
+                + spots.map(([x, y, r]) => dot(x, y, r, "#ffd6af")).join("")
+                + oval(0, 3, 48, 22, "glowAmber") + line("M-25 4Q0 11 25 4", lemon, 1.3)), angle, size);
+    }
+    const trough = path("M-76 -2H76L65 49H-65Z", "#583352", ink, 3)
+        + box(-80, -6, 160, 14, ink, 5) + box(-78, -4, 156, 8, "#ad5e59", 3)
+        + box(-68, -3, 87, 1.7, "#db8366", 1) + line("M-67 17H67", "#7f4358", 2);
+    return place(x, y, dot(0, -58, 84, "glowAmber") + balCap(-34, 0.9, "cloth")
+        + balCap(4, 1.29, "cushion") + balCap(44, 0.79, "cloth") + balCap(-11, 0.58, "copper")
+        + trough + vine(60, -14, 6) + vine(-59, -11, 8, 0.85), 0, scale);
+}
+
+function balcony3() {
+    const spores = repeat(18, i => {
+        const x = 76 + i * 283 % 760, y = 44 + i * 73 % 79;
+        return dot(x, y, 8, "glowMoon") + star(x, y, 2 + i % 3, "#ffd494");
+    });
+    return balCity(2, spores) + houseplant(115, 220, 1.04) + balCaps(219, 166, 0.91)
+        + balCaps(320, 170, 0.56) + flowers(433, 162, 0.88, "#e5808c")
+        + houseplant(590, 233, 1.03) + balCaps(698, 176, 1.03) + houseplant(907, 232, 1.29)
+        + balPost([[116, 3, 17], [354, -9, 23], [534, -6, 29], [801, -3, 20], [972, 3, 27]])
+        + balBasket(79, 58, 0.73) + vine(124, -5, 7) + balBasket(384, 55, 0.71, "bowl")
+        + vine(496, -3, 10) + vine(518, -5, 7) + balLantern(559, 70, 0.69)
+        + balBasket(827, 77, 0.95) + vine(876, -5, 7);
+}
+
+function balWheel(x, y) {
+    const rim = "#493965";
+    const spokes = repeat(12, i => place(0, 0, line("M0 0L-16 -57L16 -57Z", rim, 1.15)
+        + line("M0 0V-62", rim, 1.7), i * 30));
+    const seats = repeat(12, i => {
+        const a = i * Math.PI / 6;
+        return place(Math.cos(a) * 62, Math.sin(a) * 62,
+            line("M0 0V6", rim, 1.8) + box(-6, 5, 12, 13, rim, 4)
+            + box(-4, 7, 8, 5, i % 3 ? "#ffc48e" : "#95cad2", 1.5)
+            + line("M0 7V12M-6 6H6", rim, 1.3) + light(0, 0, 1.7));
+    });
+    return place(x, y, dot(0, 0, 82, "glowMoon") + path("M-44 71L0 -9L44 71H33L0 3L-33 71Z", rim)
+        + line("M-39 69L0 -4L39 69", "#c97b86", 1.6) + spokes
+        + path("M-62 0A62 62 0 1 0 62 0A62 62 0 1 0 -62 0", "none", rim, 4)
+        + path("M-54 0A54 54 0 1 0 54 0A54 54 0 1 0 -54 0", "none", "#efa189", 1.2)
+        + seats + dot(0, 0, 12, rim) + dot(0, 0, 10, "#c76e79") + star(0, 0, 9));
+}
+
+function balRoost(x, y) {
+    const bird = path("M-12 -6Q-21 -14 -26 -10L-14 1Q-3 14 12 6Q20 1 15 -9C19 -25 -4 -25 -4 -11Z", "#305670", ink, 1.8)
+        + path("M-2 -4Q0 -12 15 -9Q20 8 4 8Z", "#eb845c")
+        + path("M-18 -7Q-6 7 4 -4Q-1 -12 -18 -7", "#599699", ink, 1.2)
+        + path("M15 -13L23 -10L15 -8Z", gold, ink) + dot(9, -14, 2.4, ink) + dot(9, -14.5, 0.8, lemon);
+    return place(x, y, line("M0 -125V-17", ink, 3) + line("M-1 -100V-20", gold, 0.9)
+        + path("M-34 63V9L0 -23L34 9V63Z", "copper", ink, 2.4)
+        + line("M-23 14V61M-9 8V61M9 8V61M23 14V61", "#a45351", 1.6)
+        + dot(0, 23, 18, "#efa264") + dot(0, 23, 15, ink) + star(0, 22, 6, "#eeb577")
+        + path("M-46 11L0 -30L46 11L40 20L0 -15L-40 20Z", "bowl", ink, 2.7)
+        + line("M-40 10L0 -25L39 10", "#9bc396", 1.8)
+        + box(-43, 59, 105, 9, ink, 3) + box(-40, 60, 100, 4, "#cf8064", 2)
+        + place(48, 51, mirror(bird)) + vine(-32, 49, 6, 0.66));
+}
+
+function balcony4() {
+    return balCity(3, "", balWheel(299, 103)) + houseplant(84, 231, 1.22)
+        + flowers(440, 163, 0.72, "#f0aa67") + houseplant(810, 219, 0.91)
+        + balPost([[132, -5, 27], [347, -9, 18], [536, -6, 26], [703, -7, 19], [970, -5, 30]])
+        + balLantern(131, 69, 0.78) + vine(165, -6, 9) + balBasket(551, 74, 0.9)
+        + balRoost(703, 73) + vine(735, -5, 5) + balBasket(899, 51, 0.64, "bowl");
+}
+
+function balcony5() {
+    const dawn = place(415, 98, dot(0, 0, 131, "glowAmber") + dot(0, 0, 81, "glowMoon")
+        + dot(0, 0, 36, "#ffd392") + dot(0, 0, 33, "#ffebba")
+        + path("M-77 2Q-57 -5 -31 -1L-12 2ZM-13 13Q14 7 46 9L73 13Z", "#f7b695")
+        + line("M-54 6H-30M-17 16H42M49 16H71", "#ffdbac", 1.2));
+    const birds = [[457, 68, 0.8], [478, 54, 1], [503, 59, 0.69], [517, 44, 0.56], [539, 50, 0.48]]
+        .map(([x, y, size]) => place(x, y, path("M-12 -6Q-4 -6 0 0Q6 -5 13 -3Q4 -1 0 5Q-4 -3 -12 -6", "#393154"), -10, size)).join("");
+    const wishes = balLantern(143, 75, 0.49, 6) + balLantern(209, 41, 0.25, -8)
+        + balLantern(325, 71, 0.31, 9) + balLantern(579, 70, 0.34, -9)
+        + balLantern(699, 48, 0.23, 12) + balLantern(834, 82, 0.51, 9);
+    return balCity(4, dawn + birds + wishes)
+        + houseplant(130, 227, 1.13) + flowers(225, 162, 0.59, "#ffae70")
+        + houseplant(817, 233, 1.15) + flowers(914, 164, 0.91)
+        + balPost([[140, -3, 22], [272, 1, 15], [604, -4, 26], [804, -6, 21], [970, 3, 26]])
+        + balBasket(68, 64, 0.81, "bowl") + balLantern(273, 85, 0.81)
+        + vine(248, -6, 6) + vine(750, -2, 9) + balBasket(890, 57, 0.72);
+}
+
 const gradients = [
     ramp("bowl", "#8fc1ae", "#498599", "#23566a"),
     ramp("horn", "#e56f51", "#ae4a4b", "#873349"),
@@ -880,7 +1380,15 @@ const gradients = [
 
 export function room(name,[width,height]) {
     const draw = {
-        bedroom, lounge, kitchen,
+        bedroom, lounge, kitchen, bathroom, balcony,
+        "bathroom-2": bathroom2,
+        "bathroom-3": bathroom3,
+        "bathroom-4": bathroom4,
+        "bathroom-5": bathroom5,
+        "balcony-2": balcony2,
+        "balcony-3": balcony3,
+        "balcony-4": balcony4,
+        "balcony-5": balcony5,
         "bedroom-2": wardrobe,
         "bedroom-3": vanity,
         "bedroom-4": observatory,

@@ -99,6 +99,8 @@ pub struct Menu {
     root: Page,
     previous: usize,
     cursor: Option<Vec2>,
+    // Keep the preferred column when crossing a shorter row or the Back button.
+    room_column: Option<f32>,
     pub tilted: bool,
     pub release: usize,
     pub talk_line: usize,
@@ -135,6 +137,7 @@ impl Menu {
         }
         self.page = Some(page);
         self.focus = 0;
+        self.room_column = None;
         info!("FLATSPELL menu={page:?}");
     }
 
@@ -241,17 +244,23 @@ impl Menu {
                 items.push(Button::new(Back, 240., y, 146., 21.));
             }
             Page::Rooms => {
-                let stride = 430. / ROOM_COUNT as f32;
+                // Centre each row independently. Buttons stay in campaign
+                // order for left/right movement and focus on the saved room.
+                let columns = ROOM_COUNT.div_ceil(2);
+                let stride = 429. / columns as f32;
                 for i in 0..ROOM_COUNT {
+                    let row = i / columns;
+                    let count = columns.min(ROOM_COUNT - row * columns);
+                    let offset = (i % columns) as f32 - (count - 1) as f32 * 0.5;
                     items.push(Button::new(
                         Practice(i),
-                        25. + (i as f32 + 0.5) * stride,
-                        134.,
+                        240. + offset * stride,
+                        166. - row as f32 * 80.,
                         stride - 10.,
-                        112.,
+                        74.,
                     ));
                 }
-                items.push(Button::new(Back, 240., 45., 115., 21.));
+                items.push(Button::new(Back, 240., 36., 115., 22.));
             }
             Page::Confirm(_) => {
                 items.push(Button::new(Back, 178., 98., 108., 24.));
@@ -259,6 +268,28 @@ impl Menu {
             }
         }
         items
+    }
+
+    /// Move to the nearest column on the next row, wrapping past Back.
+    /// Use the visible button centres so mouse, keys and pad agree.
+    fn room_row(&mut self, buttons: &[Button], down: bool) {
+        let here = buttons[self.focus].centre;
+        let x = *self.room_column.get_or_insert(here.x);
+        let dy = |b: &Button| {
+            let gap = here.y - b.centre.y;
+            (if down { gap } else { -gap }).rem_euclid(HEIGHT)
+        };
+        let dx = |b: &Button| (x - b.centre.x).abs();
+        self.focus = buttons
+            .iter()
+            .enumerate()
+            .filter(|(_, b)| b.centre.y != here.y)
+            .min_by(|(_, a), (_, b)| {
+                dy(a)
+                    .total_cmp(&dy(b))
+                    .then_with(|| dx(a).total_cmp(&dx(b)))
+            })
+            .map_or(self.focus, |(i, _)| i);
     }
 
     fn navigate(
@@ -275,11 +306,8 @@ impl Menu {
         self.focus = self.focus.min(count - 1);
         let tap = |b| pad.is_some_and(|p| p.just_pressed(b));
         let stick = pad.map_or(Vec2::ZERO, Gamepad::left_stick);
-        let tilt = if stick.x.abs() > stick.y.abs() {
-            stick.x
-        } else {
-            -stick.y
-        };
+        let horizontal = stick.x.abs() > stick.y.abs();
+        let tilt = if horizontal { stick.x } else { -stick.y };
         let flick = !self.tilted && tilt.abs() > 0.55;
         self.tilted = flick || self.tilted && tilt.abs() > 0.28;
         if self.cursor != point || click {
@@ -290,6 +318,7 @@ impl Menu {
                     .position(|b| Rect::from_center_size(b.centre, b.size).contains(p))
             }) {
                 self.focus = i;
+                self.room_column = None;
                 if click {
                     return Some(buttons[i].action);
                 }
@@ -311,18 +340,24 @@ impl Menu {
             return (keys.any_just_pressed([Enter, NumpadEnter, Space]) || tap(Pad::South))
                 .then_some(Action::NextLine);
         }
-        if keys.any_just_pressed([KeyS, ArrowDown, KeyD, ArrowRight])
+        let down = keys.any_just_pressed([KeyS, ArrowDown])
             || tap(Pad::DPadDown)
-            || tap(Pad::DPadRight)
-            || (flick && tilt > 0.)
-        {
-            self.focus = (self.focus + 1) % count;
-        } else if keys.any_just_pressed([KeyW, ArrowUp, KeyA, ArrowLeft])
+            || (flick && !horizontal && tilt > 0.);
+        let up = keys.any_just_pressed([KeyW, ArrowUp])
             || tap(Pad::DPadUp)
+            || (flick && !horizontal && tilt < 0.);
+        let right = keys.any_just_pressed([KeyD, ArrowRight])
+            || tap(Pad::DPadRight)
+            || (flick && horizontal && tilt > 0.);
+        let left = keys.any_just_pressed([KeyA, ArrowLeft])
             || tap(Pad::DPadLeft)
-            || (flick && tilt < 0.)
-        {
-            self.focus = (self.focus + count - 1) % count;
+            || (flick && horizontal && tilt < 0.);
+        if self.page == Some(Page::Rooms) && (down || up) {
+            self.room_row(&buttons, down);
+        } else if down || right || up || left {
+            self.room_column = None;
+            let step = if down || right { 1 } else { count - 1 };
+            self.focus = (self.focus + step) % count;
         }
         if keys.any_just_pressed([Enter, NumpadEnter, Space]) || tap(Pad::South) {
             return Some(buttons[self.focus].action);
@@ -585,6 +620,118 @@ impl Session {
         if let Some(action) = self.menu.navigate(keys, pad, point, click) {
             self.choose(action);
         }
+    }
+}
+
+#[cfg(test)]
+mod room_tests {
+    use super::*;
+
+    fn rooms() -> Menu {
+        let mut menu = Menu::default();
+        menu.open(Page::Rooms);
+        menu
+    }
+
+    fn press(menu: &mut Menu, key: KeyCode) -> Option<Action> {
+        let mut keys = ButtonInput::default();
+        keys.press(key);
+        menu.navigate(&keys, None, None, false)
+    }
+
+    #[test]
+    fn every_card_and_back_are_separate_pointer_targets() {
+        let mut menu = rooms();
+        let buttons = menu.buttons();
+        let keys = ButtonInput::default();
+        assert_eq!(buttons.len(), ROOM_COUNT + 1);
+        for (i, b) in buttons.iter().enumerate() {
+            let bounds = Rect::from_center_size(b.centre, b.size);
+            assert!(bounds.min.cmpge(Vec2::ZERO).all());
+            assert!(bounds.max.cmple(vec2(WIDTH, HEIGHT)).all());
+            for other in &buttons[..i] {
+                let gap = (b.centre - other.centre).abs() - (b.size + other.size) * 0.5;
+                assert!(gap.max_element() > 0.);
+            }
+            let expected = if i == ROOM_COUNT {
+                Action::Back
+            } else {
+                Action::Practice(i)
+            };
+            assert_eq!(
+                menu.navigate(&keys, None, Some(b.centre), true),
+                Some(expected)
+            );
+        }
+        // The previous single-row click targets stay inside their cards.
+        for (index, x) in [97., 240., 383.].into_iter().enumerate() {
+            assert_eq!(
+                menu.navigate(&keys, None, Some(vec2(x, 134.)), true),
+                Some(Action::Practice(index))
+            );
+        }
+    }
+
+    #[test]
+    fn keys_follow_room_order_and_remember_the_column_across_shorter_rows() {
+        use KeyCode::*;
+        let mut m = rooms();
+        for i in 0..ROOM_COUNT {
+            assert_eq!(press(&mut m, Enter), Some(Action::Practice(i)));
+            press(&mut m, KeyD);
+        }
+        assert_eq!(press(&mut m, Space), Some(Action::Back));
+        press(&mut m, ArrowRight);
+        assert_eq!(m.focus, 0);
+        for (top, bottom) in [(0, 3), (1, 3), (2, 4)] {
+            assert_eq!(m.focus, top);
+            press(&mut m, ArrowDown);
+            assert_eq!(m.focus, bottom);
+            press(&mut m, KeyS);
+            assert_eq!(m.focus, ROOM_COUNT);
+            press(&mut m, ArrowUp);
+            assert_eq!(m.focus, bottom);
+            press(&mut m, KeyW);
+            assert_eq!(m.focus, top);
+            press(&mut m, KeyD);
+        }
+        assert_eq!(press(&mut m, Space), Some(Action::Practice(3)));
+        press(&mut m, KeyA);
+        assert_eq!(press(&mut m, Enter), Some(Action::Practice(2)));
+    }
+
+    #[test]
+    fn pad_starts_on_the_saved_room_and_can_practise_either_new_room() {
+        let mut s = Session::default();
+        s.menu.open(Page::Title);
+        s.menu.slot.current = Game::practice(2);
+        s.choose(Action::Rooms);
+        assert_eq!(s.menu.focus, 2);
+        let input = ButtonInput::default();
+        let mut pad = Gamepad::default();
+        pad.digital_mut().press(GamepadButton::DPadDown);
+        s.menu_input(&input, Some(&pad), None, false);
+        assert_eq!(s.menu.focus, 4);
+        pad.digital_mut().reset_all();
+        pad.analog_mut().set(GamepadAxis::LeftStickX, -0.9);
+        for _ in 0..4 {
+            s.menu_input(&input, Some(&pad), None, false);
+        }
+        assert_eq!(s.menu.focus, 3);
+        pad.digital_mut().press(GamepadButton::South);
+        s.menu_input(&input, Some(&pad), None, false);
+        assert_eq!(s.game.room_index, 3);
+        assert!(s.menu.practice);
+        s.pause();
+        s.choose(Action::Rooms);
+        assert_eq!(s.menu.focus, 3);
+        for key in [GamepadButton::DPadRight, GamepadButton::South] {
+            pad.digital_mut().reset_all();
+            pad.digital_mut().press(key);
+            s.menu_input(&input, Some(&pad), None, false);
+        }
+        assert_eq!(s.game.room_index, 4);
+        assert_eq!(s.menu.slot.current.as_ref().unwrap().room_index, 2);
     }
 }
 

@@ -101,7 +101,7 @@ manifest: ## compile and test the atlas manifest against every source image
 lock: ## resolve manifest edits without updating unrelated Rust packages
 	cd game && cargo check --all-features
 syntax-web: ## check the Chrome smoke test syntax
-	cd game/art && node --check test-web.mjs && node --check test-slot.mjs
+	cd game/art && node --check test-web.mjs && node --check test-slot.mjs && node --check fidelity-web.mjs
 lint-sim: ## check simulation lints without compiling the client
 	cd game && cargo clippy --target-dir ../data/sim --locked --all-targets --no-default-features -- -D warnings
 sim-test: ## fast headless simulation tests, no Bevy build
@@ -143,6 +143,10 @@ smoke-web: ## exercise the current static site without rebuilding
 	cd game && cargo run --locked --no-default-features --target-dir ../data/sim --example exchange -- verify
 verify: check test-deploy test-native test-gallery test-web test-remote ## all checks including both GPU runs
 	$(MAKE) check-crossings check-climbs
+HOST_TARGETS += preview-rooms
+.PHONY: preview-rooms
+preview-rooms: ## publish the five-room picker, new rooms and ending after test-native and test-web
+	cd game/art && node preview.mjs --rooms
 HOST_TARGETS += check-climbs preview-climbs
 .PHONY: check-climbs preview-climbs
 check-climbs: ## compare five native and WebGL poses at both window sizes

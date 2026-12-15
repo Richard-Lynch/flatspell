@@ -75,7 +75,11 @@ outline where to take the rest of the story.
   die sits just out of reach on a recipe book. The third star releases a
   measuring spoon that tips the die into Iulia’s hands. She asks to be
   exactly as tall as she was at breakfast.
-- **Ending.** They’re back at the counter. Richie flips a pancake. It lands
+- **Bathroom.** Iulia asks about the bath duck. Richie explains how the duck
+  helps him debug his code. She has a suggestion for the next server problem.
+- **Balcony.** The city lights come on. Richie admires Iulia’s basil for once.
+  After the final door the pancake debt is still outstanding.
+- **Possible ending.** They’re back at the counter. Richie flips a pancake. It lands
   on the ceiling. Buddy is hanging upside down beside it, perfectly content.
   The apartment has a second set of rules.
 - **The next walk.** Follow the upside-down flour trail past the

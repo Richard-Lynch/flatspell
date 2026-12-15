@@ -48,6 +48,7 @@ function verify(transcript, build) {
   assert.match(practice, /FLATSPELL playing=Bedroom practice=true.*FLATSPELL paused=true.*FLATSPELL paused=false.*FLATSPELL room=Bedroom.*FLATSPELL playing=Lounge practice=true.*FLATSPELL playing=Kitchen practice=true/s);
   const swings = practice.match(/FLATSPELL melee=Richie direction=Forward recharge=0 reserve=0 tick=61\b/g);
   assert.equal(swings?.length, 2, 'Expected two strikes after 60 idle ticks');
+  if (build === 'after') assert.match(replay, /room=Kitchen.*room=Bathroom.*room=Balcony.*FLATSPELL won/s);
   if (build === 'before') {
     assert(!transcript.includes('FLATSPELL visitor='), 'Expected the pre-visitor build');
   } else {
@@ -258,6 +259,12 @@ async function web(work) {
       }
     }
     await advance(6060 - elapsed);
+    if (revision === 'after') {
+      // The before build finishes in Kitchen. Each new room has a
+      // 2,700-tick budget. Stop as soon as the last door opens.
+      for (let n = 0; n < 2 * 2700 && !lines.slice(replay).some(line=>line.includes('FLATSPELL won')); n+=120)
+        await advance(120);
+    }
     await expect('won', replay);
     await shot('won');
     assert(await page.evaluate(() => !localStorage.getItem('flatspell.save')
@@ -305,8 +312,11 @@ function preview() {
       if (engine === 'native') {
         const proof = text.match(/FLATSPELL proof=.+/g);
         assert.equal(proof?.length, labels.length);
-        reference ??= proof;
-        assert.deepEqual(proof, reference, 'Changed room, tick or camera position');
+        // Compare each common shot. Victory is now two rooms later.
+        const shared = proof.filter(line=>!line.includes('proof=won '));
+        assert.equal(shared.length, labels.length - 1);
+        reference ??= shared;
+        assert.deepEqual(shared, reference, 'Changed room, tick or camera position');
       }
       for (const label of labels) {
         const name = raw(engine, label);

@@ -115,6 +115,56 @@ pub fn plan(game: &Game, branches: u8) -> Input {
             ],
             &[],
         ),
+        3 => (
+            &[
+                (36., 110.),
+                (80., 236.),
+                (126., 386.),
+                (107., 652.),
+                (36., 1035.),
+                (88., 1151.),
+                (36., 1696.),
+                (76., 1818.),
+                (36., 2460.),
+                (73., 3108.),
+                (106., 3418.),
+                (36., 3724.),
+                (87., 3821.),
+                (98., 4178.),
+                (152., 4340.),
+            ],
+            &[
+                131., 318., 512., 730., 881., 1100., 1311., 1495., 1618., 1776., 1976., 2134.,
+                2391., 2576., 2752., 2924., 3113., 3327., 3506., 3704., 3910., 4080., 4277., 4484.,
+                4639.,
+            ],
+            &[],
+        ),
+        4 => (
+            &[
+                (36., 112.),
+                (81., 223.),
+                (127., 367.),
+                (36., 1431.),
+                (90., 1564.),
+                (81., 1816.),
+                (122., 1977.),
+                (166., 2123.),
+                (36., 2703.),
+                (81., 2812.),
+                (135., 2960.),
+                (113., 3300.),
+                (72., 3450.),
+                (127., 3617.),
+                (169., 4214.),
+            ],
+            &[
+                104., 277., 493., 654., 802., 1024., 1203., 1332., 1558., 1768., 1930., 2101.,
+                2303., 2481., 2684., 2855., 3068., 3234., 3424., 3552., 3711., 3928., 4108., 4307.,
+                4488., 4641.,
+            ],
+            &[(2620., 2625.)],
+        ),
         _ => panic!("Add a sequence for {}", game.room.name),
     };
     let p = &game.player;
@@ -152,8 +202,19 @@ pub fn plan(game: &Game, branches: u8) -> Input {
         }
     }
     let near = |x: &f32| (*x..*x + 5.).contains(&p.x);
+    // A wet crossing must stay dry until both feet are through. If we're
+    // on an upper path, keep moving over the brass fittings instead.
+    let wait = game.room_index == 3
+        && p.grounded
+        && game.room.hazards.iter().any(|h| {
+            matches!(h.kind, flatspell::HazardKind::Tap { .. })
+                && p.y < h.y + h.h
+                && (20. ..45.).contains(&(h.x - p.x))
+                && !(1..=43)
+                    .all(|offset| h.frame(game.tick + offset) == flatspell::HazardFrame::Dry)
+        });
     Input {
-        axis: 1.,
+        axis: if wait { 0. } else { 1. },
         jump,
         jump_held: jump || p.vy > 0. && hold,
         attack: casts.iter().any(near),
@@ -162,6 +223,8 @@ pub fn plan(game: &Game, branches: u8) -> Input {
             && match game.room_index {
                 0 => near(&671.),
                 1 => near(&620.) || near(&2863.),
+                3 => near(&897.) || near(&1597.),
+                4 => near(&4578.),
                 _ => false,
             })
         .then_some(flatspell::Direction::Forward),

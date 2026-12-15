@@ -53,7 +53,14 @@ fn check(
     mut exit: MessageWriter<AppExit>,
 ) {
     let frame = proof.frame;
-    assert!(frame < DEMO + 2000, "F8 replay stalled");
+    // Retain the original deadline through Kitchen on both builds.
+    // Each further room earns 2700 ticks only after its door is crossed.
+    let extra = s.game.room_index.saturating_sub(2) as u64;
+    assert!(
+        frame < DEMO + 2000 + extra * (2700 / 4),
+        "F8 replay stalled"
+    );
+    assert!(!s.replay || s.game.tick <= 2700);
     assert!(s.menu.slot.current.is_none() && s.menu.slot.backup.is_none());
     if matches!(frame, 10 | 64 | 81) {
         let index = match frame {

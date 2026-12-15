@@ -18,7 +18,11 @@
       "hop": 30,
       "dodge": 38,
       "rules": [
-        { "trigger": "approach", "action": "pounce", "priority": 1 }
+        {
+          "trigger": "approach",
+          "action": "pounce",
+          "priority": 1
+        }
       ]
     },
     "sentry": {
@@ -39,7 +43,11 @@
       "hop": 30,
       "dodge": 38,
       "rules": [
-        { "trigger": "approach", "action": "pursue", "priority": 1 }
+        {
+          "trigger": "approach",
+          "action": "pursue",
+          "priority": 1
+        }
       ]
     },
     "silk": {
@@ -60,7 +68,11 @@
       "hop": 30,
       "dodge": 44,
       "rules": [
-        { "trigger": "projectile", "action": "dodge", "priority": 3 }
+        {
+          "trigger": "projectile",
+          "action": "dodge",
+          "priority": 3
+        }
       ]
     },
     "lantern": {
@@ -81,7 +93,11 @@
       "hop": 30,
       "dodge": 38,
       "rules": [
-        { "trigger": "approach", "action": "pursue", "priority": 1 }
+        {
+          "trigger": "approach",
+          "action": "pursue",
+          "priority": 1
+        }
       ]
     },
     "drifter": {
@@ -111,46 +127,110 @@
           "mode": "reverse",
           "speed": 40,
           "points": [
-            { "x": 465, "y": 36, "wait": 22 },
-            { "x": 514, "y": 36, "wait": 22 },
-            { "x": 426, "y": 36, "wait": 16 }
+            {
+              "x": 465,
+              "y": 36,
+              "wait": 22
+            },
+            {
+              "x": 514,
+              "y": 36,
+              "wait": 22
+            },
+            {
+              "x": 426,
+              "y": 36,
+              "wait": 16
+            }
           ]
         },
         "night-light": {
           "mode": "loop",
           "speed": 41,
           "points": [
-            { "x": 742, "y": 144, "wait": 5 },
-            { "x": 784, "y": 182, "wait": 3 },
-            { "x": 707, "y": 202, "wait": 8 },
-            { "x": 680, "y": 156, "wait": 6 }
+            {
+              "x": 742,
+              "y": 144,
+              "wait": 5
+            },
+            {
+              "x": 784,
+              "y": 182,
+              "wait": 3
+            },
+            {
+              "x": 707,
+              "y": 202,
+              "wait": 8
+            },
+            {
+              "x": 680,
+              "y": 156,
+              "wait": 6
+            }
           ]
         },
         "under-the-books": {
           "mode": "loop",
           "speed": 32,
           "points": [
-            { "x": 2144, "y": 57, "wait": 16 },
-            { "x": 2206, "y": 58, "wait": 0 },
-            { "x": 2234, "y": 88, "wait": 4 },
-            { "x": 2143, "y": 99, "wait": 0 }
+            {
+              "x": 2144,
+              "y": 57,
+              "wait": 16
+            },
+            {
+              "x": 2206,
+              "y": 58,
+              "wait": 0
+            },
+            {
+              "x": 2234,
+              "y": 88,
+              "wait": 4
+            },
+            {
+              "x": 2143,
+              "y": 99,
+              "wait": 0
+            }
           ]
         },
         "runner": {
           "mode": "reverse",
           "speed": 42,
           "points": [
-            { "x": 2952, "y": 36, "wait": 20 },
-            { "x": 2874, "y": 36, "wait": 26 }
+            {
+              "x": 2952,
+              "y": 36,
+              "wait": 20
+            },
+            {
+              "x": 2874,
+              "y": 36,
+              "wait": 26
+            }
           ]
         },
         "loft": {
           "mode": "reverse",
           "speed": 38,
           "points": [
-            { "x": 4110, "y": 150, "wait": 8 },
-            { "x": 4163, "y": 142, "wait": 24 },
-            { "x": 4212, "y": 173, "wait": 2 }
+            {
+              "x": 4110,
+              "y": 150,
+              "wait": 8
+            },
+            {
+              "x": 4163,
+              "y": 142,
+              "wait": 24
+            },
+            {
+              "x": 4212,
+              "y": 173,
+              "wait": 2
+            }
           ]
         }
       },
@@ -195,37 +275,89 @@
           "mode": "loop",
           "speed": 38,
           "points": [
-            { "x": 416, "y": 140, "wait": 6 },
-            { "x": 455, "y": 148, "wait": 10 },
-            { "x": 433, "y": 189, "wait": 0 },
-            { "x": 363, "y": 165, "wait": 6 }
+            {
+              "x": 416,
+              "y": 140,
+              "wait": 6
+            },
+            {
+              "x": 455,
+              "y": 148,
+              "wait": 10
+            },
+            {
+              "x": 433,
+              "y": 189,
+              "wait": 0
+            },
+            {
+              "x": 363,
+              "y": 165,
+              "wait": 6
+            }
           ]
         },
         "cushion-steps": {
           "mode": "reverse",
           "speed": 62,
           "points": [
-            { "x": 608, "y": 36, "wait": 12 },
-            { "x": 704, "y": 94, "wait": 46 }
+            {
+              "x": 608,
+              "y": 36,
+              "wait": 12
+            },
+            {
+              "x": 704,
+              "y": 94,
+              "wait": 46
+            }
           ]
         },
         "sofa-light": {
           "mode": "loop",
           "speed": 39,
           "points": [
-            { "x": 1448, "y": 124, "wait": 12 },
-            { "x": 1499, "y": 152, "wait": 10 },
-            { "x": 1450, "y": 193, "wait": 0 },
-            { "x": 1390, "y": 161, "wait": 12 }
+            {
+              "x": 1448,
+              "y": 124,
+              "wait": 12
+            },
+            {
+              "x": 1499,
+              "y": 152,
+              "wait": 10
+            },
+            {
+              "x": 1450,
+              "y": 193,
+              "wait": 0
+            },
+            {
+              "x": 1390,
+              "y": 161,
+              "wait": 12
+            }
           ]
         },
         "between-books": {
           "mode": "reverse",
           "speed": 43,
           "points": [
-            { "x": 2920, "y": 36, "wait": 10 },
-            { "x": 2870, "y": 36, "wait": 28 },
-            { "x": 2942, "y": 36, "wait": 18 }
+            {
+              "x": 2920,
+              "y": 36,
+              "wait": 10
+            },
+            {
+              "x": 2870,
+              "y": 36,
+              "wait": 28
+            },
+            {
+              "x": 2942,
+              "y": 36,
+              "wait": 18
+            }
           ]
         }
       },
@@ -266,38 +398,94 @@
           "mode": "reverse",
           "speed": 38,
           "points": [
-            { "x": 426, "y": 141, "wait": 8 },
-            { "x": 480, "y": 138, "wait": 5 },
-            { "x": 405, "y": 140, "wait": 0 },
-            { "x": 356, "y": 163, "wait": 8 }
+            {
+              "x": 426,
+              "y": 141,
+              "wait": 8
+            },
+            {
+              "x": 480,
+              "y": 138,
+              "wait": 5
+            },
+            {
+              "x": 405,
+              "y": 140,
+              "wait": 0
+            },
+            {
+              "x": 356,
+              "y": 163,
+              "wait": 8
+            }
           ]
         },
         "bread-bin": {
           "mode": "reverse",
           "speed": 48,
           "points": [
-            { "x": 594, "y": 36, "wait": 16 },
-            { "x": 565, "y": 36, "wait": 8 },
-            { "x": 635, "y": 36, "wait": 12 }
+            {
+              "x": 594,
+              "y": 36,
+              "wait": 16
+            },
+            {
+              "x": 565,
+              "y": 36,
+              "wait": 8
+            },
+            {
+              "x": 635,
+              "y": 36,
+              "wait": 12
+            }
           ]
         },
         "dishwater": {
           "mode": "loop",
           "speed": 45,
           "points": [
-            { "x": 1176, "y": 109, "wait": 10 },
-            { "x": 1133, "y": 128, "wait": 12 },
-            { "x": 1169, "y": 168, "wait": 5 },
-            { "x": 1210, "y": 149, "wait": 5 }
+            {
+              "x": 1176,
+              "y": 109,
+              "wait": 10
+            },
+            {
+              "x": 1133,
+              "y": 128,
+              "wait": 12
+            },
+            {
+              "x": 1169,
+              "y": 168,
+              "wait": 5
+            },
+            {
+              "x": 1210,
+              "y": 149,
+              "wait": 5
+            }
           ]
         },
         "cooling-rack": {
           "mode": "reverse",
           "speed": 46,
           "points": [
-            { "x": 3554, "y": 36, "wait": 20 },
-            { "x": 3593, "y": 36, "wait": 28 },
-            { "x": 3524, "y": 36, "wait": 20 }
+            {
+              "x": 3554,
+              "y": 36,
+              "wait": 20
+            },
+            {
+              "x": 3593,
+              "y": 36,
+              "wait": 28
+            },
+            {
+              "x": 3524,
+              "y": 36,
+              "wait": 20
+            }
           ]
         }
       },
@@ -323,8 +511,16 @@
             "speed": 78,
             "alert_ticks": 17,
             "rules": [
-              { "trigger": "approach", "action": "pursue", "priority": 1 },
-              { "trigger": "projectile", "action": "dodge", "priority": 4 }
+              {
+                "trigger": "approach",
+                "action": "pursue",
+                "priority": 1
+              },
+              {
+                "trigger": "projectile",
+                "action": "dodge",
+                "priority": 4
+              }
             ]
           }
         },
@@ -336,6 +532,189 @@
             "sight": 146,
             "leash": 168
           }
+        }
+      ]
+    },
+    "Bathroom": {
+      "paths": {
+        "bath-salts": {
+          "mode": "loop",
+          "speed": 41,
+          "points": [
+            {
+              "x": 283,
+              "y": 177,
+              "wait": 12
+            },
+            {
+              "x": 339,
+              "y": 173,
+              "wait": 10
+            },
+            {
+              "x": 313,
+              "y": 211,
+              "wait": 10
+            },
+            {
+              "x": 237,
+              "y": 196,
+              "wait": 7
+            }
+          ]
+        },
+        "bath-mat": {
+          "mode": "reverse",
+          "speed": 49,
+          "points": [
+            {
+              "x": 1684,
+              "y": 36,
+              "wait": 12
+            },
+            {
+              "x": 1618,
+              "y": 36,
+              "wait": 23
+            },
+            {
+              "x": 1725,
+              "y": 36,
+              "wait": 8
+            }
+          ]
+        },
+        "toothbrush": {
+          "mode": "reverse",
+          "speed": 42,
+          "points": [
+            {
+              "x": 3435,
+              "y": 36,
+              "wait": 12
+            },
+            {
+              "x": 3395,
+              "y": 36,
+              "wait": 19
+            },
+            {
+              "x": 3474,
+              "y": 36,
+              "wait": 20
+            }
+          ]
+        }
+      },
+      "actors": [
+        {
+          "spawn": 0,
+          "profile": "silk",
+          "path": "bath-salts"
+        },
+        {
+          "spawn": 7,
+          "profile": "pouncer",
+          "path": "bath-mat"
+        },
+        {
+          "spawn": 14,
+          "profile": "sentry",
+          "path": "toothbrush"
+        }
+      ]
+    },
+    "Balcony": {
+      "paths": {
+        "night-shift": {
+          "mode": "loop",
+          "speed": 37,
+          "points": [
+            {
+              "x": 344,
+              "y": 212,
+              "wait": 12
+            },
+            {
+              "x": 371,
+              "y": 185,
+              "wait": 12
+            },
+            {
+              "x": 262,
+              "y": 213,
+              "wait": 9
+            },
+            {
+              "x": 287,
+              "y": 239,
+              "wait": 8
+            }
+          ]
+        },
+        "herb-stand": {
+          "mode": "reverse",
+          "speed": 54,
+          "points": [
+            {
+              "x": 1369,
+              "y": 36,
+              "wait": 12
+            },
+            {
+              "x": 1436,
+              "y": 36,
+              "wait": 15
+            },
+            {
+              "x": 1303,
+              "y": 36,
+              "wait": 5
+            }
+          ]
+        },
+        "paper-kite": {
+          "mode": "loop",
+          "speed": 46,
+          "points": [
+            {
+              "x": 3105,
+              "y": 277,
+              "wait": 12
+            },
+            {
+              "x": 3046,
+              "y": 258,
+              "wait": 10
+            },
+            {
+              "x": 2989,
+              "y": 278,
+              "wait": 10
+            },
+            {
+              "x": 3114,
+              "y": 239,
+              "wait": 3
+            }
+          ]
+        }
+      },
+      "actors": [
+        {
+          "spawn": 1,
+          "profile": "silk",
+          "path": "night-shift"
+        },
+        {
+          "spawn": 6,
+          "profile": "pouncer",
+          "path": "herb-stand"
+        },
+        {
+          "spawn": 14,
+          "profile": "silk",
+          "path": "paper-kite"
         }
       ]
     }

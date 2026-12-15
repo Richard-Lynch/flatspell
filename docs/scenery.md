@@ -2,7 +2,7 @@
 
 Edit [rooms.mjs](../game/art/rooms.mjs). Run `make art-setup` once on a fresh
 checkout, then `make art-rooms` from the repository root after each edit.
-The generator draws 15 SVG panels and saves the resulting PNG files in
+The generator draws 25 SVG panels and saves the resulting PNG files in
 [game/assets](../game/assets). Use `make run` to see them behind the players.
 
 ## Try moving a lamp
@@ -15,7 +15,7 @@ the base as its origin. Run `make art-rooms` and inspect
 
 ## Arrange a room
 
-Each room spans 4,800 × 270 units. Its backdrop uses five 960 × 270 panels.
+The ground-level panorama spans 4,800 × 270 units. Its backdrop uses five 960 × 270 panels.
 The camera shows 480 units at a time. Measure x from the left and y **down**
 from the top. The floor covers the bottom 36 units. Leave space near the
 upper corners for the HUD.
@@ -24,7 +24,9 @@ At the [1080p target](fidelity.md), each panel measures 3840 × 1080 pixels.
 The generator cuts it into four 960 × 1080 strips. The first Bedroom panel
 uses `bedroom-part-1.png` through `bedroom-part-4.png`. The next starts with
 `bedroom-2-part-1.png`. Run `make art-export` to see whole panels in
-`data/art/index.html` and check their edges at **1:1 pixels**.
+`data/art/index.html` and check their edges at **1:1 pixels**. The book
+asks browsers to defer offscreen panoramas and thumbnails so you can
+inspect an animation without first decoding all 25 full panels.
 
 Choose a drawing function using the table below. Each draws from back to
 front. The shared `passage()` helper adds a wooden post to the left edge of
@@ -37,6 +39,11 @@ each new panel so the change of scenery reads as a doorway.
 | 3 | `vanity()` | `greenhouse()` | `breakfast()` |
 | 4 | `observatory()` | `playroom()` | `bakehouse()` |
 | 5 | `study()` | `fireplace()` | `conservatory()` |
+
+For the last two rooms, use `bathroom()` through `bathroom5()` and
+`balcony()` through `balcony5()`. Look for the bath, vanity, shower,
+laundry and orchids indoors. Outside, the sky lightens from moonrise to
+dawn. Keep the game’s swinging baskets separate from drawn plants.
 
 Start x at zero for each new panel. For instance, the telescope in
 `observatory()` sits 181 units from the left edge of panel four. Moving it
@@ -76,7 +83,7 @@ and add its lowercase name to `propNames` at the same position in
 [layout.mjs](../game/art/layout.mjs). Run `make art-props art-export` and check
 the viewer. Reference the generated `prop::NAME` from `draw.rs` for sprites
 or `stage.rs` for a textured mesh. The sheet grows by whole rows.
-The eight furniture faces must share a sheet because they use one material.
+The furniture faces must share a sheet because they use one material.
 
 Run `make art-check` to verify the generated art and `make check` for the full
 project checks. Keep the PNG files and their source together when committing.

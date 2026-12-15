@@ -193,6 +193,29 @@ The [patrol editor](enemies.md) hatches the whole track and water column.
 Enemy routes leave that space clear even during the dry interval.
 The player can safely use the parts that have no active water or spark.
 
+## Bathroom and Balcony
+
+In the [Bathroom](../game/levels/bathroom.json), follow the soap dishes
+and folded towels. Count two warning drops, wait for the stream to stop and
+run through. Halfway across, the two showers start at different times.
+There is a dry gap between them. The higher shelves can also take you over the water.
+
+On the [Balcony](../game/levels/balcony.json), twelve planters sway under
+their fixed hooks. Land near the centre, let a basket carry you to the edge,
+then jump toward the next one. The last three stars open the door to the
+[stage ending](won.png). To revisit a jump, pick the room in the
+[room picker](saves.md#play-a-different-room).
+
+| Room | Mac | WebGL |
+| --- | --- | --- |
+| Bathroom | [Folded towels](bathroom.png) | [Soap dishes](web-bathroom.png) |
+| Balcony | [First planter](balcony.png) | [Crossing the deck](web-balcony.png) |
+
+The [input checks](../game/tests/rooms.rs) visit every new reward position
+individually, including hearts that stay put at full health. The two normal
+routes provide starting points for short detours. Each attempt uses the
+same running clock, collisions and enemy movement.
+
 ## Take the high road
 
 A teal arrow marks a takeoff. Hold **W** while running right to catch
@@ -206,6 +229,8 @@ three stars. You can finish with either hero.
 | Bedroom | **The book ladder** rises in three jumps to a spare heart. | **Moonlit library** puts a magnet high above the short route. |
 | Lounge | **Over the sofa** starts with a narrow cushion. Take the magnet down the other side. | **Patchwork ridge** offers a heart and a way over the sliding spark. |
 | Kitchen | **Spice rack** takes eight handles to cross, with a heart on the highest one. | **Brass express** uses five handles and a magnet for a quick crossing. |
+| Bathroom | **Vanity lights** climbs past the taps to a heart. | **Linen ladder** leads to a magnet above the laundry. |
+| Balcony | **Washing line** rises above the planters to a magnet. | **The night garden** leads to a heart on a high bamboo shelf. |
 
 ![Native and WebGL views of a takeoff, midair swap and descent in the Lounge](climb-small.png)
 
@@ -248,8 +273,8 @@ above Y = 166, looks down during a fall and stops at the room limits.
 
 ## Rearrange furniture and stars
 
-The Bedroom, Lounge and Kitchen are 4,800 logical units wide and stand
-518, 500 and 530 units tall respectively. The camera shows 480 by 270,
+All five rooms span 4,800 logical units. The heights in order are
+518, 500, 530, 537 and 562 units. The camera shows 480 by 270,
 so a room covers ten screen widths. Five illustrated panels form the back wall.
 Level coordinates start at the bottom left. X increases rightwards and Y
 increases upwards. The spawn and exit sit on the floor at Y = 36. The
@@ -263,9 +288,16 @@ bedroom bookshelf has a landing surface at Y = 116 + 10 = 126.
 ```
 
 - Use `books`, `box`, `cushion`, `table`, `shelf`, `spring`, `bookstep`,
-  `stitch` or `handle`. A solid
+  `stitch`, `handle`, `dish`, `towel`, `terracotta` or `bamboo`. A solid
   platform starts on the floor and blocks movement from the sides. A one-way
   platform with `solid` set to `false` catches a player falling through its top.
+- To sway a one-way platform, set its `kind` to
+  `{"planter":{"swing":16,"ticks":84,"offset":4}}`. The left edge moves
+  between X − 16 and X + 16, taking 84 ticks each way, four ticks into the
+  first leg at spawn. Keep twice the swing smaller than the platform width
+  and allow at least three ticks per unit of swing. Use an offset smaller
+  than the full cycle. Keep both turnarounds clear of walls, hazards and
+  neighbouring landings. The [path editor](enemies.md) shows the full sweep.
 - Add a `spill`, `steam` or `arc` rectangle to `hazards` with the same four
   dimensions and omit `solid`. Leave 15 or 16 units of clearance under an arc.
   The standing player is 24 units tall and ducking reduces that to 13.
@@ -362,7 +394,9 @@ Inspect `logs/native-sofa.png`, `logs/native-buddy.png` and
    The panel names follow from the scene key. [build.rs](../game/build.rs)
    pairs each level with its backdrops and generates `ROOMS` in order.
    `ROOM_COUNT` and the win condition follow the list length. Use a matching
-   lowercase scene key and JSON filename.
+   lowercase scene key and JSON filename. Add the new room to the practice
+   menu, visitors, encounters and dialogue. Use a fixture for the previous
+   victory so players who finished the old route can continue.
 3. Register five drawings in [rooms.mjs](../game/art/rooms.mjs) so
    `room(name, panelSize)` recognises `attic` and `attic-2` through `attic-5`.
    Each panel splits into [strips](scenery.md). Reuse existing drawing

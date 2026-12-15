@@ -299,6 +299,13 @@ async function inspect(browser, width, dpr) {
     }
 
     await click(397, 13, 'release=');
+    // Build 20 added the second row. Only a deliberately supplied
+    // historical site may opt out of the two additional doors.
+    const release = markers.join('\n').match(/FLATSPELL release=(\d+)\b/);
+    assert(release, 'Missing release marker in the selected site');
+    const legacy = process.env.FIDELITY_SITE && Number(release[1]) < 20;
+    const cards = legacy ? [['Lounge',240,134],['Kitchen',383,134]]
+      : [['Lounge',240,166],['Kitchen',383,166],['Bathroom',169,86],['Balcony',312,86]];
     await shot('notes');
     await key('Escape', 'menu=Title');
     await click(365, 141, 'menu=Controls');
@@ -332,10 +339,10 @@ async function inspect(browser, width, dpr) {
     await action('Space', 'attack', 'missile');
     await key('KeyP', 'paused=true');
     await shot('paused');
-    for (const [room, x] of [['Lounge', 240], ['Kitchen', 383]]) {
+    for (const [room, x, y] of cards) {
       await click(240, 117, 'menu=Rooms');
       if (room === 'Lounge') await shot('rooms');
-      await click(x, 134, 'playing=' + room);
+      await click(x, y, 'playing=' + room);
       await shot(room.toLowerCase());
       await key('KeyP', 'paused=true');
     }
@@ -372,7 +379,7 @@ async function inspect(browser, width, dpr) {
         };
         window.replayLoop = requestAnimationFrame(sample);
       });
-      for (const marker of ['room=Lounge', 'room=Kitchen', 'won']) {
+      for (const marker of [...cards.map(([room]) => 'room=' + room), 'won']) {
         await expect(marker, start, 150_000);
       }
       run.replay = intervals(await page.evaluate(() => {
@@ -381,7 +388,7 @@ async function inspect(browser, width, dpr) {
         return times.slice(1).map((t, i) => t - times[i]);
       }));
       await shot('won');
-      console.log('Three-room replay', run.replay.count, 'frames, p95 ms', run.replay.p95Ms);
+      console.log(cards.length + 1, 'rooms in replay', run.replay.count, 'frames, p95 ms', run.replay.p95Ms);
     }
     check();
   } catch (error) {

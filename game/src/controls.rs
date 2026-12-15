@@ -413,6 +413,8 @@ impl Session {
         if p.grounded && !old.grounded && old.vy < -100. {
             burst(p.x, p.y + 1., Color::srgba(1., 0.85, 0.64, 0.5));
         }
+        self.animation[0].ride(old, g);
+        self.animation[1].ride(self.companion, g);
         follow(&mut self.trail, &mut self.companion, &self.game);
         let star = self.game.stars > stars;
         if self.game.buddy && !buddy {
@@ -461,13 +463,19 @@ impl Session {
 /// If the lead hasn't travelled far enough to make a gap, the companion
 /// jumps from their own feet. Never pull them through a wall or snap on a turn.
 fn follow(trail: &mut VecDeque<Player>, companion: &mut Player, game: &Game) {
+    const LAG: usize = 12;
     let lead = game.player;
+    let room = &game.room;
+    let carried = companion.carried_x(room, game.tick.saturating_sub(1), game.tick);
     trail.push_back(lead);
-    if trail.len() <= 12 {
+    if trail.len() <= LAG {
+        companion.x = carried;
         return;
     }
     let mut delayed = trail.pop_front().unwrap();
-    let room = &game.room;
+    // Compare the gap at the current basket position. Otherwise every change
+    // of direction looks like the follower should walk to the other side.
+    delayed.x = delayed.carried_x(room, game.tick.saturating_sub(LAG as u64), game.tick);
     let fits = |x: f32| {
         (7.0..=room.width - 7.).contains(&x)
             && !room
@@ -490,7 +498,7 @@ fn follow(trail: &mut VecDeque<Player>, companion: &mut Player, game: &Game) {
         let supported = |x: f32| {
             !delayed.grounded
                 || delayed.y == room.floor
-                || room.platforms.iter().any(|b| {
+                || room.platforms_at(game.tick).any(|b| {
                     b.top() == delayed.y
                         && x > b.x - flatspell::PLAYER_WIDTH * 0.5
                         && x < b.x + b.w + flatspell::PLAYER_WIDTH * 0.5
@@ -502,7 +510,7 @@ fn follow(trail: &mut VecDeque<Player>, companion: &mut Player, game: &Game) {
     }
     let step = (target - companion.x).clamp(-4., 4.);
     delayed.x = companion.x + step;
-    delayed.vx = step * 60.;
+    delayed.vx = (delayed.x - carried) * 60.;
     // Follow the actual recorded contact height. Re-sampling at the
     // smoothed x could teleport the partner to the floor for a single
     // tick at the edge of a one-way ledge.
@@ -940,6 +948,37 @@ mod tests {
         s.menu_input(&input, None, Some(vec2(240., 134.)), true);
         assert_eq!(s.game.room_index, 1);
         assert!(s.menu.practice && !s.paused());
+    }
+
+    #[test]
+    fn crouching_riders_keep_their_feet_planted_until_they_walk() {
+        let mut s = title();
+        s.choose(crate::menu::Action::Practice(4));
+        let pot = s
+            .game
+            .room
+            .platforms
+            .iter()
+            .find(|p| matches!(p.kind, flatspell::PlatformKind::Planter { .. }))
+            .copied()
+            .unwrap();
+        s.game.player.x = pot.at(0).x + pot.w / 2.;
+        s.game.player.y = pot.top();
+        s.reset_view();
+        s.buttons.held.crouch = true;
+        for tick in 1..=350 {
+            s.step();
+            assert!(s.game.player.grounded && s.game.player.crouching);
+            assert_eq!(s.game.player.y, pot.top());
+            if tick > 14 {
+                assert!((s.game.player.x - s.companion.x - 26.).abs() < 0.001);
+                assert!(s.companion.crouching && s.companion.vx.abs() < 0.06);
+                assert!(s.animation.iter().all(|a| !a.sneaking()));
+            }
+        }
+        s.buttons.held.axis = 1.;
+        s.step();
+        assert!(s.animation[0].sneaking());
     }
 
     #[test]
@@ -1568,10 +1607,14 @@ mod tests {
     #[test]
     fn talk_freezes_each_room_and_advances_once_per_press() {
         use KeyCode::*;
-        for (room, buddy, lines) in [(0, false, 5), (1, false, 4), (1, true, 4), (2, true, 5)] {
+        for (room, buddy) in
+            (0..flatspell::ROOM_COUNT).flat_map(|room| [(room, false), (room, true)])
+        {
             let mut s = title();
             s.choose(crate::menu::Action::Practice(room));
             s.game.buddy = buddy;
+            let lines = s.conversation().len();
+            assert!(lines > 0);
             let frozen = s.game.save_json().unwrap();
             let mut app = talk_app(s);
             talk_press(&mut app, &[KeyT], &[]);
