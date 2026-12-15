@@ -109,6 +109,8 @@ fn main() {
             smoke::visitors::install(&mut app);
         } else if std::env::args().any(|arg| arg == "--melee") {
             smoke::melee::install(&mut app);
+        } else if std::env::args().any(|arg| arg == "--sneak") {
+            smoke::sneak::install(&mut app);
         } else if std::env::args().any(|arg| arg == "--opening") {
             smoke::opening::install(&mut app);
         } else {

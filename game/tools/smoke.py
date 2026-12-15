@@ -48,6 +48,15 @@ def scene(exe, prefix, name, labels):
             shutil.copyfile(frame, LOGS / f"{prefix}-{label}.png")
 
 
+def sneak(exe, prefix):
+    labels = ("still", "reach", "step", "stop", "run", "slide", "low", "under", "clear")
+    with scene(exe, prefix, "sneak", ["sneak-" + name for name in labels]) as (_, log, transcript):
+        if ("FLATSPELL sneak verified" not in log
+                or not all(f"FLATSPELL sneak={name} " in log for name in labels)):
+            sys.exit(f"Missing crouch or slide transition. See {transcript}")
+    print(f"Both characters sneaked, cleared the arc at full health and held the slide. See logs/{prefix}-sneak*.png")
+
+
 def melee(exe, prefix):
     with scene(exe, prefix, "melee", ("strike", "strike-up", "strike-down")) as (_, log, transcript):
         moves = re.findall(r"FLATSPELL melee=(\w+) direction=(\w+)", log)
@@ -127,6 +136,7 @@ def native():
     talk(exe, "native")
     opening(exe, "native")
     melee(exe, "native")
+    sneak(exe, "native")
 
 
 def fidelity():
@@ -182,6 +192,7 @@ def packaged():
     talk(BUNDLE / PROGRAM, "app")
     opening(BUNDLE / PROGRAM, "app")
     melee(BUNDLE / PROGRAM, "app")
+    sneak(BUNDLE / PROGRAM, "app")
 
 
 if __name__ == "__main__":

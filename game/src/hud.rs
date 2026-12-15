@@ -91,7 +91,7 @@ pub fn draw(f: &mut Frame, a: &Art, s: &Session, stats: &Stats) {
         f.tile(a, prop::PILL, 240., 15., 142., 19.);
         f.text("Replay    •    F8 to take over", 240., 15., 9., CREAM);
     } else if g.status == Status::Playing && !s.paused() {
-        controls(f, a, s.using_pad, g.active);
+        controls(f, a, s);
     }
 
     if g.status == Status::Playing
@@ -250,8 +250,16 @@ fn powers(f: &mut Frame, a: &Art, g: &Game) {
     }
 }
 
-fn controls(f: &mut Frame, a: &Art, pad: bool, active: usize) {
-    let special = if active == 0 {
+fn controls(f: &mut Frame, a: &Art, s: &Session) {
+    let p = s.game.player;
+    let low = if s.animation[0].sneaking() {
+        "Sneak"
+    } else if p.crouching && p.slide_ticks == 0 {
+        "Duck"
+    } else {
+        "Slide"
+    };
+    let special = if s.game.active == 0 {
         ("S", "Down", "Air slam")
     } else {
         ("E", "B", "Upcast")
@@ -259,7 +267,7 @@ fn controls(f: &mut Frame, a: &Art, pad: bool, active: usize) {
     for (centre, (key, button, action)) in [
         (31., ("A  D", "Stick", "Move")),
         (80., ("W", "A", "Jump")),
-        (129., ("S", "Down", "Slide")),
+        (129., ("S", "Down", low)),
         (184., ("Space", "X", "Cast")),
         (243., ("J I K", "RB", "Strike")),
         (304., special),
@@ -267,7 +275,7 @@ fn controls(f: &mut Frame, a: &Art, pad: bool, active: usize) {
         (399., ("T", "LB", "Talk")),
         (447., ("P", "Start", "Pause")),
     ] {
-        let key = if pad { button } else { key };
+        let key = if s.using_pad { button } else { key };
         let width = (key.len() as f32 * 4.3 + 8.).max(13.);
         let key_x = centre - 2. - action.len() as f32 * 2.1;
         f.tile(a, prop::KEY, key_x, 15., width, 13.);

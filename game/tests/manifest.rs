@@ -138,6 +138,17 @@ fn broken_animation_links_or_timings_are_rejected() {
     invalid(|a| a.scenes.clear(), "scene");
     invalid(|a| a.actors[0].id = "actor".into(), "Reserved");
     invalid(|a| a.actors[0].clips[0].looping = false, "loop");
+    invalid(
+        |a| {
+            a.actors[1]
+                .clips
+                .iter_mut()
+                .find(|c| c.name == "sneak")
+                .unwrap()
+                .looping = false;
+        },
+        "sneak needs a loop",
+    );
     invalid(|a| a.actors[0].clips[0].ticks[0] = 0, "timing");
     invalid(
         |a| {

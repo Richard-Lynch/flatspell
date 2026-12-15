@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { Resvg } from '@resvg/resvg-js';
 import { PNG } from 'pngjs';
 import { actors } from './actors.mjs';
+import { checkSneak } from './sneak-contact.mjs';
 import { outline } from './outline.mjs';
 import { withFavicon } from './star-icon.mjs';
 import { props } from './props.mjs';
@@ -91,6 +92,7 @@ function inspectFrames(dir, write) {
       unique.add(name);
       const tile = new PNG({width:w,height:h});
       PNG.bitblt(image,tile,x,y,w,h,0,0);
+      checkSneak(name,tile);
       let opaque=0;
       for (let i=3; i<tile.data.length; i+=4) if(tile.data[i]>0) opaque++;
       assert(opaque>100,name+' is empty');

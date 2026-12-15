@@ -1,4 +1,6 @@
 //! Cross-platform fixture for make smoke-web. This never touches a player profile.
+#[path = "../tests/route/sneak.rs"]
+mod sneak;
 use flatspell::{Game, Input};
 use std::{env, fs};
 
@@ -22,6 +24,10 @@ fn main() {
             }
             assert!(game.buddy && !game.player.grounded && !game.projectiles.is_empty());
             fs::write("../logs/from-native.json", game.save_json().unwrap()).unwrap();
+
+            let checkpoint = sneak::checkpoint().save_json().unwrap();
+            let route = serde_json::to_vec(&(checkpoint, sneak::STEPS)).unwrap();
+            fs::write("../logs/sneak-route.json", route).unwrap();
 
             // A restored game can enter and leave play in the very same frame.
             let mut last = Game::new();

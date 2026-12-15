@@ -548,7 +548,7 @@ fn controls(f: &mut Frame, a: &Art, s: &Session) {
     for (i, (key, desc)) in [
         (line("Stick", "A   D"), "Move left and right"),
         (line("A", "W"), "Jump, or kick off a wall"),
-        (line("Down", "S"), "Crouch, or slide at speed"),
+        (line("Down", "S"), "Crouch, sneak or slide"),
         (line("Y", "Q"), "Swap the leader"),
         (line("X", "Space"), "Cast a D20 or magic missile"),
         (line("Down", "S"), "Richie   /   Slam in midair"),

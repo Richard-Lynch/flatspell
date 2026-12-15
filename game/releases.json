@@ -157,5 +157,15 @@
       "Slide beneath the spark on the Lounge rail.",
       "Press F4 to see what can hurt you."
     ]
+  },
+  {
+    "version": "0.1.15",
+    "title": "On tiptoe",
+    "lines": [
+      "Hold S, then move left or right to sneak.",
+      "Ease off the stick for slower steps.",
+      "Press S while running for a fast slide.",
+      "Keep holding down and forward to sneak out of it."
+    ]
   }
 ]

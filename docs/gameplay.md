@@ -22,7 +22,7 @@ recharge separately, including while the other hero leads.
 | --- | --- |
 | **A / D** or **← / →** | Move left or right, including in the air |
 | **W** or **↑** | Jump. Release early for a short hop. Press again while touching a wall to kick away |
-| **S** or **↓** | Duck or crawl. Press while running to slide under an electric arc. Press in mid-air as Richie to slam down |
+| **S** or **↓** | Crouch, then move to sneak. Press while running to slide under an electric arc. Press in mid-air as Richie to slam down |
 | **Space** | Cast a die as Richie or a forward missile as Iulia. Hold to repeat |
 | **E** | Cast Iulia's missile straight up |
 | **J** | Strike forward in the direction you face |
@@ -117,6 +117,12 @@ about 128 units before returning to the same height. Put the next ledge closer
 if it is higher. To wall jump, brush a solid side while airborne and press jump
 again. You slide down at up to 72 units per second and kick off away from the
 wall. The game briefly locks steering so holding towards the wall still works.
+
+Hold **S** before moving to sneak. Half stick deflection slows the footwork
+along with your movement. Stop or press against a solid wall to stay in a
+planted crouch. Press **S** at speed for a 31-tick slide, then keep holding
+down and forward to carry on low. Both characters can slip under an arc.
+See [the Sneak drawing notes](sprites.md#sneak) for the footwork.
 
 A mushroom is a `spring` platform. Jump onto its cap and land from above to
 take off again at 1.36 times the ordinary jump speed. This can reach shelves

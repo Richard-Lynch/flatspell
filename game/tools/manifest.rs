@@ -283,7 +283,7 @@ impl Atlas {
                     return Err(format!("Invalid timing on {} {name}", actor.id));
                 }
                 if actor.role == Role::Player
-                    && matches!(name.as_str(), "run" | "idle" | "cling")
+                    && matches!(name.as_str(), "run" | "idle" | "cling" | "crouch" | "sneak")
                     && !clip.looping
                 {
                     return Err(format!("{} {name} needs a loop", actor.id));

@@ -139,8 +139,10 @@ smoke-web: ## exercise the current static site without rebuilding
 	cd game && cargo run --locked --no-default-features --target-dir ../data/sim --example exchange -- verify
 verify: check test-deploy test-native test-gallery test-web test-remote ## all checks including both GPU runs
 	$(MAKE) check-crossings
-HOST_TARGETS += check-crossings
-.PHONY: check-crossings
+HOST_TARGETS += preview-sneak check-crossings
+.PHONY: preview-sneak check-crossings
+preview-sneak: ## assemble motion sheets after test-native, test-gallery and test-web
+	cd game/art && node preview-sneak.mjs
 check-crossings: ## compare F4 screenshots with the room data after native and web replays
 	cd game/art && node check-crossings.mjs
 

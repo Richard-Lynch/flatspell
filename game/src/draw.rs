@@ -340,7 +340,7 @@ impl Frame {
         let g = &s.game;
         let actor = if leader { g.active } else { g.active ^ 1 };
         let x = p.x - s.scroll;
-        let size = if leader { 42. } else { 39. };
+        let size = crate::animation::actor_size(leader);
         self.floor_shadow(art, &g.room, vec2(p.x, p.y), s.scroll, 19.);
         let height = size
             * if p.crouching || (leader && p.slamming) {
@@ -348,6 +348,11 @@ impl Frame {
             } else {
                 1.
             };
+        let width = if p.crouching && p.slide_ticks == 0 {
+            crate::animation::low_width(leader)
+        } else {
+            size
+        };
         let animator = s.animation[usize::from(!leader)];
         // A delayed companion never attacks. Read age from the saved swing so
         // a fresh tap or a mid-swing Continue selects exactly the right cel.
@@ -364,10 +369,10 @@ impl Frame {
         };
         let [ax, ay] = ANCHORS[tile.page];
         let at = vec2(
-            x + size * if flip { ax - 0.5 } else { 0.5 - ax },
+            x + width * if flip { ax - 0.5 } else { 0.5 - ax },
             p.y + height * (ay - 0.5),
         );
-        let sprite = self.image(art, tile, at, vec2(size, height));
+        let sprite = self.image(art, tile, at, vec2(width, height));
         sprite.flip_x = flip;
         if !leader {
             sprite.color = Color::srgb(0.92, 0.89, 0.99);
@@ -401,7 +406,8 @@ impl Frame {
             art,
             prop::MARKER,
             x,
-            p.y + if p.crouching { 26. } else { 42. } + (g.tick as f32 * 0.09).sin(),
+            // Keep the pointer clear of the spark when walking or sliding below it.
+            p.y + 42. + (g.tick as f32 * 0.09).sin(),
             10.,
             10.,
         );
