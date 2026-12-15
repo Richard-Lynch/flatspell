@@ -25,6 +25,8 @@ pub enum GameEvent {
     Squeak,
     /// A loose page scattered into confetti.
     Flutter,
+    Drip,
+    Pour,
 }
 
 #[derive(Debug, Clone, Copy, Default)]
@@ -262,7 +264,7 @@ impl Game {
             self.player.begin_recharge(self.power_ticks > 0);
         }
         self.fight(&mut emit);
-        self.resolve_danger();
+        self.resolve_danger(&mut emit);
         if self.player.hurt == crate::IMMUNITY_TICKS {
             emit(GameEvent::Hurt);
             self.scatter();
@@ -284,7 +286,7 @@ impl Game {
         }
     }
 
-    fn resolve_danger(&mut self) {
+    fn resolve_danger(&mut self, emit: &mut impl FnMut(GameEvent)) {
         // Resolve attacks before applying contact damage.
         for enemy in &self.enemies {
             if self.player.touches(
@@ -297,8 +299,13 @@ impl Game {
             }
         }
         for hazard in &self.room.hazards {
-            if self.player.touches(hazard.x, hazard.y, hazard.w, hazard.h) {
-                self.player.hurt_by(hazard.x + hazard.w * 0.5);
+            if let Some(event) = hazard.cue(self.tick, self.player.x) {
+                emit(event);
+            }
+            if let Some(b) = hazard.frame(self.tick).contact()
+                && self.player.touches(b.x, b.y, b.w, b.h)
+            {
+                self.player.hurt_by(b.x + b.w * 0.5);
             }
         }
     }

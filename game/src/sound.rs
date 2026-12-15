@@ -29,6 +29,8 @@ pub enum Cue {
     BunnyAlert,
     MothAlert,
     WispAlert,
+    Drip,
+    Pour,
 }
 
 impl From<GameEvent> for Cue {
@@ -58,12 +60,14 @@ impl From<GameEvent> for Cue {
             E::Alert(EnemyKind::Bunny) => Self::BunnyAlert,
             E::Alert(EnemyKind::Moth) => Self::MothAlert,
             E::Alert(EnemyKind::Wisp) => Self::WispAlert,
+            E::Drip => Self::Drip,
+            E::Pour => Self::Pour,
         }
     }
 }
 
 impl Cue {
-    pub const ALL: [Self; 23] = [
+    pub const ALL: [Self; 25] = [
         Self::Jump,
         Self::Die,
         Self::Missile,
@@ -87,6 +91,8 @@ impl Cue {
         Self::BunnyAlert,
         Self::MothAlert,
         Self::WispAlert,
+        Self::Drip,
+        Self::Pour,
     ];
 
     pub fn samples(self) -> Vec<f32> {
@@ -255,6 +261,22 @@ impl Cue {
                 clip.add(Air, 1, 110, 1420., 376., 0.54);
                 0.17
             }
+            Self::Drip => {
+                // One drop per strike. The tap times the gap between warnings.
+                clip.water_drop(0, 482., 1.);
+                0.135
+            }
+            Self::Pour => {
+                // A brief widening rush with smaller drops catching in the splash.
+                clip.add(Air, 0, 247, 740., 2840., 1.);
+                clip.add(Air, 29, 216, 2920., 570., 0.86);
+                clip.add(Air, 96, 192, 1530., 320., 0.64);
+                clip.water_drop(23, 322., 0.29);
+                clip.water_drop(65, 586., 0.21);
+                clip.water_drop(121, 394., 0.14);
+                clip.water_drop(179, 715., 0.07);
+                0.18
+            }
         };
         let gain = peak / clip.0.iter().copied().map(f32::abs).fold(0., f32::max);
         for x in &mut clip.0 {
@@ -278,6 +300,20 @@ enum Timbre {
 struct Clip(Vec<f32>);
 
 impl Clip {
+    // A tiny impact, a rising bubble and a faint ring from the sink.
+    fn water_drop(&mut self, start: usize, hz: f32, level: f32) {
+        self.add(Timbre::Air, start, 18, 3030., 960., 0.44 * level);
+        self.add(Timbre::Whistle, start + 2, 58, hz, hz * 2.6, level);
+        self.add(
+            Timbre::Glass,
+            start + 8,
+            74,
+            hz * 2.04,
+            hz * 2.18,
+            0.17 * level,
+        );
+    }
+
     fn add(
         &mut self,
         voice: Timbre,
@@ -375,6 +411,22 @@ mod tests {
             let samples = cue.samples();
             assert!(samples[..tick].iter().any(|x| x.abs() > 0.07));
             assert!(samples.len() <= 9 * tick);
+        }
+    }
+
+    #[test]
+    fn tap_warning_and_splash_are_prompt_short_one_shots() {
+        let tick = (RATE / crate::TICKS_PER_SECOND) as usize;
+        for (event, cue, id, ticks, ceiling) in [
+            (GameEvent::Drip, Cue::Drip, 23, 3..=6, 0.15),
+            (GameEvent::Pour, Cue::Pour, 24, 12..=18, 0.20),
+        ] {
+            assert_eq!(Cue::from(event), cue);
+            assert_eq!(cue as u8, id);
+            let samples = cue.samples();
+            assert!(ticks.contains(&samples.len().div_ceil(tick)));
+            assert!(samples[..tick].iter().any(|x| x.abs() > 0.03));
+            assert!(samples.iter().all(|x| x.abs() < ceiling));
         }
     }
 

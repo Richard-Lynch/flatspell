@@ -15,7 +15,7 @@ setup, release packaging, template updates and testing.
 - [Opening](opening.json) sets the scene, shot order, poses, timings and triggers.
 - [Visitors](visitors.json) defines groups, timing and room placements for each stage.
 - [Dialogue](dialogue.json) supplies the optional room conversations.
-- [Simulation](src/sim.rs) advances the [player](src/movement.rs), hazards,
+- [Simulation](src/sim.rs) advances the [player](src/movement.rs), [timed obstacles](src/hazard.rs),
   [spells](src/combat.rs), [treasure](src/loot.rs) and enemy patrols at 60 Hz. [Level data](levels) uses JSON.
 - [Bevy client](src/main.rs) samples [controls](src/controls.rs), advances
   [animation](src/animation.rs), renders the [stage](src/stage.rs),

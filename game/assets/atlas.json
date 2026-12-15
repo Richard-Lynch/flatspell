@@ -975,7 +975,7 @@
     },
     {
       "file": "fixtures-5.png",
-      "size": [1100, 220],
+      "size": [1100, 880],
       "logical": [48, 48],
       "anchor": [24, 24],
       "cell": 216,
@@ -984,7 +984,97 @@
         {"name": "fixtures-spring-5", "rect": [2, 2, 216, 216]},
         {"name": "fixtures-spring-6", "rect": [222, 2, 216, 216]},
         {"name": "fixtures-spring-7", "rect": [442, 2, 216, 216]},
-        {"name": "fixtures-spring-8", "rect": [662, 2, 216, 216]}
+        {"name": "fixtures-spring-8", "rect": [662, 2, 216, 216]},
+        {"name": "fixtures-faucet-1", "rect": [882, 2, 216, 216]},
+        {"name": "fixtures-faucet-2", "rect": [2, 222, 216, 216]},
+        {"name": "fixtures-faucet-3", "rect": [222, 222, 216, 216]},
+        {"name": "fixtures-faucet-4", "rect": [442, 222, 216, 216]},
+        {"name": "fixtures-faucet-5", "rect": [662, 222, 216, 216]},
+        {"name": "fixtures-faucet-6", "rect": [882, 222, 216, 216]},
+        {"name": "fixtures-faucet-7", "rect": [2, 442, 216, 216]},
+        {"name": "fixtures-faucet-8", "rect": [222, 442, 216, 216]},
+        {"name": "fixtures-droplet-1", "rect": [442, 442, 216, 216]},
+        {"name": "fixtures-droplet-2", "rect": [662, 442, 216, 216]},
+        {"name": "fixtures-droplet-3", "rect": [882, 442, 216, 216]},
+        {"name": "fixtures-droplet-4", "rect": [2, 662, 216, 216]},
+        {"name": "fixtures-droplet-5", "rect": [222, 662, 216, 216]},
+        {"name": "fixtures-droplet-6", "rect": [442, 662, 216, 216]},
+        {"name": "fixtures-droplet-7", "rect": [662, 662, 216, 216]},
+        {"name": "fixtures-droplet-8", "rect": [882, 662, 216, 216]}
+      ]
+    },
+    {
+      "file": "fixtures-6.png",
+      "size": [1100, 880],
+      "logical": [48, 48],
+      "anchor": [24, 24],
+      "cell": 216,
+      "padding": 2,
+      "frames": [
+        {"name": "fixtures-cascade-1", "rect": [2, 2, 216, 216]},
+        {"name": "fixtures-cascade-2", "rect": [222, 2, 216, 216]},
+        {"name": "fixtures-cascade-3", "rect": [442, 2, 216, 216]},
+        {"name": "fixtures-cascade-4", "rect": [662, 2, 216, 216]},
+        {"name": "fixtures-cascade-5", "rect": [882, 2, 216, 216]},
+        {"name": "fixtures-cascade-6", "rect": [2, 222, 216, 216]},
+        {"name": "fixtures-cascade-7", "rect": [222, 222, 216, 216]},
+        {"name": "fixtures-cascade-8", "rect": [442, 222, 216, 216]},
+        {"name": "fixtures-cascade-9", "rect": [662, 222, 216, 216]},
+        {"name": "fixtures-cascade-10", "rect": [882, 222, 216, 216]},
+        {"name": "fixtures-cascade-11", "rect": [2, 442, 216, 216]},
+        {"name": "fixtures-cascade-12", "rect": [222, 442, 216, 216]},
+        {"name": "fixtures-splash-1", "rect": [442, 442, 216, 216]},
+        {"name": "fixtures-splash-2", "rect": [662, 442, 216, 216]},
+        {"name": "fixtures-splash-3", "rect": [882, 442, 216, 216]},
+        {"name": "fixtures-splash-4", "rect": [2, 662, 216, 216]},
+        {"name": "fixtures-splash-5", "rect": [222, 662, 216, 216]},
+        {"name": "fixtures-splash-6", "rect": [442, 662, 216, 216]},
+        {"name": "fixtures-splash-7", "rect": [662, 662, 216, 216]},
+        {"name": "fixtures-splash-8", "rect": [882, 662, 216, 216]}
+      ]
+    },
+    {
+      "file": "fixtures-7.png",
+      "size": [1100, 880],
+      "logical": [48, 48],
+      "anchor": [24, 24],
+      "cell": 216,
+      "padding": 2,
+      "frames": [
+        {"name": "fixtures-splash-9", "rect": [2, 2, 216, 216]},
+        {"name": "fixtures-splash-10", "rect": [222, 2, 216, 216]},
+        {"name": "fixtures-splash-11", "rect": [442, 2, 216, 216]},
+        {"name": "fixtures-splash-12", "rect": [662, 2, 216, 216]},
+        {"name": "fixtures-conduit-1", "rect": [882, 2, 216, 216]},
+        {"name": "fixtures-conduit-2", "rect": [2, 222, 216, 216]},
+        {"name": "fixtures-conduit-3", "rect": [222, 222, 216, 216]},
+        {"name": "fixtures-conduit-4", "rect": [442, 222, 216, 216]},
+        {"name": "fixtures-conduit-5", "rect": [662, 222, 216, 216]},
+        {"name": "fixtures-conduit-6", "rect": [882, 222, 216, 216]},
+        {"name": "fixtures-conduit-7", "rect": [2, 442, 216, 216]},
+        {"name": "fixtures-conduit-8", "rect": [222, 442, 216, 216]},
+        {"name": "fixtures-rail-spark-1", "rect": [442, 442, 216, 216]},
+        {"name": "fixtures-rail-spark-2", "rect": [662, 442, 216, 216]},
+        {"name": "fixtures-rail-spark-3", "rect": [882, 442, 216, 216]},
+        {"name": "fixtures-rail-spark-4", "rect": [2, 662, 216, 216]},
+        {"name": "fixtures-rail-spark-5", "rect": [222, 662, 216, 216]},
+        {"name": "fixtures-rail-spark-6", "rect": [442, 662, 216, 216]},
+        {"name": "fixtures-rail-spark-7", "rect": [662, 662, 216, 216]},
+        {"name": "fixtures-rail-spark-8", "rect": [882, 662, 216, 216]}
+      ]
+    },
+    {
+      "file": "fixtures-8.png",
+      "size": [1100, 220],
+      "logical": [48, 48],
+      "anchor": [24, 24],
+      "cell": 216,
+      "padding": 2,
+      "frames": [
+        {"name": "fixtures-rail-spark-9", "rect": [2, 2, 216, 216]},
+        {"name": "fixtures-rail-spark-10", "rect": [222, 2, 216, 216]},
+        {"name": "fixtures-rail-spark-11", "rect": [442, 2, 216, 216]},
+        {"name": "fixtures-rail-spark-12", "rect": [662, 2, 216, 216]}
       ]
     },
     {
@@ -2251,6 +2341,108 @@
             "fixtures-spring-6",
             "fixtures-spring-7",
             "fixtures-spring-8"
+          ]
+        },
+        {
+          "looping": true,
+          "name": "faucet",
+          "ticks": [8, 8, 8, 8, 8, 8, 8, 8],
+          "frames": [
+            "fixtures-faucet-1",
+            "fixtures-faucet-2",
+            "fixtures-faucet-3",
+            "fixtures-faucet-4",
+            "fixtures-faucet-5",
+            "fixtures-faucet-6",
+            "fixtures-faucet-7",
+            "fixtures-faucet-8"
+          ]
+        },
+        {
+          "looping": true,
+          "name": "droplet",
+          "ticks": [3, 3, 3, 3, 3, 3, 3, 3],
+          "frames": [
+            "fixtures-droplet-1",
+            "fixtures-droplet-2",
+            "fixtures-droplet-3",
+            "fixtures-droplet-4",
+            "fixtures-droplet-5",
+            "fixtures-droplet-6",
+            "fixtures-droplet-7",
+            "fixtures-droplet-8"
+          ]
+        },
+        {
+          "looping": true,
+          "name": "cascade",
+          "ticks": [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+          "frames": [
+            "fixtures-cascade-1",
+            "fixtures-cascade-2",
+            "fixtures-cascade-3",
+            "fixtures-cascade-4",
+            "fixtures-cascade-5",
+            "fixtures-cascade-6",
+            "fixtures-cascade-7",
+            "fixtures-cascade-8",
+            "fixtures-cascade-9",
+            "fixtures-cascade-10",
+            "fixtures-cascade-11",
+            "fixtures-cascade-12"
+          ]
+        },
+        {
+          "looping": true,
+          "name": "splash",
+          "ticks": [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+          "frames": [
+            "fixtures-splash-1",
+            "fixtures-splash-2",
+            "fixtures-splash-3",
+            "fixtures-splash-4",
+            "fixtures-splash-5",
+            "fixtures-splash-6",
+            "fixtures-splash-7",
+            "fixtures-splash-8",
+            "fixtures-splash-9",
+            "fixtures-splash-10",
+            "fixtures-splash-11",
+            "fixtures-splash-12"
+          ]
+        },
+        {
+          "looping": true,
+          "name": "conduit",
+          "ticks": [6, 6, 6, 6, 6, 6, 6, 6],
+          "frames": [
+            "fixtures-conduit-1",
+            "fixtures-conduit-2",
+            "fixtures-conduit-3",
+            "fixtures-conduit-4",
+            "fixtures-conduit-5",
+            "fixtures-conduit-6",
+            "fixtures-conduit-7",
+            "fixtures-conduit-8"
+          ]
+        },
+        {
+          "looping": true,
+          "name": "rail-spark",
+          "ticks": [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+          "frames": [
+            "fixtures-rail-spark-1",
+            "fixtures-rail-spark-2",
+            "fixtures-rail-spark-3",
+            "fixtures-rail-spark-4",
+            "fixtures-rail-spark-5",
+            "fixtures-rail-spark-6",
+            "fixtures-rail-spark-7",
+            "fixtures-rail-spark-8",
+            "fixtures-rail-spark-9",
+            "fixtures-rail-spark-10",
+            "fixtures-rail-spark-11",
+            "fixtures-rail-spark-12"
           ]
         }
       ]

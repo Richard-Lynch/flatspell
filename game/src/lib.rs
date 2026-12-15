@@ -6,6 +6,8 @@ pub mod behaviour;
 mod combat;
 mod navigation;
 pub use combat::{Effect, Impact, Projectile, RELEASE_TICK, SHOT_RADIUS, SLAM_RADIUS, Spell};
+mod hazard;
+pub use hazard::{Danger, Hazard, HazardFrame, HazardKind};
 mod level;
 mod loot;
 pub use loot::{Chest, DROP_TICKS, DropNug, LOCKOUT_TICKS, MAGNET_TICKS, POWER_TICKS};
@@ -20,8 +22,8 @@ pub mod visitors;
 pub use save::MAX_SAVE_BYTES;
 
 pub use level::{
-    BuddySpawn, EnemyKind, EnemySpawn, Hazard, HazardKind, NugTrail, Pickup, PickupKind, Platform,
-    PlatformKind, ROOM_COUNT, Room, STARS_PER_ROOM,
+    BuddySpawn, EnemyKind, EnemySpawn, NugTrail, Pickup, PickupKind, Platform, PlatformKind,
+    ROOM_COUNT, Room, STARS_PER_ROOM,
 };
 pub use movement::{
     CAST_TICKS, CHARGED_TICKS, CROUCH_HEIGHT, IMMUNITY_TICKS, PLAYER_HEIGHT, PLAYER_WIDTH, Player,

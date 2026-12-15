@@ -1,7 +1,7 @@
 # Artwork and credits
 
 Run `make art` to render the [drawing scripts](../art). The current
-[manifest](atlas.json) describes 39 sprite sheets and 15 background panels.
+[manifest](atlas.json) describes 42 sprite sheets and 15 background panels.
 Each panel spans four numbered PNG files. Run `make art-export` to browse the
 complete panels, SVGs and individual frames in `data/art/index.html`.
 See [sprites](../../docs/sprites.md) and [scenery](../../docs/scenery.md).

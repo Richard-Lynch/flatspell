@@ -36,13 +36,55 @@ try {
   await page.goto(url.href);
   assert.deepEqual(errors,[]);
   assert.deepEqual(await save(),original);
-  const preview = await at('data').evaluate(node=>JSON.parse(node.textContent).preview);
+  const {preview,levels} = await at('data').evaluate(node=>{
+    const {preview,levels} = JSON.parse(node.textContent);
+    return {preview,levels};
+  });
   const options = select => at(select).locator('option').evaluateAll(nodes=>nodes.map(n=>n.value));
   const rooms = await options('room');
   assert.deepEqual(rooms.slice().sort(),Object.keys(original.rooms).filter(r=>Object.keys(original.rooms[r].paths).length).sort());
+  // Compare the full reserved rectangles, even for hazards outside the fitted view.
+  async function checkZones(room) {
+    const hazards = levels.find(l=>l.name===room).hazards.filter(h=>typeof h.kind !== 'string');
+    const zones = at('world').locator('[data-zone]');
+    assert.equal(await zones.count(),hazards.length);
+    for (const [index,{kind,x,y,w,h}] of hazards.entries()) {
+      const zone = zones.nth(index);
+      const actual = await zone.evaluate(async group=>{
+        const bounds = group.querySelector('rect[stroke]').getBBox();
+        const fixtures = [...group.querySelectorAll('image')];
+        for (const sprite of fixtures) {
+          const image = new Image();
+          image.src = sprite.href.baseVal;
+          await image.decode();
+        }
+        const marker = group.querySelector('[data-fixture="faucet"],[data-fixture="rail-spark"]').getBBox();
+        return {
+          type:group.dataset.zone, bounds:[bounds.x,bounds.y,bounds.width,bounds.height],
+          fixtures:fixtures.map(f=>f.dataset.fixture).sort(),
+          centre:[marker.x+marker.width/2,-marker.y-marker.height/2],
+        };
+      });
+      assert.equal(actual.type,kind.tap ? 'tap' : 'rail');
+      assert.deepEqual(actual.bounds,[x,-y-h,kind.tap ? w : w+kind.rail.travel,h]);
+      assert.deepEqual(actual.fixtures,kind.tap ? ['cascade','droplet','faucet','splash'] : ['conduit','rail-spark']);
+      assert(Math.hypot(actual.centre[0]-x-w/2,actual.centre[1]-y-(kind.tap ? h+21 : h/2)) < .01);
+    }
+    if (hazards.length) {
+      const still = await at('scrub').evaluate(slider=>{
+        const snapshot = () => [...document.querySelectorAll('#world [data-zone]')].map(g=>g.outerHTML).join('');
+        const before = snapshot();
+        slider.value = slider.max;
+        slider.dispatchEvent(new Event('input'));
+        return before === snapshot();
+      });
+      assert(still,'Patrol timing changed a reserved zone');
+    }
+  }
   let count = 0;
   for (const room of rooms) {
     await at('room').selectOption(room);
+    await checkZones(room);
     const paths = original.rooms[room].paths;
     assert.deepEqual(await options('path'),Object.keys(paths));
     for (const [name,path] of Object.entries(paths)) {
@@ -161,7 +203,7 @@ try {
   await page.setViewportSize({width:375,height:810});
   assert(await page.evaluate(()=>document.body.scrollWidth <= innerWidth),'Mobile overflow');
   assert.deepEqual(errors,[]);
-  console.log('Offline editor passed '+count+' paths, timing, pointer and keyboard edits, undo and lossless transfers.');
+  console.log('Offline editor passed '+count+' paths, hazard bounds, timing, pointer and keyboard edits, undo and lossless transfers.');
 } finally {
   await browser.close();
 }

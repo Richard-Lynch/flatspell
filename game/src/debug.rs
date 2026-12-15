@@ -176,7 +176,9 @@ pub fn outlines(frame: &mut Frame, s: &Session) {
         }
     }
     for h in &g.room.hazards {
-        bounds(h.x, h.y, h.w, h.h, hot);
+        if let Some(b) = h.frame(g.tick).contact() {
+            bounds(b.x, b.y, b.w, b.h, hot);
+        }
     }
     for e in &g.enemies {
         bounds(

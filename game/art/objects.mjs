@@ -171,6 +171,70 @@ function arc(a) {
     line(bolt,'#732ba4',7) + line(bolt,'#e581ff',5) + line(bolt,'#fff1ff',2.9) + ends;
 }
 
+// A brass kitchen tap. Keep the spout centred at the bottom so the same
+// attachment point works for a warning bead or the leading edge of flow.
+function faucet(a) {
+  const tube='M58 26H36Q22 26 22 40V51H42V44Q42 41 46 41H58Z';
+  const wheel=at(38,13,
+    line('M-14 0H14M0 0V9',ink,8) +
+    line('M-14 0H14M0 0V9','#e5575e',4.1) +
+    oval(-13,0,4,4,'#f86a5e',2)+oval(13,0,4,4,'#f86a5e',2) +
+    oval(0,0,5,5,honey,2)+oval(-1,-1,2,1.6,cream),2*sin(a));
+  return box(33,17,10,13,2,'#b77a41',2.2) + wheel +
+    rim(tube,'#c97939',honey) +
+    line('M27 43Q26 32 37 31H54',cream,4) +
+    box(53,21,7,25,2,honey,2.5)+line('M56 25V31',cream,2) +
+    box(18,48,28,12,4,'#ffb649',3)+line('M22 51H39',cream,2.6) +
+    box(22,55,20,5,2,'#674456',1.8)+
+    shine(31,30,3.9+2*cos(a),cream);
+}
+
+function droplet(a) {
+  const d='M32 4Q40 18 48 30C62 50 43 60 32 60C21 60 2 50 16 30Q24 18 32 4Z';
+  return rim(d,'#2189df','#aafaff')+
+    path('M19 33Q23 24 32 13Q27 34 45 47Q28 64 17 45Z','#59e2fa')+
+    oval(23,35+sin(a),4,8,'#f3fffe')+shine(34,46,6+2*sin(a),'white');
+}
+
+// One frame is the full length of a stream. Thin water streaks travel
+// downward at different rates and disappear behind the next frame's lip.
+function cascade(a) {
+  const r=1.8*sin(a), s=1.4*cos(a);
+  const d=`M7 0Q${5+r} 10 8 21T6 43Q${10+s} 52 6 64H58Q${53-r} 56 58 42T56 21Q${57-r} 8 57 0Z`;
+  const streaks=repeat(9,i=>{
+    const y=5+54*((i/9+a/tau*(1+i%2))%1);
+    const x=15+(i*11)%33 + 2*sin(a+i);
+    return fade(.9*sin(PI*(y-5)/54),line(`M${x} ${y}l-.9 4`,i%2?'white':'#65e7ff',2.9));
+  });
+  return group('translate(3 3) scale(.90625)', fade(.94,path(d,'#117dda',3)) +
+    path('M10 0Q20 24 12 45T16 64H34Q23 42 33 23T32 0Z','#4bdaf6')+
+    line(`M11 1Q${10+s} 20 13 32T10 63M53 1Q${50+r} 16 54 32T52 63`,'#c0ffff',3) + streaks);
+}
+
+function splash(a) {
+  const foam=`M5 46Q16 48 10 ${22+6*sin(a)}Q24 30 24 37Q24 ${12+4*cos(a)} 30 11L34 32Q47 13 55 ${18+5*cos(a)}Q48 35 49 41Q55 40 60 38Q56 55 32 54Q10 56 5 46Z`;
+  return oval(32,51,26,7,'#2868cc',2.7)+rim(foam,'#35ccf0','#d7ffff')+
+    line('M16 45Q23 51 41 47L47 44','white',4)+
+    repeat(4,i=>{
+      const t=(a/tau+i/4)%1;
+      return oval(32+(i%2?-1:1)*(13+13*t),40-31*4*t*(1-t),2.4,3.4,'#a7fcff',1.4);
+    });
+}
+
+function conduit(a) {
+  return box(4,25,56,14,5,'#492756',3.5)+
+    line('M6 32H58','#ab75e8',3) +
+    repeat(4,i=>fade(.5+.4*cos(a-i*PI/2),line(`M${19+i*8} 28V36`,'#ffdcff',2)))+
+    repeat(2,i=>at(8+48*i,32,
+      box(-4,-19,8,38,3,'#703d91',2)+box(-3,-12,6,24,2,'#fd9cff')));
+}
+function railSpark(a) {
+  const jag=`M32 4L40 16L55 ${10+4*sin(a)}L51 26L60 36L49 40L52 54L37 50L29 60L22 49L7 53L13 38L4 28L16 24L13 ${9-4*sin(a)}L25 16Z`;
+  return rim(jag,'#aa38e9','#ffa4ff')+
+    oval(32,32,17+2*sin(a),16+cos(a),'#ef7bff',2.2)+
+    line('M37 14L22 35L36 31L28 49',ink,10)+line('M37 14L22 35L36 31L28 49','#ffffbd',5);
+}
+
 function cap(a, offset = 0) {
   // The top stays at y=7 throughout idle. During launch, compress the
   // stalk between its planted base and the moving underside of the cap.
@@ -287,7 +351,7 @@ const drawings = {
     sealed:a => arch(a,0),
     unlock:(a,i,t) => arch(a,(1-cos(PI*t))/2),
     portal:a => arch(a,1),
-    spill, steam, arc,
+    spill, steam, arc, faucet, droplet, cascade, splash, conduit, 'rail-spark':railSpark,
     cap:a => cap(a),
     spring:(a,i) => cap(a,[0,8,13,4,-2.6,2,-1,0][i]),
   },

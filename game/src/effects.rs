@@ -7,7 +7,10 @@ use crate::{
     stage::Art,
 };
 use bevy::prelude::*;
-use flatspell::{DROP_TICKS, Effect, HazardKind, LOCKOUT_TICKS, PickupKind, PlatformKind, Spell};
+use flatspell::{
+    DROP_TICKS, Effect, Hazard, HazardFrame, HazardKind, LOCKOUT_TICKS, PickupKind, PlatformKind,
+    Spell,
+};
 
 const GOLD: Color = Color::srgb(1., 0.8, 0.33);
 const MINT: Color = Color::srgb(0.38, 1., 0.84);
@@ -21,6 +24,112 @@ impl Frame {
     fn glow(&mut self, art: &Art, pos: Vec2, size: Vec2, tint: Color) {
         self.tile(art, prop::GLOW, pos.x, pos.y, size.x, size.y)
             .color = tint;
+    }
+
+    fn tap(&mut self, art: &Art, h: &Hazard, x: f32, tick: u64) {
+        let top = h.y + h.h;
+        let aqua = Color::srgb(0.26, 0.93, 1.);
+        // A brass tap and a small drain mark the crossing even while it is safe.
+        self.tile(art, prop::SHADOW, x, h.y, h.w * 1.6, 6.);
+        let nozzle = top + 21.;
+        let frame = h.frame(tick);
+        let (lamp, strength) = match frame {
+            HazardFrame::Drip(p) => (GOLD, 0.5 + 0.5 * (p * 2. * std::f32::consts::TAU).cos()),
+            HazardFrame::Active(_) => (aqua, 1.),
+            HazardFrame::Dry => (MINT, 0.28),
+        };
+        self.glow(
+            art,
+            vec2(x, nozzle),
+            vec2(64., 54.),
+            lamp.with_alpha(0.45 * strength),
+        );
+        self.tile(art, fixtures::FAUCET.frame(tick), x, nozzle, 46., 46.);
+        self.tile(art, prop::DISC, x + 4., nozzle + 13.5, 5.2, 5.2)
+            .color = lamp.with_alpha(0.86 + strength * 0.14);
+        if !matches!(frame, HazardFrame::Active(_)) {
+            // Repeat the indicator by the drain when the HUD hides the valve.
+            for side in [-1., 1.] {
+                self.tile(art, prop::DISC, x + side * h.w * 0.51, h.y + 1., 3.2, 2.4)
+                    .color = lamp.with_alpha(0.7 + strength * 0.3);
+            }
+        }
+        match frame {
+            HazardFrame::Drip(p) => {
+                // Two harmless beads fall before the valve opens. The pool
+                // below and the flashing spout make the warning legible from afar.
+                let t = (p * 2.).fract();
+                let y = top - (h.h - 7.) * t * t;
+                self.glow(
+                    art,
+                    vec2(x, h.y + 2.),
+                    vec2(h.w * 1.8, 12.),
+                    GOLD.with_alpha(0.34 + 0.35 * strength),
+                );
+                self.tile(art, fixtures::DROPLET.frame(tick), x, y - 4., 9., 12.);
+                self.tile(art, prop::DISC, x, h.y + 1., h.w * (0.6 + t), 2.)
+                    .color = aqua.with_alpha(0.85 - 0.6 * t);
+            }
+            HazardFrame::Active(b) => {
+                let y = b.y + b.h * 0.5;
+                self.glow(
+                    art,
+                    vec2(x, y),
+                    vec2(b.w * 2., b.h + 8.),
+                    aqua.with_alpha(0.45),
+                );
+                self.tile(
+                    art,
+                    fixtures::CASCADE.frame(tick),
+                    x,
+                    y,
+                    b.w * 1.27,
+                    // The painted column occupies rows 3 through 61 in a 64-unit tile.
+                    b.h * 64. / 58.,
+                );
+                if b.y <= h.y {
+                    self.tile(
+                        art,
+                        fixtures::SPLASH.frame(tick),
+                        x,
+                        h.y + 6.,
+                        b.w * 1.8,
+                        19.,
+                    );
+                }
+            }
+            HazardFrame::Dry => {}
+        }
+    }
+
+    fn rail(&mut self, art: &Art, h: &Hazard, x: f32, tick: u64, travel: f32) {
+        let y = h.y + h.h * 0.5;
+        self.tile(
+            art,
+            fixtures::CONDUIT.frame(tick),
+            x + travel * 0.5,
+            y,
+            h.w + travel,
+            h.h,
+        );
+        if let Some(b) = h.frame(tick).contact() {
+            let cx = x + b.x - h.x;
+            let violet = Color::srgb(0.93, 0.36, 1.);
+            self.glow(
+                art,
+                vec2(cx, y),
+                vec2(b.w * 1.8, b.h + 19.),
+                violet.with_alpha(0.72),
+            );
+            self.tile(
+                art,
+                fixtures::RAIL_SPARK.frame(tick),
+                cx,
+                y,
+                b.w * 1.12,
+                b.h * 1.12,
+            );
+        }
     }
 
     pub fn background(&mut self, art: &Art, s: &Session) {
@@ -84,10 +193,23 @@ impl Frame {
         }
         for h in &room.hazards {
             let x = h.x + h.w * 0.5 - s.scroll;
-            if !visible(x, h.w * 0.85) {
+            let reach = if let HazardKind::Rail { travel, .. } = h.kind {
+                f32::from(travel)
+            } else {
+                0.
+            };
+            if !visible(x, (h.w * 0.85 + reach).max(32.)) {
                 continue;
             }
             let (clip, tint, scale) = match h.kind {
+                HazardKind::Tap { .. } => {
+                    self.tap(art, h, x, tick);
+                    continue;
+                }
+                HazardKind::Rail { .. } => {
+                    self.rail(art, h, x, tick, reach);
+                    continue;
+                }
                 HazardKind::Spill => (fixtures::SPILL, Color::srgb(0.66, 1., 0.17), 1.50),
                 HazardKind::Steam => (fixtures::STEAM, FIRE, 1.12),
                 HazardKind::Arc => (fixtures::ARC, Color::srgb(0.93, 0.36, 1.), 1.07),

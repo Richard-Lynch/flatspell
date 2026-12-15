@@ -41,9 +41,9 @@ download it. Choose a room panel and scroll inside the full-resolution view.
 | [animation.rs](../game/src/animation.rs) | Switch poses on movement, cast, injury, landing, pickups and idle reactions |
 
 Each player has 141 drawings across 17 clips. The dust bunny and moth have
-eight drawings each, the wisp has ten and Buddy has 48. The other 307
+eight drawings each, the wisp has ten and Buddy has 48. The other 367
 drawings cover magic, melee, treasure, fixtures and visitors. The whole book has
-663 animated frames in 73 clips, 34 static tiles and 15 background panels.
+723 animated frames in 79 clips, 34 static tiles and 15 background panels.
 Layout and timing come from the manifest and these counts can change.
 [The client](../game/src/atlas.rs) checks at compile time that all six hero
 swings and three effects play once and last exactly `SWING_TICKS`. Change
@@ -99,7 +99,7 @@ check timing at boundaries and `make test-gallery` for the browser clock.
 ## Repack or regenerate the sheets
 
 Use `make art` for the whole apartment, `make art-actors` for character
-sheets, `make art-props` for HUD and objects or `make art-rooms` for
+sheets, `make art-props` for static HUD and object tiles or `make art-rooms` for
 backdrops. `make art-export` refreshes only the local preview. `make sprites`
 regenerates the checked-in character sheets and the preview.
 

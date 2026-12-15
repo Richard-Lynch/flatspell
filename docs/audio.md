@@ -45,7 +45,7 @@ and suspends its clock on pause or when the tab is hidden. Retrying and changing
 
 ## Sound effects
 
-Run `make soundtrack` to export the theme, the 23 short clips below and
+Run `make soundtrack` to export the theme, the 25 short clips below and
 `data/audio/effects.wav`, a listening reel in table order. Each name maps
 to its own WAV in the same folder. `gameplay.wav` mixes the first 12 seconds
 of the F8 route with the score, using the exact tick times and a short fade
@@ -79,6 +79,8 @@ The last number in each recipe sets the peak level for that cue.
 | bunnyalert.wav | A dust bunny winds up | Two quick foot stamps |
 | mothalert.wav | A moth prepares to dodge | Three accelerating wingbeats |
 | wispalert.wav | A wisp spots the leader | A descending glass note with an echo |
+| drip.wav | Each of two warning drops | A short rising bubble and sink ring |
+| pour.wav | The tap starts running | A brief rush of water and a splash |
 
 The three warnings end the `effects.wav` sequence. Each plays once on
 entering the warning pose. The [route guide](enemies.md) explains the
@@ -113,7 +115,7 @@ browser context are discarded so they cannot pile up on the next click.
   channels without a device.
 - `make test-audio-device` takes about 35 seconds on a desktop with an
   output device. It checks the real callback across pause, retry, a room
-  change, mute, a simulated stream loss, reopening and a loop. It then checks all 23 effects
+  change, mute, a simulated stream loss, reopening and a loop. It then checks all 25 effects
   with music off. The last step of each callback replaces the
   signal with silence before sending it to the speakers.
 - `make test-web` checks the actual gain output in Chrome, a frozen pause

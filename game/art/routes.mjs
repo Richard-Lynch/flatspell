@@ -27,6 +27,16 @@ const clips = Object.fromEntries(atlas.actors.filter(a => a.role === 'enemy').ma
 const wanted = new Set(['star','floor','box','books','table','cushion','shelf',
   'fixtures-cap-1','fixtures-steam-1','fixtures-arc-1','fixtures-spill-1',
   ...Object.values(clips).flatMap(c => c.frames)]);
+// A still frame is enough to identify a timed hazard. Older maps need none.
+for (const {hazards} of levels) {
+  for (const {kind} of hazards) {
+    if (typeof kind === 'string') continue;
+    const parts = kind?.tap ? ['faucet','droplet','cascade','splash']
+      : kind?.rail ? ['conduit','rail-spark'] : null;
+    assert(parts,'Unknown hazard in the route preview');
+    for (const part of parts) wanted.add('fixtures-'+part+'-1');
+  }
+}
 const images = {};
 for (const sheet of atlas.sheets) {
   const frames = sheet.frames.filter(f => wanted.has(f.name));

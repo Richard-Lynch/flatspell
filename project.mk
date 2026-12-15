@@ -138,6 +138,11 @@ smoke-web: ## exercise the current static site without rebuilding
 	cd game/art && node test-web.mjs
 	cd game && cargo run --locked --no-default-features --target-dir ../data/sim --example exchange -- verify
 verify: check test-deploy test-native test-gallery test-web test-remote ## all checks including both GPU runs
+	$(MAKE) check-crossings
+HOST_TARGETS += check-crossings
+.PHONY: check-crossings
+check-crossings: ## compare F4 screenshots with the room data after native and web replays
+	cd game/art && node check-crossings.mjs
 
 bump-deps: ## update compatible Cargo and npm dependencies, resync tools, then run the gate
 	cd game && cargo update

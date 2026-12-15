@@ -128,6 +128,65 @@ Movement lives in the simulation. Keep the client's update focused on drawing
 that position. Moving the player a second time using the display frame rate
 would give different jumps on different screens.
 
+## Passing timed obstacles
+
+Watch for two drops and listen for two soft plinks. The tap's amber light
+turns blue as it opens. Only the water column can hurt you. Wait for the
+last splash to disappear and the green lights to come on before crossing.
+
+| Warning | Running | Clear |
+| --- | --- | --- |
+| ![Two warning drops](tap-warning.png) | ![Running kitchen tap](tap-flow.png) | ![Dry crossing](tap-safe.png) |
+
+In the lounge, watch the spark slide back and forth along the violet rail.
+Duck below its path, slide through it or wait for it to move away.
+
+![Rail spark in the lounge](rail.png)
+
+Press **F4** to check the red damage boundaries. **P** holds everything in
+place. Press **.** to move it forward by one tick. A save at that point restores the
+same location and phase. Retrying resets the room clock.
+
+| Spark in motion | Full water column |
+| --- | --- |
+| ![Red box around the spark](rail-bounds.png) | ![Red box around flowing water](tap-bounds.png) |
+
+After a native and web replay, `make check-crossings` finds the four red
+edges in each screenshot and checks their size and height against the room.
+It runs automatically at the end of `make verify`.
+
+### Tuning cycles
+
+Use a timed `kind` in a room’s `hazards` list. For example, the kitchen
+uses the following settings. All times are 60 Hz simulation ticks.
+
+```json
+{
+  "kind": { "tap": { "warning": 42, "flow": 44, "edge": 6, "dry": 102, "offset": 0 } },
+  "x": 763, "y": 36, "w": 24, "h": 160
+}
+```
+
+The full area runs from the floor at `y` to the nozzle at `y + h`. The
+warning takes 42 ticks. The first six ticks of flow fill the column from
+above. The last six ticks of water after shutoff fall to the floor. The
+next 102 ticks are dry. The complete cycle takes 194 ticks, just over three seconds.
+
+For a rail use `{"rail":{"travel":36,"ticks":48,"offset":0}}` as its
+`kind`. Set the spark rectangle at the left end. It travels 36 units to
+the right in 48 ticks, then reverses for the same duration. Only the
+moving rectangle does damage. Keep both ends clear of the exit.
+
+An offset starts the obstacle partway through its cycle. Keep it smaller
+than the full period. [Hazard timing](../game/src/hazard.rs) drives
+the drawing, F4 boundaries and contact from the same frame. Run
+`make sim-test` for [cycle checks](../game/tests/hazards.rs), then
+`make verify` to exercise the crossings on both clients.
+
+The [patrol editor](enemies.md) hatches the whole track and water column.
+Enemy routes leave that space clear even during the dry interval.
+The player can safely use the parts that have no active water or spark.
+
 ## Rearrange furniture and stars
 
 Each room spans 4,800 by 270 logical units. The camera shows 480 by 270,
