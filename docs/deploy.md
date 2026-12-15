@@ -134,10 +134,26 @@ For development use `make test-service` or `make test-container`. Each
 starts an isolated copy on an unused loopback port, validates every served
 file, checks private paths and replays the game and art book in Chrome. The
 tests use temporary directories, separate Compose projects and fresh browser
-profiles. After either test passes, `make preview-service` refreshes the two
+profiles. After either test passes, `make preview-service` refreshes the
 screenshots in this guide and `make preview-slot` updates the save guide.
 Use `make service-lock` with uv to update server dependencies
 deliberately. Review the hashes and repeat both tests before committing.
+
+The centre of the title footer shows the saved room with the star and nug counts.
+If storage is unavailable, the warning uses this same space. The two links on
+the right stay clear when focused. The static game omits the Art book button.
+
+| [Keyboard focus at 1200 × 675](web-local-saved.png) | [Pointer focus at 480 × 270](web-local-saved-small.png) |
+| --- | --- |
+| ![Saved Bedroom with Art book selected by keyboard](web-local-saved.png) | ![Saved Bedroom with Art book under the pointer](web-local-saved-small.png) |
+
+Run `make test-service preview-service` to refresh these images. The browser
+test compares the saved room before and after moving focus and verifies
+the same footer on the standalone game with `make test-web`. The 1920 × 1080
+Bathroom capture is in `logs/web-local-saved-1080p.png` and the `webgl-replay`
+CI artifact. `make test-native` also captures `logs/native-title-saved.png`
+after pausing in the Bedroom. The same frame from `make test-app` is in
+`logs/app-title-saved.png`.
 
 ## Browser saves on this computer
 

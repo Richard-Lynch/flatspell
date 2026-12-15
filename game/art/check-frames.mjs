@@ -8,7 +8,7 @@ const rooms = ['jump', 'lounge', 'kitchen', 'bathroom', 'balcony',
   'clockwork', 'vinyl', 'kettle', 'lagoon', 'orbit'];
 let start, previousRoom, picker;
 for (const name of [
-  'title', 'notes', 'controls', 'rooms', 'rooms-dream', 'practice', 'confirm', 'files',
+  'title', 'title-saved', 'notes', 'controls', 'rooms', 'rooms-dream', 'practice', 'confirm', 'files',
   'bedroom', 'swap', 'stats', 'paused', 'sofa', 'buddy', ...rooms,
   'tap-warning', 'tap-flow', 'tap-safe', 'rail', 'rail-bounds', 'tap-bounds',
   'enemy-warn', 'enemy-hunt', 'enemy-dodge', 'die', 'missile', 'upcast', 'slide', 'slam', 'spring', 'chest', 'treasure', 'door', 'won',

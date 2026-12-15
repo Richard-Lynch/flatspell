@@ -305,6 +305,11 @@ pub fn capture(
         195 => session.pause(),
         205 => snap("paused"),
         210 => session.choose(Action::Title),
+        213 => {
+            assert_eq!(session.menu.page, Some(Page::Title));
+            assert!(session.menu.slot.current.is_some());
+            snap("title-saved");
+        }
         215 => session.choose(Action::Start),
         223 => snap("confirm"),
         225 => session.choose(Action::Back),

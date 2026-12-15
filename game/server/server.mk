@@ -3,7 +3,7 @@ HOST_TARGETS += preview-service service-setup service-lock live local-up local-d
 SERVICE = data/service/bin/python
 LOCAL_COMPOSE = FLATSPELL_UID=$${FLATSPELL_UID:-$$(id -u)} FLATSPELL_GID=$${FLATSPELL_GID:-$$(id -g)} docker compose --project-name flatspell-local -f game/server/compose.yml
 
-preview-service: ## refresh the two deployment guide images from a passing service test
+preview-service: ## refresh the deployment guide images from a passing service test
 	cd game/art && node preview.mjs --service
 service-lock: ## update the hash-pinned server dependency set with uv
 	UV_CACHE_DIR=data/uv uv pip compile game/server/requirements.in --universal --python-version 3.11 --no-header --generate-hashes -o game/server/requirements.txt

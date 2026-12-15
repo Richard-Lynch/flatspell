@@ -197,5 +197,14 @@
       "Choose a stage to practise any of its rooms.",
       "An old Balcony win now opens the dream."
     ]
+  },
+  {
+    "version": "0.1.19",
+    "title": "Room for one more",
+    "lines": [
+      "Your saved room now sits between the buttons.",
+      "Spot stars and nugs even with Art book selected.",
+      "Save warnings have their own space too."
+    ]
   }
 ]
