@@ -122,6 +122,9 @@
         <defs>
           <pattern id="grid" patternUnits="userSpaceOnUse"><path fill="none" stroke="#ddc9ff22"/></pattern>
           <pattern id="boards" patternUnits="userSpaceOnUse"><image preserveAspectRatio="none"/></pattern>
+          <pattern id="reserved" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(35)">
+            <path d="M1 0V7" stroke="#ffffff4d" stroke-width="1.5"/>
+          </pattern>
         </defs>
         <rect width="100%" height="100%" fill="url(#grid)"/>
         <g id="world"></g>
@@ -258,6 +261,33 @@ function buildWorld() {
   image.setAttribute('height',floor);
   svg('world','rect',{x:0,y:-floor,width:room.width,height:floor,fill:'url(#boards)',opacity:.54});
   svg('world','path',{d:'M0 '+(-floor)+'H'+room.width,stroke:'#ffcd7c'});
+  // Show the entire reserved space even while the patrol preview is paused.
+  // Place decoration separately so splash and spark padding never change the bounds.
+  function timed({x,y,w,h,kind}) {
+    const type = kind.tap ? 'tap' : 'rail';
+    const width = w+(kind.rail?.travel ?? 0);
+    const bounds = {x,y:-y-h,width,height:h};
+    const colour = kind.tap ? '#72e8ff' : '#da9dff';
+    const group = svg('world','g',{'data-zone':type});
+    svg(group,'title',{}).textContent = kind.tap ? 'Tap · full water column' : 'Rail spark · full travel';
+    svg(group,'rect',{...bounds,fill:colour,'fill-opacity':.18});
+    function fixture(name,cx,cy,width,height,opacity=1) {
+      svg(group,'image',{'data-fixture':name,x:cx-width/2,y:-cy-height/2,width,height,opacity,
+        href:images['fixtures-'+name+'-1'],preserveAspectRatio:'none'});
+    }
+    const cx = x+w/2, cy = y+h/2;
+    if (kind.tap) {
+      fixture('cascade',cx,cy,w*1.27,h*64/58,.52);
+      fixture('splash',cx,y+6,w*1.8,19);
+      fixture('faucet',cx,y+h+21,46,46);
+      fixture('droplet',cx,y+h*.86,16,20);
+    } else {
+      fixture('conduit',x+width/2,cy,width,h);
+      fixture('rail-spark',cx,cy,w*1.12,h*1.12);
+    }
+    svg(group,'rect',{...bounds,fill:'url(#reserved)',stroke:colour,'stroke-width':1.6,
+      'vector-effect':'non-scaling-stroke'});
+  }
   function tile({x,y,w,h,kind,solid},hazard) {
     const key = hazard ? 'fixtures-'+kind+'-1' : kind === 'spring' ? 'fixtures-cap-1' : kind;
     const rect = {x,y:-y-h,width:w,height:h};
@@ -266,7 +296,7 @@ function buildWorld() {
       'stroke-dasharray':hazard||!solid?'4 2':'none','vector-effect':'non-scaling-stroke'});
   }
   room.platforms.forEach(p=>tile(p,false));
-  room.hazards.forEach(h=>tile(h,true));
+  room.hazards.forEach(h=>typeof h.kind === 'string' ? tile(h,true) : timed(h));
 }
 function fit() {
   let left = Infinity, low = Infinity, right = -Infinity, high = -Infinity;

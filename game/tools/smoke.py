@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[2]
 LOGS = ROOT / "logs"
 FRAMES = (
     "title", "notes", "controls", "rooms", "practice", "files", "confirm", "bedroom", "swap", "stats", "paused", "jump", "sofa", "buddy", "lounge", "kitchen",
+    "tap-warning", "tap-flow", "tap-safe", "rail", "rail-bounds", "tap-bounds",
     "enemy-warn", "enemy-hunt", "enemy-dodge", "die", "missile", "upcast", "slide", "slam", "spring", "chest", "treasure", "door", "won",
 )
 

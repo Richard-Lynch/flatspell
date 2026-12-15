@@ -74,6 +74,12 @@ It also checks 960 × 540 at double pixel density and tests pointer targets
 after resizing. See [display quality](fidelity.md) for the captures and
 measurements. SwiftShader timings reflect software rendering.
 
+The replay passes the moving spark and the kitchen tap. Compare
+`logs/web-rail-bounds.png` and `logs/web-tap-bounds.png` with the native
+F4 outlines. Check the warning, flowing and safe moments in the tap
+captures. The input-only test must pass both crossings without damage.
+Run `make check-crossings` after both replays to measure the four F4 edges.
+
 ## Diagnosing failures
 
 Read `logs/web-test.log` for the console transcript and the last expected

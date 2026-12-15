@@ -85,6 +85,16 @@ fn moment(s: &Session, taken: &mut HashSet<&'static str>) -> Option<&'static str
             .iter()
             .any(|item| item.kind == PickupKind::Chest && (70.0..112.).contains(&(item.x - p.x)));
     // Only one readback per render target in a frame.
+    if let Some(label) = s.obstacle() {
+        let capture = match (label, s.boxes) {
+            ("rail", true) => "rail-bounds",
+            ("tap-flow", true) => "tap-bounds",
+            _ => label,
+        };
+        if taken.insert(capture) {
+            return Some(capture);
+        }
+    }
     [
         (
             "enemy-warn",
@@ -254,5 +264,13 @@ pub fn capture(
         if progress.finished == 35 {
             exit.write(AppExit::Success);
         }
+    }
+    if session.replay {
+        // Capture each effect normally, then check the very next render with F4 outlines.
+        session.boxes = [("rail", "rail-bounds"), ("tap-flow", "tap-bounds")]
+            .iter()
+            .any(|(normal, bounds)| {
+                progress.moments.contains(*normal) && !progress.moments.contains(*bounds)
+            });
     }
 }

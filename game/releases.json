@@ -147,5 +147,15 @@
       "Some wisps hunt you between the shelves.",
       "Break sight or outrun them to shake them off."
     ]
+  },
+  {
+    "version": "0.1.14",
+    "title": "Watch the water",
+    "lines": [
+      "Two drops warn you the kitchen tap will run.",
+      "Cross when the water clears and the light goes green.",
+      "Slide beneath the spark on the Lounge rail.",
+      "Press F4 to see what can hurt you."
+    ]
   }
 ]

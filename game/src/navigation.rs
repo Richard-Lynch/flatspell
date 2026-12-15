@@ -16,7 +16,11 @@ fn position(room: &Room, kind: EnemyKind, limits: Limits, at: Point, standing: b
     let overlaps = |x: f32, y: f32, w: f32, h: f32| {
         at.x > x - HALF && at.x < x + w + HALF && at.y < y + h && head > y
     };
-    if room.hazards.iter().any(|h| overlaps(h.x, h.y, h.w, h.h)) {
+    if room
+        .hazards
+        .iter()
+        .any(|h| overlaps(h.x, h.y, h.footprint(), h.h))
+    {
         return false;
     }
     let mut supported = !standing || kind != EnemyKind::Bunny || at.y == room.floor;
@@ -130,7 +134,10 @@ fn traversable(room: &Room, kind: EnemyKind, limits: Limits, leg: Leg) -> bool {
         }
         feet(start).min(last) < top && high + kind.height() > y
     };
-    !room.hazards.iter().any(|h| hits(h.x, h.y, h.w, h.h, false))
+    !room
+        .hazards
+        .iter()
+        .any(|h| hits(h.x, h.y, h.footprint(), h.h, false))
         && !room
             .platforms
             .iter()
@@ -188,7 +195,7 @@ fn landmarks(room: &Room, kind: EnemyKind, limits: Limits, mut add: impl FnMut(P
         }
     };
     for h in &room.hazards {
-        obstacle(h.x, h.y, h.w, h.h);
+        obstacle(h.x, h.y, h.footprint(), h.h);
     }
     for p in &room.platforms {
         obstacle(p.x, p.y, p.w, p.h);
@@ -389,6 +396,35 @@ mod tests {
         assert!(!valid(&room, Bunny, limits, Point::new(220., 86.)));
         room.platforms.push(shelf(200., 50., 40.));
         assert!(!valid(&room, Bunny, limits, down.to));
+    }
+
+    #[test]
+    fn enemies_allow_for_the_far_end_of_a_moving_rail() {
+        let (mut room, limits) = setup();
+        room.hazards.push(Hazard {
+            kind: HazardKind::Rail {
+                travel: 62,
+                ticks: 80,
+                offset: 0,
+            },
+            x: 84.,
+            y: 120.,
+            w: 20.,
+            h: 16.,
+        });
+        let start = Point::new(155., 78.);
+        let goal = Point::new(155., 164.);
+        let through = Leg {
+            from: start,
+            to: goal,
+            lift: 0.,
+        };
+        assert!(!valid(&room, Moth, limits, Point::new(155., 116.)));
+        assert!(!clear(&room, Moth, limits, through));
+        let first = plan(&room, Moth, limits, start, goal).unwrap();
+        assert!(first.to.x >= 175. && clear(&room, Moth, limits, first));
+        room.hazards.clear();
+        assert!(clear(&room, Moth, limits, through));
     }
 
     #[test]

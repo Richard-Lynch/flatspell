@@ -45,6 +45,8 @@ export const characters = [
     sealed:regular(12,9), unlock:regular(10,4), portal:regular(12,6),
     spill:regular(12,6), steam:regular(12,4), arc:regular(10,4),
     cap:regular(8,9), spring:regular(8,3),
+    faucet:regular(8,8), droplet:regular(8,3), cascade:regular(12,2),
+    splash:regular(12,3), conduit:regular(8,6), 'rail-spark':regular(12,3),
   } },
   { id:'ambient', name:'Little visitors', role:'effect', actions:{
     firefly:regular(8,5), leaf:regular(10,7), duck:regular(10,8), page:regular(10,6),
@@ -77,7 +79,7 @@ export const groups = [
 // rest before repeating so rapid moves can be watched individually.
 const loops = new Set(['idle','run','cling','fly','sleep','float','crouch','flicker',
   'roll','missile','dive','nug','star','heart','magnet','chest',
-  'sealed','portal','spill','steam','arc','cap','firefly','leaf','duck','page','sprout','sprig']);
+  'sealed','portal','spill','steam','arc','faucet','droplet','cascade','splash','conduit','rail-spark','cap','firefly','leaf','duck','page','sprout','sprig']);
 const sequence = (id, action, ticks) => ({
   looping:loops.has(action) || (id==='bunny' && action==='hop'),
   name:action, ticks, frames:ticks.map((_,i) => `${id}-${action}-${i+1}`),

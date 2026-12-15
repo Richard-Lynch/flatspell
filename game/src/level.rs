@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::{PLAYER_HEIGHT, PLAYER_WIDTH};
+use crate::{Hazard, PLAYER_HEIGHT, PLAYER_WIDTH};
 
 include!(concat!(env!("OUT_DIR"), "/levels.rs"));
 
@@ -63,24 +63,6 @@ impl Platform {
     pub fn top(&self) -> f32 {
         self.y + self.h
     }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum HazardKind {
-    Spill,
-    Steam,
-    Arc,
-}
-
-#[derive(Debug, Clone, Copy, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Hazard {
-    pub kind: HazardKind,
-    pub x: f32,
-    pub y: f32,
-    pub w: f32,
-    pub h: f32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
@@ -205,7 +187,8 @@ impl Room {
             }
         }
         for h in &self.hazards {
-            if !in_bounds(h.x, h.y, h.w, h.h) || blocks_door(h.x, h.x + h.w, h.y) {
+            let span = h.span()?;
+            if h.w <= 0. || !in_bounds(h.x, h.y, span, h.h) || blocks_door(h.x, h.x + span, h.y) {
                 return Err(format!("Hazard out of bounds or at a door: {h:?}"));
             }
         }

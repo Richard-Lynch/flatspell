@@ -233,6 +233,30 @@ impl Session {
         info!("FLATSPELL paused={}", self.paused());
     }
 
+    /// Choose sustained moments in the input-only demo for both GPU checks.
+    pub fn obstacle(&self) -> Option<&'static str> {
+        use flatspell::{HazardFrame, HazardKind};
+        let g = &self.game;
+        g.room.hazards.iter().find_map(|h| {
+            let centre = h.x + h.w * 0.5;
+            if !(36.0..WIDTH - 36.).contains(&(centre - self.scroll)) {
+                return None;
+            }
+            let dx = centre - g.player.x;
+            match (h.kind, h.frame(g.tick)) {
+                (HazardKind::Rail { .. }, HazardFrame::Active(b))
+                    if g.player.slide_ticks > 0 && (g.player.x - b.x - b.w * 0.5).abs() < 20. =>
+                {
+                    Some("rail")
+                }
+                (HazardKind::Tap { .. }, HazardFrame::Drip(t)) if t > 0.36 => Some("tap-warning"),
+                (HazardKind::Tap { .. }, HazardFrame::Active(b)) if b.h == h.h => Some("tap-flow"),
+                (HazardKind::Tap { .. }, HazardFrame::Dry) if dx.abs() < 18. => Some("tap-safe"),
+                _ => None,
+            }
+        })
+    }
+
     fn step(&mut self) {
         if self.menu.page == Some(Page::Intro) {
             let scene = &mut self.menu.intro;
@@ -248,6 +272,7 @@ impl Session {
             return;
         }
         self.single_step = false;
+        let previous = if self.replay { self.obstacle() } else { None };
         let action = if self.replay {
             route::input(&self.game)
         } else {
@@ -373,6 +398,12 @@ impl Session {
         );
         let goal = (p.x - 192.).clamp(0., self.game.room.width - WIDTH);
         self.scroll = self.scroll.lerp(goal, 0.14);
+        if self.replay
+            && let Some(label) = self.obstacle()
+            && Some(label) != previous
+        {
+            info!("FLATSPELL obstacle={label}");
+        }
         if self.game.unlocked() && self.game.room.exit - self.scroll < WIDTH - 17. {
             self.door_seen.get_or_insert(self.game.tick);
         }
@@ -485,6 +516,7 @@ pub fn sample(
     }
     if !talking && session.menu.page != Some(Page::Intro) && keys.just_pressed(F4) {
         session.boxes = !session.boxes;
+        info!("FLATSPELL boxes={}", session.boxes);
     }
     if !talking
         && keys.just_pressed(F8)
@@ -1208,6 +1240,39 @@ mod tests {
             s.visitors.actors[0].at(s.game.tick).unwrap().pose,
             Pose::Rest
         );
+    }
+
+    #[test]
+    fn pause_holds_the_rail_and_water_at_their_current_contact_bounds() {
+        use flatspell::HazardKind;
+        for index in [1, 2] {
+            let mut s = Session {
+                game: Game::practice(index).unwrap(),
+                ..Session::default()
+            };
+            let h = *s
+                .game
+                .room
+                .hazards
+                .iter()
+                .find(|h| matches!(h.kind, HazardKind::Rail { .. } | HazardKind::Tap { .. }))
+                .unwrap();
+            s.game.tick = 43;
+            let frame = h.frame(43);
+            assert!(frame.contact().is_some());
+            s.pause();
+            for _ in 0..180 {
+                s.step();
+                assert_eq!(h.frame(s.game.tick), frame);
+            }
+            s.single_step = true;
+            s.step();
+            assert_eq!(h.frame(s.game.tick), h.frame(44));
+            assert_ne!(h.frame(s.game.tick), frame);
+            s.pause();
+            s.step();
+            assert_eq!(s.game.tick, 45);
+        }
     }
 
     #[test]

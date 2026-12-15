@@ -613,7 +613,11 @@ async function exercise(page, log, hiDpi) {
   await sound('playing');
   const lounge = await capture('lounge', bedroom);
   const joined = await expect('buddy=joined', loungeStart);
-  const kitchenStart = await expect('room=Kitchen', joined);
+  await press('F4','boxes=true');
+  const crossing = await expect('obstacle=rail', joined);
+  await capture('rail-bounds');
+  await press('F4','boxes=false');
+  const kitchenStart = await expect('room=Kitchen', crossing);
   await page.evaluate(() => {
     const times = [];
     let last = 0, id;
@@ -632,6 +636,15 @@ async function exercise(page, log, hiDpi) {
   const track = await readMusic();
   assert(track.time > track.duration, 'Replay never crossed the loop boundary');
   await capture('kitchen', lounge);
+  await expect('obstacle=tap-warning', kitchenStart);
+  await capture('tap-warning');
+  await expect('obstacle=tap-flow', kitchenStart);
+  await capture('tap-flow');
+  await press('F4','boxes=true');
+  await capture('tap-bounds');
+  await press('F4','boxes=false');
+  await expect('obstacle=tap-safe', kitchenStart);
+  await capture('tap-safe');
   await expect('won', kitchenStart);
   const intervals = await page.evaluate(() => window.kitchenIntervals());
   if (intervals.length) {
@@ -648,7 +661,7 @@ async function exercise(page, log, hiDpi) {
   const counts = {};
   for (const shot of cues) counts[shot.cue] = (counts[shot.cue] ?? 0) + 1;
   log('Replay effects ' + JSON.stringify(counts));
-  for (const cue of ['BunnyAlert','MothAlert','WispAlert']) {
+  for (const cue of ['BunnyAlert','MothAlert','WispAlert','Drip','Pour']) {
     assert(cues.some(e => e.cue === cue && e.renderRms > .0001), 'No rendered warning for ' + cue);
   }
   assert.equal(counts.Star, 9);

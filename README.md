@@ -57,7 +57,7 @@ Space or Enter, skip with Escape, pause with P or use R for still shots.
 **Watch intro** lets you replay it without touching a campaign. **Continue**
 goes straight back into the game.
 
-**Controls** has separate music and effects switches. In a browser, press a key or click the game to enable audio. Hear [the original theme and all 23 effects](docs/audio.md) with `make soundtrack`.
+**Controls** has separate music and effects switches. In a browser, press a key or click the game to enable audio. Hear [the original theme and all 25 effects](docs/audio.md) with `make soundtrack`.
 
 **Save files** lets you back up, restore or transfer a run between the app
 and browser. On this computer, **Save files → Local server** lets you
@@ -101,6 +101,11 @@ chases you. Each has its own [sound and movement](docs/enemies.md).
 Look for two mint marks beside the [little visitors](docs/visitors.md).
 Try **J** on the Bedroom page or walk into the Kitchen duck. Retry the room
 to bring the paper back.
+
+Slide under the moving spark in the Lounge. In the Kitchen, watch for two
+drips and wait for the water to clear. [Timing and routes](docs/gameplay.md#passing-timed-obstacles)
+
+![The kitchen tap in full flow](docs/tap-flow.png)
 
 ## Develop
 
