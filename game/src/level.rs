@@ -16,6 +16,8 @@ pub const PICKUP_RADIUS: f32 = 7.0;
 pub struct Room {
     pub name: String,
     pub width: f32,
+    pub height: f32,
+    pub routes: Vec<HighRoute>,
     pub floor: f32,
     pub spawn: f32,
     pub exit: f32,
@@ -26,6 +28,110 @@ pub struct Room {
     pub pickups: Vec<Pickup>,
     #[serde(default)]
     pub trails: Vec<NugTrail>,
+}
+
+/// Room-space positions are measured at the centre of the player's feet.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Spot {
+    pub x: f32,
+    pub y: f32,
+}
+
+/// Bonus geometry is separate from the main route. This keeps the original
+/// pickup order and makes it possible to validate saves from shorter rooms.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HighRoute {
+    pub name: String,
+    pub entry: Spot,
+    pub checkpoint: Spot,
+    pub landing: Spot,
+    pub platforms: Vec<Platform>,
+    pub rewards: Vec<Pickup>,
+    #[serde(default)]
+    pub trails: Vec<NugTrail>,
+}
+
+impl HighRoute {
+    fn pickups(&self) -> impl Iterator<Item = Pickup> + '_ {
+        self.rewards
+            .iter()
+            .copied()
+            .chain(self.trails.iter().copied().flat_map(NugTrail::points))
+    }
+
+    fn validate(&self, room: &Room, base: &[Platform]) -> Result<(), String> {
+        let Spot { x, y } = self.checkpoint;
+        let stop = |at: Spot, ledges: &[Platform]| {
+            ledges.iter().any(|p| {
+                p.kind != PlatformKind::Spring
+                    && p.top() == at.y
+                    && (p.x + PLAYER_WIDTH * 0.5..=p.x + p.w - PLAYER_WIDTH * 0.5).contains(&at.x)
+            }) && !room.hazards.iter().any(|h| {
+                at.x + PLAYER_WIDTH * 0.5 > h.x
+                    && at.x - PLAYER_WIDTH * 0.5 < h.x + h.footprint()
+                    && at.y < h.y + h.h
+                    && at.y + PLAYER_HEIGHT > h.y
+            })
+        };
+        if self.name.trim().is_empty()
+            || self.name.chars().count() > 22
+            || !(self.entry.x < x && x < self.landing.x)
+            || !(self.entry.y < y && self.landing.y < y)
+            || !stop(self.entry, base)
+            || !stop(self.landing, base)
+            || !stop(self.checkpoint, &self.platforms)
+            || y + PLAYER_HEIGHT + 80. > room.height
+        {
+            return Err(format!("Invalid climb or unsafe stop on {}", self.name));
+        }
+        let chest = Pickup {
+            kind: PickupKind::Chest,
+            x,
+            y: y + 12.,
+        };
+        if self.rewards.iter().filter(|r| **r == chest).count() != 1
+            || self.rewards.iter().any(|r| {
+                matches!(r.kind, PickupKind::Star) || (r.kind == PickupKind::Chest && *r != chest)
+            })
+            || room.pickups.iter().filter(|r| **r == chest).count() != 1
+            || self
+                .pickups()
+                .any(|r| !(self.entry.x..self.landing.x).contains(&r.x))
+        {
+            return Err(format!(
+                "Expected one checkpoint chest and optional, local rewards on {}",
+                self.name
+            ));
+        }
+        // Check gaps as well as rises. A full jump peaks 73 pixels above
+        // takeoff. Leave a margin for a late press, and always show the next step.
+        let mut right = self.entry.x;
+        let mut top = self.entry.y;
+        for p in &self.platforms {
+            if p.solid
+                || p.kind == PlatformKind::Spring
+                || p.x < right
+                || p.x - right > 78.
+                || p.w < PLAYER_WIDTH * 2.
+                || !(top - 90. ..=top + 65.).contains(&p.top())
+                || p.top() > y
+                || p.x + p.w >= self.landing.x
+            {
+                return Err(format!(
+                    "Unreachable, overlapping or unsafe step on {}: {p:?}",
+                    self.name
+                ));
+            }
+            top = p.top();
+            right = p.x + p.w;
+        }
+        if !(0. ..=90.).contains(&(top - self.landing.y)) || self.landing.x - right > 112. {
+            return Err(format!("Blind drop on {}", self.name));
+        }
+        Ok(())
+    }
 }
 
 #[derive(Debug, Clone, Copy, Deserialize)]
@@ -45,9 +151,12 @@ pub enum PlatformKind {
     Table,
     Shelf,
     Spring,
+    Bookstep,
+    Stitch,
+    Handle,
 }
 
-#[derive(Debug, Clone, Copy, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Platform {
     pub kind: PlatformKind,
@@ -135,9 +244,61 @@ impl Room {
         for trail in &room.trails {
             room.pickups.extend(trail.points());
         }
+        for route in &room.routes {
+            room.platforms.extend_from_slice(&route.platforms);
+            room.pickups.extend(route.pickups());
+        }
         room.validate()
             .unwrap_or_else(|e| panic!("{}: {e}", room.name));
         room
+    }
+
+    pub(crate) fn without_routes(&self) -> Room {
+        let mut previous = self.clone();
+        previous.height = 270.;
+        for route in previous.routes.drain(..) {
+            previous
+                .platforms
+                .truncate(previous.platforms.len() - route.platforms.len());
+            previous
+                .pickups
+                .truncate(previous.pickups.len() - route.pickups().count());
+        }
+        previous
+    }
+
+    fn validate_routes(&self) -> Result<(), String> {
+        let base_count = self
+            .platforms
+            .len()
+            .checked_sub(self.routes.iter().map(|r| r.platforms.len()).sum())
+            .ok_or("Missing climb platforms")?;
+        let base = &self.platforms[..base_count];
+        if !self.platforms[base_count..]
+            .iter()
+            .eq(self.routes.iter().flat_map(|r| &r.platforms))
+            || !self.pickups.ends_with(
+                &self
+                    .routes
+                    .iter()
+                    .flat_map(HighRoute::pickups)
+                    .collect::<Vec<_>>(),
+            )
+        {
+            return Err("Route data must match the in-game ledges and rewards".into());
+        }
+        let mut last = self.spawn;
+        for (index, route) in self.routes.iter().enumerate() {
+            if route.entry.x <= last
+                || route.landing.x >= self.exit
+                || self.routes[..index].iter().any(|r| r.name == route.name)
+            {
+                return Err("Order distinct climbs between the doors without overlap".into());
+            }
+            route.validate(self, base)?;
+            last = route.landing.x;
+        }
+        Ok(())
     }
 
     /// Basic content checks. A real input replay tests reachability separately.
@@ -145,9 +306,12 @@ impl Room {
         if self.name.trim().is_empty()
             || !self.width.is_finite()
             || self.width < 480.0
+            || !(270. ..=1024.).contains(&self.height)
             || !(0.0..210.0).contains(&self.floor)
         {
-            return Err("Expected a name, width >= 480 and floor in 0..210".into());
+            return Err(
+                "Expected a name, width >= 480, height in 270..1024 and floor in 0..210".into(),
+            );
         }
         if self.spawn >= self.exit {
             return Err("Place the exit to the right of the spawn".into());
@@ -163,7 +327,7 @@ impl Room {
                 && x >= 0.0
                 && x + w <= self.width
                 && y >= self.floor
-                && y + h <= 270.0
+                && y + h <= self.height
         };
         if let Some(buddy) = self.buddy
             && !in_bounds(buddy.x - 23., buddy.y, 46., 35.)
@@ -178,7 +342,7 @@ impl Room {
         };
         for p in &self.platforms {
             if !in_bounds(p.x, p.y, p.w, p.h)
-                || p.top() + PLAYER_HEIGHT > 270.0
+                || p.top() + PLAYER_HEIGHT > self.height
                 || (p.solid && (p.y != self.floor || blocks_door(p.x, p.x + p.w, p.y)))
             {
                 return Err(format!(
@@ -206,7 +370,11 @@ impl Room {
                 return Err(format!("Invalid enemy patrol: {e:?}"));
             }
         }
-        for line in &self.trails {
+        for line in self
+            .trails
+            .iter()
+            .chain(self.routes.iter().flat_map(|r| &r.trails))
+        {
             if line.count < 2 || line.spacing < 11. {
                 return Err(format!("Invalid nug trail: {line:?}"));
             }
@@ -231,7 +399,7 @@ impl Room {
         {
             return Err(format!("A room needs exactly {STARS_PER_ROOM} stars"));
         }
-        Ok(())
+        self.validate_routes()
     }
 }
 
@@ -243,6 +411,26 @@ mod tests {
     fn all_shipped_rooms_validate() {
         for i in 0..ROOM_COUNT {
             Room::load(i);
+        }
+    }
+
+    #[test]
+    fn route_stops_require_supported_feet_clearance_and_a_unique_chest() {
+        for mutate in [
+            (|r: &mut Room| r.height = 269.) as fn(&mut Room),
+            |r| r.height = 390.,
+            |r| r.routes[0].entry.x += 120.,
+            |r| r.routes[0].landing.y += 9.,
+            |r| r.routes[0].checkpoint.x += 1.,
+            |r| r.routes[0].platforms[0].solid = true,
+            |r| r.routes[0].rewards.clear(),
+            |r| r.routes[0].trails[0].spacing = 0.,
+            |r| r.routes.swap(0, 1),
+            |r| r.routes[0].name = r.routes[1].name.clone(),
+        ] {
+            let mut r = Room::load(0);
+            mutate(&mut r);
+            assert!(r.validate().is_err());
         }
     }
 

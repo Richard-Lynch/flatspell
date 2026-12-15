@@ -433,7 +433,7 @@ impl Encounter {
             }
             pos.x += shot.vx * crate::DT;
             pos.y += vy * crate::DT;
-            if pos.y < room.floor || pos.y > 300. {
+            if pos.y < room.floor || pos.y > room.height + 30. {
                 break;
             }
             if (pos.x - centre.x).abs() < crate::ENEMY_HALF_WIDTH + crate::SHOT_RADIUS

@@ -1,6 +1,6 @@
 # Playing and measuring at 1080p
 
-The game still runs at 60 simulation ticks per second in a 480 × 270 world.
+The simulation runs at 60 ticks per second. The camera shows 480 × 270 world units.
 At 1920 × 1080 each unit spans four physical pixels. The cameras and pointer
 share one centred 16:9 viewport. Black bars ignore clicks.
 

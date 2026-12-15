@@ -48,9 +48,9 @@ fn projection(mut lens: OrthographicProjection) -> Projection {
     Projection::Orthographic(lens)
 }
 
-fn camera_at(scroll: f32) -> Transform {
+fn camera_at(scroll: f32, lift: f32) -> Transform {
     let rotation = Quat::from_rotation_x(-TILT);
-    let centre = vec3(scroll + WIDTH * 0.5, HEIGHT * 0.5 / TILT.cos(), 0.);
+    let centre = vec3(scroll + WIDTH * 0.5, (HEIGHT * 0.5 + lift) / TILT.cos(), 0.);
     Transform::from_translation(centre + rotation * Vec3::Z * 400.).with_rotation(rotation)
 }
 
@@ -83,7 +83,7 @@ pub fn setup(
     commands.spawn((
         Camera3d::default(),
         projection(OrthographicProjection::default_3d()),
-        camera_at(0.),
+        camera_at(0., 0.),
         DebandDither::Disabled,
         Msaa::Off,
         Tonemapping::None,
@@ -161,7 +161,8 @@ pub fn follow(
     mut parts: Query<(&Part, &mut Transform, &mut Visibility)>,
 ) {
     let title = session.menu.title_scene();
-    **camera = camera_at(if title { 0. } else { session.scroll });
+    let lift = if title { 0. } else { session.lift };
+    **camera = camera_at(if title { 0. } else { session.scroll }, lift);
     for (part, mut transform, mut visibility) in &mut parts {
         let show = if title {
             part.index == 0 && part.panel_x.is_some()
@@ -171,6 +172,8 @@ pub fn follow(
         if show {
             *visibility = Visibility::Visible;
             if let Some(x) = part.panel_x {
+                // The painted wall fills one viewport at every height.
+                transform.translation.y = (HEIGHT * 0.5 + lift - BACK * TILT.sin()) / TILT.cos();
                 transform.translation.x = if title {
                     x
                 } else {
@@ -278,6 +281,9 @@ fn furniture(room: &Room) -> Mesh {
         let tile = match p.kind {
             PlatformKind::Spring => continue,
             PlatformKind::Books => prop::BOOKS,
+            PlatformKind::Bookstep => prop::BOOKSTEP,
+            PlatformKind::Stitch => prop::STITCH,
+            PlatformKind::Handle => prop::HANDLE,
             PlatformKind::Box => prop::BOX,
             PlatformKind::Cushion => prop::CUSHION,
             PlatformKind::Table => prop::TABLE,
@@ -350,6 +356,9 @@ mod tests {
             prop::CUSHION,
             prop::TABLE,
             prop::SHELF,
+            prop::BOOKSTEP,
+            prop::STITCH,
+            prop::HANDLE,
             prop::TOP,
             prop::SIDE,
         ] {
@@ -372,11 +381,12 @@ mod tests {
                 let scroll = (p.x - 150.).max(0.);
                 let mut mesh = StageMesh::default();
                 mesh.block(vec2(p.x, p.y), vec2(p.w, p.h), prop::BOOKS, 28.);
-                let camera = camera_at(scroll);
+                let lift = (p.top() - 101.).clamp(0., room.height - HEIGHT);
+                let camera = camera_at(scroll, lift);
                 let top_left = Vec3::from_array(mesh.points[3]);
                 let projected = camera.rotation.inverse() * (top_left - camera.translation);
                 assert!((projected.x + WIDTH / 2. - (p.x - scroll)).abs() < 0.001);
-                assert!((projected.y + HEIGHT / 2. - p.top()).abs() < 0.001);
+                assert!((projected.y + HEIGHT / 2. - (p.top() - lift)).abs() < 0.001);
                 assert!(mesh.uv.iter().flatten().all(|v| (0.0..=1.0).contains(v)));
             }
         }

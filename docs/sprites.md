@@ -43,7 +43,7 @@ download it. Choose a room panel and scroll inside the full-resolution view.
 Each player has 157 drawings across 18 clips. The dust bunny and moth have
 eight drawings each, the wisp has ten and Buddy has 48. The other 367
 drawings cover magic, melee, treasure, fixtures and visitors. The whole book has
-755 animated frames in 81 clips, 34 static tiles and 15 background panels.
+755 animated frames in 81 clips, 40 static tiles and 15 background panels.
 Layout and timing come from the manifest and these counts can change.
 [The client](../game/src/atlas.rs) checks at compile time that all six hero
 swings and three effects play once and last exactly `SWING_TICKS`. Change

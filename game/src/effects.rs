@@ -151,7 +151,6 @@ impl Frame {
             )
             .color = Color::srgba(1., 0.91, 0.62, pulse * 0.41);
         }
-        self.visitors(art, s);
     }
 
     pub fn fixtures(&mut self, art: &Art, s: &Session) {

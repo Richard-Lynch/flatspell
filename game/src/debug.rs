@@ -146,7 +146,7 @@ pub fn outlines(frame: &mut Frame, s: &Session) {
     let hot = Color::srgb(1., 0.26, 0.38);
     let gold = Color::srgb(1., 0.82, 0.3);
     let mut bounds = |x: f32, y: f32, w: f32, h: f32, tint: Color| {
-        let xy = vec2(x - s.scroll, y);
+        let xy = vec2(x - s.scroll, y - s.lift);
         if xy.x + w < -40. || xy.x > WIDTH + 40. {
             return;
         }

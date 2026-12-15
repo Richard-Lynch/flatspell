@@ -9,7 +9,7 @@ fn position(room: &Room, kind: EnemyKind, limits: Limits, at: Point, standing: b
     let head = at.y + kind.height();
     if !(limits.left..=limits.right).contains(&at.x)
         || !(HALF..=room.width - HALF).contains(&at.x)
-        || !(room.floor..=270. - kind.height()).contains(&at.y)
+        || !(room.floor..=room.height - kind.height()).contains(&at.y)
     {
         return false;
     }
@@ -72,7 +72,7 @@ fn traversable(room: &Room, kind: EnemyKind, limits: Limits, leg: Leg) -> bool {
     let Leg { from, to, lift } = leg;
     let dx = to.x - from.x;
     let dy = to.y - from.y;
-    if !(0.0..=270.).contains(&lift) {
+    if !(0.0..=room.height).contains(&lift) {
         return false;
     }
     if kind == EnemyKind::Bunny {
@@ -108,7 +108,7 @@ fn traversable(room: &Room, kind: EnemyKind, limits: Limits, leg: Leg) -> bool {
     };
     // Use authored endpoint heights exactly, including fractional shelves.
     let feet = |t| if t == 1. { to.y } else { leg.at(t).y };
-    if feet(peak) + kind.height() > 270. {
+    if feet(peak) + kind.height() > room.height {
         return false;
     }
     let hits = |x: f32, y: f32, w: f32, h: f32, one_way: bool| {
@@ -292,6 +292,7 @@ mod tests {
 
     fn setup() -> (Room, Limits) {
         let mut room = Room::load(0);
+        room.height = 270.;
         room.platforms.clear();
         room.hazards.clear();
         room.floor = 36.;
@@ -451,6 +452,9 @@ mod tests {
         });
         assert!(!clear(&room, Moth, limits, first));
         assert!(plan(&room, Moth, limits, start, goal).is_none());
+        room.height = 520.;
+        let above = plan(&room, Moth, limits, start, goal).unwrap();
+        assert!(above.to.y >= 270. && clear(&room, Moth, limits, above));
         room.hazards[0].x = 260.;
         let retry = plan(&room, Moth, limits, start, goal).unwrap();
         assert_eq!((retry.to.x, retry.to.y), (first.to.x, first.to.y));

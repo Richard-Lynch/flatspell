@@ -1,4 +1,8 @@
 //! Cross-platform fixture for make smoke-web. This never touches a player profile.
+#[path = "../tests/route/climb.rs"]
+mod climb;
+#[path = "../tests/route/mod.rs"]
+mod route;
 #[path = "../tests/route/sneak.rs"]
 mod sneak;
 use flatspell::{Game, Input};
@@ -28,6 +32,10 @@ fn main() {
             let checkpoint = sneak::checkpoint().save_json().unwrap();
             let route = serde_json::to_vec(&(checkpoint, sneak::STEPS)).unwrap();
             fs::write("../logs/sneak-route.json", route).unwrap();
+
+            let perch = climb::departure().save_json().unwrap();
+            let steps = serde_json::to_vec(&(perch, climb::STEPS)).unwrap();
+            fs::write("../logs/climb-route.json", steps).unwrap();
 
             // A restored game can enter and leave play in the very same frame.
             let mut last = Game::new();

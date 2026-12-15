@@ -108,6 +108,37 @@ fn shot(x: f32, y: f32) -> Projectile {
 }
 
 #[test]
+fn only_a_blocked_enemy_plan_recovers_when_loading_a_new_shelf() {
+    let room = Room::load(1);
+    let old = room.without_routes();
+    let mut game = Game::practice(1).unwrap();
+    game.room = old;
+    game.pickups = game.room.pickups.clone();
+    let e = &mut game.enemies[4];
+    let mut b = e.brain.unwrap();
+    let enc = catalog::get(&game.room, b.spawn).unwrap();
+    b.phase(Mode::Warning, enc.profile.alert_ticks);
+    b.action = Some(Action::Pursue);
+    b.target = Some(Point::new(1376., 209.));
+    e.brain = Some(b);
+    assert!(e.valid_position(&game.room));
+    assert!(!e.valid_position(&room));
+    let at = e.at();
+    let new = Game::from_save(&game.save_json().unwrap()).unwrap();
+    assert_eq!(new.enemies[4].mode(), Mode::Recover);
+    assert_eq!(new.enemies[4].at(), at);
+    assert_eq!(new.enemies[1].brain, game.enemies[1].brain);
+
+    // A flyer *inside* the new shelf cannot wait there either.
+    game.enemies[4].x = 1376.;
+    game.enemies[4].y = 209.;
+    let new = Game::from_save(&game.save_json().unwrap()).unwrap();
+    assert_eq!(new.enemies[4].mode(), Mode::Recover);
+    assert_eq!(new.enemies[4].at(), at);
+    assert!(new.enemies[4].valid_position(&room));
+}
+
+#[test]
 fn incoming_spell_beats_approach_and_the_warning_fires_once() {
     let game = Game::practice(2).unwrap();
     let room = &game.room;

@@ -82,7 +82,8 @@ impl Enemy {
 
 impl Projectile {
     pub(crate) fn valid_for_save(&self, room: &Room) -> bool {
-        let inside = |x, y| (0.0..=room.width).contains(&x) && (room.floor..=300.).contains(&y);
+        let inside =
+            |x, y| (0.0..=room.width).contains(&x) && (room.floor..=room.height + 30.).contains(&y);
         (1..=57).contains(&self.age)
             && inside(self.x, self.y)
             && self.trail.iter().all(|&(x, y)| inside(x, y))
@@ -139,7 +140,7 @@ impl Projectile {
         }
         self.x += self.vx * DT;
         self.y += self.vy * DT;
-        if self.x < r || self.x > room.width - r || self.y > 300. || self.age > 57 {
+        if self.x < r || self.x > room.width - r || self.y > room.height + 30. || self.age > 57 {
             return false;
         }
         let mut floor = room.floor;

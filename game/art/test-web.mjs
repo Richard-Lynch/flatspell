@@ -706,6 +706,26 @@ async function exercise(page, log, hiDpi) {
   assert.equal(lastHit.length, 1);
   assert(lastHit[0].renderRms > .0001, 'Last hit was silent');
   log('Final hit after Continue ' + JSON.stringify(lastHit[0]));
+  async function playKeys(motion,steps,label) {
+    let held = '', previous;
+    try {
+      for (const [ticks,keys,name] of steps) {
+        for (const key of held) if (!keys.includes(key)) await page.keyboard.up('Key'+key);
+        for (const key of keys) if (!held.includes(key)) await page.keyboard.down('Key'+key);
+        held = keys;
+        await frames();
+        for (let left=ticks;left>0;left-=8) {
+          await motion.evaluate((c,n)=>c.advance(n),Math.min(left,8));
+          await frames();
+        }
+        const frame = await capture(label+'-'+name,previous,.025);
+        if (label.startsWith('climb-')) previous = frame;
+      }
+    } finally {
+      for (const key of held) await page.keyboard.up('Key'+key);
+    }
+  }
+
   // Repeat the native checkpoint and key sequence on the public client.
   // The display keeps updating while simulated time advances in small steps.
   // This makes the captures reproducible even on a software WebGL renderer.
@@ -718,21 +738,10 @@ async function exercise(page, log, hiDpi) {
   // Freeze while still on the title screen. Otherwise one or two idle
   // updates can move the camera between Continue and the first low step.
   const motion = await freezeTime();
-  let held = '';
   try {
     await frames();
     await press('Enter','playing=Bedroom practice=false');
-    for (const [ticks,keys,name] of steps) {
-      for (const key of held) if (!keys.includes(key)) await page.keyboard.up('Key'+key);
-      for (const key of keys) if (!held.includes(key)) await page.keyboard.down('Key'+key);
-      held = keys;
-      await frames();
-      for (let left=ticks;left>0;left-=8) {
-        await motion.evaluate((c,n)=>c.advance(n),Math.min(left,8));
-        await frames();
-      }
-      await capture('sneak-'+name);
-    }
+    await playKeys(motion,steps,'sneak');
     await press('KeyP','paused=true');
     const {player,active,tuning,tick} = JSON.parse(await current()).state;
     const elapsed = steps.reduce((sum,[ticks])=>sum+ticks,0);
@@ -747,11 +756,58 @@ async function exercise(page, log, hiDpi) {
     assert.deepEqual(poses,['true lead=0','false lead=0','true lead=1']);
     log('Sneak crossed the Bedroom arc at full health. Final x='+player.x+' on tick '+tick);
   } finally {
-    for (const key of held) await page.keyboard.up('Key'+key);
     await motion.evaluate(c=>c.restore());
     await motion.dispose();
   }
-  await page.evaluate(raw => localStorage.setItem('flatspell.save', raw), checkpoint);
+  // Resume an input-only F8 save on the same cushion as the desktop
+  // test. Feed W, D and Q at the same fixed ticks at both resolutions.
+  const [perch, ascent] = JSON.parse(await readFile(join(logs,'climb-route.json'),'utf8'));
+  for (const [view,width,height] of [['small',480,270],['large',1920,1080]]) {
+    const begin = markers.length;
+    await page.setViewportSize({width,height});
+    await page.evaluate(raw => localStorage.setItem('flatspell.save',raw), perch);
+    await page.reload({waitUntil:'domcontentloaded'});
+    await expect('ready',begin,Date.now()+40_000);
+    await canvas.focus();
+    const clock = await freezeTime();
+    try {
+      await frames();
+      await press('Enter','playing=Lounge practice=false');
+      await playKeys(clock,ascent,'climb-'+view);
+      assert.deepEqual(await canvas.evaluate(c=>[c.width,c.height]),[width,height]);
+      await press('KeyP','paused=true');
+      const {state} = JSON.parse(await current());
+      const initial = JSON.parse(perch).state;
+      assert.equal(state.tick,initial.tick+ascent.reduce((n,[ticks])=>n+ticks,0));
+      assert.equal(state.active,1);
+      assert.equal(state.player.hp,state.tuning.max_hp);
+      assert(state.buddy && state.player.y<280 && state.player.y>=200);
+      assert.equal(state.opened.length,initial.opened.length+1);
+      assert.equal(state.opened.at(-1).y,333);
+      log('Climbed, swapped, opened flag chest and descended at '+width+'×'+height);
+    } finally {
+      await clock.evaluate(c=>c.restore());
+      await clock.dispose();
+    }
+  }
+  // Go directly from an old campaign to New game, before any autosave
+  // has a chance to rewrite the primary file in the expanded layout.
+  const previousFile = (await readFile(new URL('../tests/fixtures/lounge-0.1.15.json',import.meta.url),'utf8')).trimEnd();
+  const migrated = markers.length;
+  await page.evaluate(raw=>localStorage.setItem('flatspell.save',raw),previousFile);
+  await page.reload({waitUntil:'domcontentloaded'});
+  await expect('ready',migrated,Date.now()+40_000);
+  await canvas.focus();
+  await click(365,186,'menu=Confirm(Start)');
+  assert.equal(await current(),previousFile);
+  await click(302,98,beat(1));
+  assert.equal(await backup(),previousFile,'Replacing an older run must preserve its original bytes');
+  assert.equal(JSON.parse(await current()).state.tick,0);
+  log('New campaign preserved a v0.1.15 Lounge save before any autosave.');
+  await page.evaluate(([raw,backup])=>{
+    localStorage.setItem('flatspell.save',raw);
+    localStorage.setItem('flatspell.save.backup',backup);
+  },[checkpoint,restored]);
   // A fresh, compact title has Continue and both recovery slots occupied.
   const small = markers.length;
   await page.addInitScript(() => {

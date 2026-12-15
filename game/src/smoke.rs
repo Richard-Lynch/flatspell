@@ -1,5 +1,6 @@
 //! Native visual replays for make test-native and make test-app.
 pub mod fidelity;
+pub mod keys;
 pub mod melee;
 pub mod opening;
 pub mod sneak;
@@ -21,10 +22,14 @@ use std::collections::HashSet;
 /// Both live game cameras still run their normal render passes.
 pub fn target(
     probe: Option<Res<fidelity::Probe>>,
+    keyboard: Option<Res<keys::Probe>>,
     mut images: ResMut<Assets<Image>>,
     mut targets: Query<&mut bevy::camera::RenderTarget, With<Camera>>,
 ) {
-    let (width, height) = probe.map_or((1200, 675), |p| p.size);
+    let (width, height) = probe
+        .map(|p| p.size)
+        .or_else(|| keyboard.map(|input| input.resolution()))
+        .unwrap_or((1200, 675));
     let surface = images.add(Image::new_target_texture(
         width,
         height,

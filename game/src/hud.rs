@@ -47,6 +47,34 @@ pub fn draw(f: &mut Frame, a: &Art, s: &Session, stats: &Stats) {
     powers(f, a, g);
     room_strip(f, a, g);
 
+    if let Some(at) = g.checkpoint()
+        && g.opened
+            .iter()
+            .any(|c| c.x == at.x && c.y == at.y + 12. && g.tick.saturating_sub(c.opened_at) < 100)
+    {
+        f.tile(a, prop::PILL, 418., 222., 108., 18.);
+        f.tile(a, prop::CHECKPOINT, 378., 222., 15., 15.);
+        f.text("Checkpoint set", 427., 222., 9., MINT);
+    }
+    if let Some(route) = g.room.routes.iter().find(|r| {
+        (r.checkpoint.x..r.landing.x).contains(&g.player.x) && g.player.y > r.landing.y + 25.
+    }) {
+        // Keep the actual return ledge marked while it is below the viewport.
+        let landing = route.landing;
+        let x = landing.x - s.scroll;
+        if (12. ..WIDTH - 12.).contains(&x) {
+            let y = (landing.y - s.lift + 30.).max(35.) + 2. * (g.tick as f32 * 0.09).sin();
+            f.tile(a, prop::DISC, x, y, 16., 16.).color = INK.with_alpha(0.82);
+            f.turned(
+                a,
+                prop::ARROW,
+                vec2(x, y),
+                Vec2::splat(12.),
+                -std::f32::consts::FRAC_PI_2,
+            );
+        }
+    }
+
     f.tile(a, prop::BADGE, 359., 249., 54., 23.);
     f.tile(a, loot::NUG.frame(g.tick), 346., 249., 16., 16.);
     f.text(g.nugs.to_string(), 367., 249., 10.6, CREAM);
@@ -85,6 +113,18 @@ pub fn draw(f: &mut Frame, a: &Art, s: &Session, stats: &Stats) {
             218.,
             8.,
             GOLD,
+        );
+    }
+    // As the floor scrolls away, keep the hints legible over the loot.
+    if s.lift > 0. && !s.replay {
+        let alpha = (s.lift / 26.).min(1.);
+        let scrim = f.tile(a, prop::SHADE, 240., 22., WIDTH, 44.);
+        scrim.flip_y = true;
+        scrim.color = Color::WHITE.with_alpha(alpha);
+        f.rect(
+            Vec2::ZERO,
+            vec2(WIDTH, 26.),
+            Color::srgba(0.08, 0.045, 0.15, 0.59 * alpha),
         );
     }
     if s.replay {
@@ -150,12 +190,22 @@ pub fn draw(f: &mut Frame, a: &Art, s: &Session, stats: &Stats) {
 /// The remaining stars stay at their world positions, even when taken out of order.
 fn room_strip(f: &mut Frame, a: &Art, g: &Game) {
     f.tile(a, prop::PILL, 240., 248.5, 144., 32.);
-    f.tile(a, prop::GEM, 203., 253., 10., 10.);
+    let high =
+        g.room.routes.iter().find(|r| {
+            (r.entry.x..r.landing.x).contains(&g.player.x) && g.player.y > r.entry.y + 49.
+        });
+    let name = high.map_or(g.room.name.as_str(), |r| &r.name);
+    let icon = if high.is_some() {
+        prop::TRAIL
+    } else {
+        prop::GEM
+    };
+    f.tile(a, icon, 184., 253., 12., 12.);
     f.text(
-        format!("{:02}   {}", g.room_index + 1, g.room.name),
+        format!("{:02}   {}", g.room_index + 1, name),
         246.,
         253.6,
-        10.2,
+        if high.is_some() { 9. } else { 10.2 },
         CREAM,
     );
     let track = vec2(184., 239.);

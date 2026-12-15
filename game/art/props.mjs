@@ -1,4 +1,4 @@
-// One atlas. The first row wraps the stage meshes, the rest is sprite art.
+// All stage meshes share one atlas with the static props and HUD.
 // Each tile has a 64 by 64 drawing grid. The game stretches panels on purpose.
 import { atlas, propNames } from './layout.mjs';
 import { dieIcon, flowerIcon } from './melee.mjs';
@@ -40,6 +40,93 @@ function timber(light) {
     + path('M1 3H63M7 36h11m6 14h30','none',light?'#ffcf94':'#60354a',1.3)
     + rect(0,0,64,2,light?'#744059':'#feb379')
     + rect(0,59,64,5,light?'#ffd494':'#180f2c');
+}
+
+// The stage stretches one square crop across each ledge. Draw on an 80 × 16
+// grid so the details keep their proportions in play. Carry the lit edge and
+// shadow all the way to either end, including between consecutive ledges.
+function ledge(rim, face) {
+  return '<g transform="scale(.8 4)">' + rect(0,0,80,16,ink)
+    + face + rect(0,0,80,1.15,rim) + '</g>';
+}
+
+function bookstep() {
+  // Raised bands and a gold crescent stamped into the indigo binding.
+  return ledge('#a1e9ff',rect(0,1.7,80,12.8,'url(#binding)',1)
+    + path('M0 2.2H80M0 12.7H80','none','#826a99',.72)
+    + [5,10,68,73].map(x=>rect(x-.7,1.75,3.4,12.7,'#37223e',.7)
+      +rect(x,1.7,2,11.7,'url(#braid)',.5)+rect(x,2.2,2,1,cream)).join('')
+    + path('M15 5H30L33 8L30 11H15M65 5H50L47 8L50 11H65','none','#e6a968',.82)
+    + path('M16 8H25M55 8H64','none','#f6cc88',1)
+    + sparkle(28.5,8,2.3,cream) + sparkle(51.5,8,2.3,cream)
+    + path('M41 3.1A4.96 4.96 0 1 0 44 11Q36.5 10 41 3.1Z',honey)
+    + sparkle(43.3,6.4,2.9,cream));
+}
+
+function stitch() {
+  return ledge('#ffdda0',rect(0,1.6,80,12.9,'url(#quilt)',1.2)
+    + many(5,i=>`<g transform="translate(${i*16} 0)">`
+      + path('M0 5L8 9L16 5M0 13L8 9L16 13','none','#96395c',1.15)
+      + path('M2 6.8L6 9M10 9L14 6.8','none','#ff9d84',.85)
+      + disc(8,9.4,1.85,'#702449') + disc(8,8.9,1.28,honey)
+      + disc(7.7,8.5,.6,cream) + '</g>')
+    + rect(0,3.2,80,1.9,'#8a314e') + rect(0,2,80,2,'#ff916c')
+    + many(10,i=>path(`M${8*i+1} 3.7l3 -1.4`,'none',cream,1.05))
+    + rect(0,13,80,1.4,'#792245'));
+}
+
+function handle() {
+  // A rolled brass pull over painted wood with slotted screws at both ends.
+  return ledge('#a1fcd7',rect(0,1.8,80,12.7,'url(#lacquer)')
+    + path('M0 3H80M0 13.5H80','none','#409583',1)
+    + rect(7,5,66,8.2,ink,4)
+    + rect(7,4,66,7.6,'url(#braid)',3.8,ink,1)
+    + path('M14 5.9H66','none','#ffce6b',1.6)
+    + path('M17 5.8H27M31 5.8H35M56 5.8H62','none',cream,1.35)
+    + path('M15 9.8H65','none','#a24f38',1)
+    + [8,72].map(x=>disc(x,8.2,6.3,ink)+disc(x,7.8,5.2,'url(#braid)')
+      +disc(x,7.8,3.55,'#975036')+disc(x,7.4,2.85,honey)
+      +path(`M${x-1.4} 8.7l2.8 -2.6`,'none','#5b2c39',1.45)).join(''));
+}
+
+function stake(x) {
+  return `<g transform="translate(${x} 0)">`
+    + rect(-4.5,8,9,52,ink,2) + rect(-2.1,8,4.2,52,'#bf6249')
+    + rect(-2.1,8,1.85,51,honey)
+    + path('M-12 62L-10 57L-5 55L-4 51H4L5 55L10 57L12 62Z','#854256',ink,3.5)
+    + path('M-8 58Q0 54 8 58','none',honey,2.6) + '</g>';
+}
+
+function trail() {
+  const board = 'M5 10L11 4H53L59 10V38L53 44H11L5 38Z';
+  return stake(32) + path(board,'#173048',ink,6)
+    + path(board,'url(#sign)',honey,2.5)
+    + path('M15 7H48','none','#65d9bc',1.8)
+    + path('M22 35L42 15M23 15H42V34','none','#144257',11)
+    + path('M22 34L42 14M23 14H42V33','none',cream,7)
+    + disc(11.5,24,2.3,honey)+disc(52.5,24,2.3,honey);
+}
+
+// Folded, cool fabric signals an available checkpoint. The check appears
+// only on the bright raised flag above the current respawn position.
+function furled() {
+  return stake(16)
+    + path('M18 23C31 14 38 26 45 30L39 38L43 47C33 45 30 36 18 40Z','#525585',ink,4)
+    + path('M20 24Q28 18 41 30M20 37Q29 34 39 43','none','#b5b9df',2.3)
+    + path('M39 28L32 34L40 42L37 37L43 30Z','#373462')
+    + disc(16,7,6.6,ink)+disc(16,7,4.1,honey)+disc(15,5.6,1.8,cream)
+    + rect(12,37,8,5,honey,1,ink,2);
+}
+
+function checkpoint() {
+  const flag = 'M18 12C35 1 43 17 61 10L52 24L61 36C43 43 35 27 18 39Z';
+  return stake(16) + path(flag,'url(#pennant)',ink,4)
+    + path('M44 13Q49 16 57 14L50 24L57 34Q49 37 42 34L47 24Z','#b02951')
+    + path('M22 14C35 7 44 20 54 15M22 34C35 27 44 39 54 34','none',honey,2.3)
+    + path('M25 22L31 28L41 17','none','#b02951',7.5)
+    + path('M25 21L31 27L41 16','none',cream,5.2)
+    + disc(16,7,6.6,ink)+disc(16,7,4.1,honey)+disc(15,5.6,1.8,cream)
+    + rect(12,37,8,5,honey,1,ink,2);
 }
 
 function door(open) {
@@ -110,6 +197,7 @@ export function props() {
     disc(32,32,28,'#ffffff'),
     path('M32 1L63 31L32 63L1 31Z',honey)+path('M32 9L55 31L32 55L9 31Z','#c16c67')+sparkle(32,31,19,cream),
     dieIcon, flowerIcon,
+    bookstep(), stitch(), handle(), trail(), checkpoint(), furled(),
   ];
   if (tiles.length !== propNames.length) throw Error('Name each prop in layout.mjs');
   const sheet = atlas.sheets.find(s => s.file==='props.png');
@@ -119,7 +207,9 @@ export function props() {
     ['plank','#aa6159','#f3a35f'],['grain','#553047','#251733'],['side','#713848','#361d42'],
     ['velvet','#ff8b7c','#ab3864'],['crate','#d28254','#9b4b53'],['portal','#37bdbc','#fdf7ac'],
     ['shut','#523157','#291d42'],['berry','#ff706c','#e6285a'],['gold','#fff88c','#f69627'],
-    ['panel','#41294a','#201732'],['toxic','#c7ff6d','#3c974c'],['steam','#fff2c1','#ff7953']
+    ['panel','#41294a','#201732'],['toxic','#c7ff6d','#3c974c'],['steam','#fff2c1','#ff7953'],
+    ['binding','#456aab','#39214c'],['quilt','#f77269','#ad305f'],['braid','#fff3a8','#c86236'],
+    ['lacquer','#2f675f','#1b3247'],['sign','#219683','#156064'],['pennant','#ff873f','#e83646']
   ].map(a=>linear(...a)).join('')}
     <radialGradient id="halo"><stop stop-color="white" stop-opacity=".92"/><stop offset=".5" stop-color="white" stop-opacity=".28"/><stop offset="1" stop-color="white" stop-opacity="0"/></radialGradient>
     <linearGradient id="shade" x2="0%" y2="100%"><stop stop-color="#140e28" stop-opacity=".8"/><stop offset="1" stop-color="#140e28" stop-opacity="0"/></linearGradient>

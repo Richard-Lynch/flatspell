@@ -160,9 +160,33 @@ impl Game {
             return Err("Unknown room".into());
         }
         let room = Room::load(s.room);
-        if file.layout != layout(&room)? {
+        if file.layout == layout(&room)? {
+            return Self::restore(room, s);
+        }
+
+        // The original routes, including generated nug trails, are still
+        // present as a prefix. Never let new ground or treasure legitimize
+        // an invalid old save: restore against its own layout first.
+        let previous = room.without_routes();
+        if file.layout != layout(&previous)? {
             return Err("This room has changed since the save".into());
         }
+        let mut game = Self::restore(previous, s)?;
+        let rewards = room
+            .pickups
+            .strip_prefix(game.room.pickups.as_slice())
+            .ok_or("Incompatible pickup order")?;
+        game.pickups.extend_from_slice(rewards);
+        game.room = room;
+        for enemy in &mut game.enemies {
+            enemy.adapt_to_ledges(&game.room);
+        }
+        // Check the expanded state and its size before accepting the upgrade.
+        game.save_json()?;
+        Ok(game)
+    }
+
+    fn restore(room: Room, s: State) -> Result<Self, String> {
         let mut next = 0;
         let mut enemies = Vec::new();
         for (index, x, y, facing) in s.enemies {
@@ -293,6 +317,10 @@ impl Game {
                 .opened
                 .iter()
                 .any(|c| c.opened_at == 0 || c.opened_at > self.tick)
+            || self
+                .opened
+                .windows(2)
+                .any(|pair| pair[0].opened_at > pair[1].opened_at)
             || self.power_ticks > POWER_TICKS
             || self.magnet_ticks > MAGNET_TICKS
             || (self.power_ticks > 0 && self.opened.is_empty())
@@ -362,9 +390,59 @@ mod tests {
         rejects(|s| s.impacts = vec![Impact::at(Effect::Slam, 10., 36., 12.); 257]);
     }
 
+    fn before_routes(index: usize) -> Game {
+        let mut game = Game::practice(index).unwrap();
+        game.room = game.room.without_routes();
+        game.pickups = game.room.pickups.clone();
+        game
+    }
+
+    #[test]
+    fn the_three_original_layouts_gain_only_the_new_rewards_once() {
+        // Captured from version-1 files before high routes were added.
+        let layouts = [1_240_212_264, 1_724_743_492, 3_513_079_341];
+        for (index, fingerprint) in layouts.into_iter().enumerate() {
+            let mut old = before_routes(index);
+            assert_eq!(layout(&old.room).unwrap(), fingerprint);
+            for kind in [PickupKind::Star, PickupKind::Nug] {
+                let i = old.pickups.iter().position(|p| p.kind == kind).unwrap();
+                old.pickups.remove(i);
+            }
+            old.stars = 1;
+            old.nugs = 1;
+            old.step(Input::default());
+            let game = Game::from_save(&old.save_json().unwrap()).unwrap();
+            let added = &game.room.pickups[old.room.pickups.len()..];
+            assert!(added.iter().any(|p| p.kind == PickupKind::Chest));
+            old.pickups.extend_from_slice(added);
+            assert_eq!(game.pickups, old.pickups);
+            assert_eq!((game.stars, game.nugs, game.tick), (1, 1, old.tick));
+            assert!(game.checkpoint().is_none());
+            let upgraded = game.save_json().unwrap();
+            assert_eq!(
+                Game::from_save(&upgraded).unwrap().save_json().unwrap(),
+                upgraded
+            );
+        }
+    }
+
+    #[test]
+    fn new_platforms_cannot_support_a_forged_old_position() {
+        let old = before_routes(0);
+        let mut file: Save = serde_json::from_str(&old.save_json().unwrap()).unwrap();
+        let high = Room::load(0).routes[0].checkpoint;
+        file.state.player.x = high.x;
+        file.state.player.y = high.y;
+        file.checksum = checksum(&(file.version, file.layout, &file.state)).unwrap();
+        assert!(Game::from_save(&serde_json::to_string(&file).unwrap()).is_err());
+    }
+
     #[test]
     fn a_legacy_windup_finishes_with_the_original_shared_counter() {
-        let mut g = Game::new();
+        let mut g = before_routes(0);
+        for e in &mut g.enemies {
+            *e = Enemy::spawn(e.patrol);
+        }
         g.step(Input {
             attack: true,
             ..Input::default()
@@ -374,7 +452,7 @@ mod tests {
         old.state.player.cooldown_total = 0;
         old.checksum = checksum(&(old.version, old.layout, &old.state)).unwrap();
         let json = serde_json::to_string(&old).unwrap();
-        for key in ["cooldown_total", "reserve_cooldown", "swing"] {
+        for key in ["cooldown_total", "reserve_cooldown", "swing", "brains"] {
             assert!(
                 !json.contains(key),
                 "Unexpected field in legacy fixture: {key}"
@@ -386,6 +464,7 @@ mod tests {
             (26, 26)
         );
         assert_eq!(restored.player.reserve_cooldown, 0);
+        assert!(restored.enemies.iter().all(|e| !e.has_brain()));
         assert!(restored.player.swing.is_none());
         for _ in crate::RELEASE_TICK..crate::CAST_TICKS {
             restored.step(Input::default());

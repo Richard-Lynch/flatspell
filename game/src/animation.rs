@@ -227,7 +227,7 @@ impl Buddy {
         let p = game.player;
         vec2(
             (p.x - p.facing * 50.).clamp(21., game.room.width - 21.),
-            (p.y + 58.).min(209.),
+            (p.y + 58.).min(game.room.height - 61.),
         )
     }
 

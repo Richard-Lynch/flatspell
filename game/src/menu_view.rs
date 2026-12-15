@@ -88,6 +88,8 @@ pub fn paint(f: &mut Frame, art: &Art, s: &Session, page: Page) {
                 f.text(
                     if won {
                         "Maybe we should order in."
+                    } else if s.game.checkpoint().is_some() {
+                        "Retry at the flag with your stars and treasure."
                     } else {
                         "Cast to clear a path through the dust bunnies."
                     },
@@ -389,6 +391,7 @@ fn button(f: &mut Frame, a: &Art, s: &Session, b: &Button, active: bool, t: f32)
             Some(Page::Confirm(Action::Restore)) => "Restore",
             _ => "Replace",
         },
+        Action::Retry if s.game.checkpoint().is_some() => "Retry at flag",
         other => other.label(),
     };
     if active {

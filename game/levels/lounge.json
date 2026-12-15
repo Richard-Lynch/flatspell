@@ -1,6 +1,7 @@
 {
   "name": "Lounge",
   "width": 4800,
+  "height": 500,
   "floor": 36,
   "spawn": 65,
   "exit": 4744,
@@ -131,5 +132,61 @@
     { "x": 4365, "y": 189, "count": 6, "spacing": 19, "arc": 11, "rise": -34 },
     { "x": 4558, "y": 165, "count": 5, "spacing": 21, "arc": 20, "rise": -20 },
     { "x": 4668, "y": 117, "count": 4, "spacing": 17, "arc": 2, "rise": -55 }
+  ],
+  "routes": [
+    {
+      "name": "Over the sofa",
+      "entry": { "x": 1296, "y": 161 },
+      "checkpoint": { "x": 1650, "y": 325 },
+      "landing": { "x": 2064, "y": 90 },
+      "platforms": [
+        { "kind": "stitch", "x": 1372, "y": 212, "w": 34, "h": 14, "solid": false },
+        { "kind": "stitch", "x": 1470, "y": 262, "w": 95, "h": 14, "solid": false },
+        { "kind": "stitch", "x": 1598, "y": 311, "w": 108, "h": 14, "solid": false },
+        { "kind": "stitch", "x": 1729, "y": 241, "w": 67, "h": 14, "solid": false },
+        { "kind": "stitch", "x": 1815, "y": 228, "w": 65, "h": 14, "solid": false },
+        { "kind": "stitch", "x": 1900, "y": 142, "w": 100, "h": 14, "solid": false }
+      ],
+      "rewards": [
+        { "kind": "chest", "x": 1650, "y": 337 },
+        { "kind": "magnet", "x": 1692, "y": 340 }
+      ],
+      "trails": [
+        { "x": 1320, "y": 208, "count": 3, "spacing": 32, "arc": 21, "rise": 39 },
+        { "x": 1406, "y": 273, "count": 3, "spacing": 53, "arc": 21, "rise": 24 },
+        { "x": 1565, "y": 323, "count": 3, "spacing": 20, "arc": 21, "rise": 23 },
+        { "x": 1719, "y": 339, "count": 3, "spacing": 18, "arc": 9, "rise": -62 },
+        { "x": 1809, "y": 269, "count": 3, "spacing": 18, "arc": 9, "rise": -5 },
+        { "x": 1893, "y": 256, "count": 3, "spacing": 18, "arc": 9, "rise": -78 },
+        { "x": 2012, "y": 170, "count": 3, "spacing": 19, "arc": 9, "rise": -62 }
+      ]
+    },
+    {
+      "name": "Patchwork ridge",
+      "entry": { "x": 3203, "y": 156 },
+      "checkpoint": { "x": 3591, "y": 321 },
+      "landing": { "x": 4020, "y": 83 },
+      "platforms": [
+        { "kind": "stitch", "x": 3262, "y": 203, "w": 44, "h": 14, "solid": false },
+        { "kind": "stitch", "x": 3350, "y": 249, "w": 120, "h": 14, "solid": false },
+        { "kind": "stitch", "x": 3518, "y": 307, "w": 144, "h": 14, "solid": false },
+        { "kind": "stitch", "x": 3706, "y": 238, "w": 62, "h": 14, "solid": false },
+        { "kind": "stitch", "x": 3782, "y": 194, "w": 55, "h": 14, "solid": false },
+        { "kind": "stitch", "x": 3854, "y": 132, "w": 94, "h": 14, "solid": false }
+      ],
+      "rewards": [
+        { "kind": "chest", "x": 3591, "y": 333 },
+        { "kind": "heart", "x": 3640, "y": 336 }
+      ],
+      "trails": [
+        { "x": 3227, "y": 203, "count": 3, "spacing": 26, "arc": 21, "rise": 35 },
+        { "x": 3306, "y": 264, "count": 3, "spacing": 50, "arc": 21, "rise": 20 },
+        { "x": 3470, "y": 310, "count": 3, "spacing": 38, "arc": 21, "rise": 32 },
+        { "x": 3675, "y": 335, "count": 3, "spacing": 18, "arc": 9, "rise": -61 },
+        { "x": 3781, "y": 266, "count": 3, "spacing": 18, "arc": 9, "rise": -36 },
+        { "x": 3850, "y": 222, "count": 3, "spacing": 18, "arc": 9, "rise": -54 },
+        { "x": 3960, "y": 160, "count": 3, "spacing": 19, "arc": 9, "rise": -59 }
+      ]
+    }
   ]
 }

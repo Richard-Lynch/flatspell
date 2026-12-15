@@ -26,7 +26,11 @@ const clips = Object.fromEntries(atlas.actors.filter(a => a.role === 'enemy').ma
   [a.id, {name:a.name, ...a.clips[0]}]));
 const wanted = new Set(['star','floor','box','books','table','cushion','shelf',
   'fixtures-cap-1','fixtures-steam-1','fixtures-arc-1','fixtures-spill-1',
+  'loot-chest-1','loot-nug-1','loot-star-1','loot-heart-1','loot-magnet-1',
   ...Object.values(clips).flatMap(c => c.frames)]);
+if (levels.some(level => level.routes?.length)) {
+  for (const name of ['bookstep','stitch','handle','trail','checkpoint']) wanted.add(name);
+}
 // A still frame is enough to identify a timed hazard. Older maps need none.
 for (const {hazards} of levels) {
   for (const {kind} of hazards) {

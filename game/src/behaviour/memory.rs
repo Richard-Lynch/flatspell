@@ -1,6 +1,24 @@
 use super::*;
 
 impl Enemy {
+    /// Only after validating the old layout. An added ledge can obstruct a
+    /// chase target or an active flight. Prefer keeping the current position.
+    pub(crate) fn adapt_to_ledges(&mut self, room: &Room) {
+        if self.valid_position(room) {
+            return;
+        }
+        if let Some(mut b) = self.brain
+            && let Some(enc) = catalog::get(room, b.spawn)
+        {
+            if !navigation::valid(room, self.kind, enc.limits, self.at()) {
+                *self = Self::authored(room, b.spawn);
+                b = self.brain.expect("authored patrol");
+            }
+            b.recover(enc);
+            self.brain = Some(b);
+        }
+    }
+
     /// Keep an old in-progress visit on its original patrols until the next room
     /// entry. Upgrading an airborne legacy actor in place could snap it into a wall.
     pub(crate) fn valid_position(&self, room: &Room) -> bool {

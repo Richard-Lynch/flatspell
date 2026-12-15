@@ -31,7 +31,7 @@ recharge separately, including while the other hero leads.
 | **T** | Start a conversation |
 | **Q** | Switch the leader once per press, including mid-jump |
 | **M** or **N** | Toggle [music or effects](audio.md) independently |
-| **R** | Retry the room. After winning, use the title screen to start another run |
+| **R** | Return to the last raised flag or the room entrance. After winning, use the title screen to start another run |
 
 The [controls panel](controls.png) shows the current bindings. Tap Q to
 [put Iulia in the lead](swap.png) and tap again to switch back. Holding Q
@@ -93,7 +93,7 @@ To change a default, set it in `Tuning::default` in
 [movement.rs](../game/src/movement.rs). **F8** starts a fresh replay with
 the default tuning. Press **F8** again to take over at the current location.
 
-Movement uses a 480 × 270 playfield. At 1920 × 1080, one game unit spans
+The viewport covers 480 × 270 units. At 1920 × 1080, one game unit spans
 four display pixels. Resizing the window leaves jump distances unchanged.
 
 The [client](../game/src/controls.rs) translates a button press into `Input`.
@@ -151,7 +151,7 @@ Duck below its path, slide through it or wait for it to move away.
 
 Press **F4** to check the red damage boundaries. **P** holds everything in
 place. Press **.** to move it forward by one tick. A save at that point restores the
-same location and phase. Retrying resets the room clock.
+same location and phase. A doorway retry resets the clock. A flag retry keeps it running.
 
 | Spark in motion | Full water column |
 | --- | --- |
@@ -193,9 +193,63 @@ The [patrol editor](enemies.md) hatches the whole track and water column.
 Enemy routes leave that space clear even during the dry interval.
 The player can safely use the parts that have no active water or spark.
 
+## Take the high road
+
+A teal arrow marks a takeoff. Hold **W** while running right to catch
+the next ledge. Follow the arch of nugs up to a folded flag and open its
+chest. A check appears on the raised flag. Follow the descending nugs and
+the landing marker to rejoin the lower path. Both routes lead to the same
+three stars. You can finish with either hero.
+
+| Room | First climb | Second climb |
+| --- | --- | --- |
+| Bedroom | **The book ladder** rises in three jumps to a spare heart. | **Moonlit library** puts a magnet high above the short route. |
+| Lounge | **Over the sofa** starts with a narrow cushion. Take the magnet down the other side. | **Patchwork ridge** offers a heart and a way over the sliding spark. |
+| Kitchen | **Spice rack** takes eight handles to cross, with a heart on the highest one. | **Brass express** uses five handles and a magnet for a quick crossing. |
+
+![Native and WebGL views of a takeoff, midair swap and descent in the Lounge](climb-small.png)
+
+Press **R** to return to the last raised flag in this room with full
+hearts. You keep your leader, Buddy, collected stars, held nugs, opened
+chests, enemy progress and the room clock. Loose drops, spells and timed
+powers expire. Before the first flag, retrying starts the room afresh at
+the door. [Continue](saves.md) resumes the exact saved tick during play.
+
+![A checkpoint chest at 1080p on native and WebGL](climb-large.png)
+
+### Author and test a climb
+
+Open the [patrol editor](enemies.md) and choose **Fit climb** to inspect
+the ledges and their position relative to the hazards and enemies.
+Edit the room's `routes` array in [levels](../game/levels). Set
+`height` to leave room above the highest jump. The camera starts rising
+above Y = 166, looks down during a fall and stops at the room limits.
+
+![Offline editor framing a climb and its three landmarks](paths-climb.png)
+
+- Choose a unique name up to 22 characters. Give `entry` and `landing`
+  supported positions on the main route. All three landmarks refer to
+  the centre of the player's feet. Leave room for a standing player along
+  the entire sweep of any nearby moving hazard.
+- Order the one-way `platforms` from left to right. Use a maximum gap of
+  78, a rise of at most 65 and a drop of at most 90. The gap to the
+  final landing can be up to 112. Leave at least 104 above `checkpoint`.
+- Put a single chest in `rewards` exactly 12 above the checkpoint.
+  Keep stars on the main route. Supply `trails` in the same format as
+  the room. The loader appends these rewards after the original pickups.
+- Run `make sim-test` to check the data, all four pairs of route choices
+  per leader, a missed jump on each climb, retries and saves at height.
+  Update the [replay](../game/tests/route/mod.rs) if a jump has moved.
+  Use **F8** to watch it and press **F8** again to take over.
+- Run `make test-paths test-climbs test-web preview-climbs` for these
+  images. Both clients resume the same [gameplay snapshot](../game/tests/route/climb.rs).
+  The comparison reads five full frames at each size before cropping the
+  1080p detail. `make verify` includes `make check-climbs`.
+
 ## Rearrange furniture and stars
 
-Each room spans 4,800 by 270 logical units. The camera shows 480 by 270,
+The Bedroom, Lounge and Kitchen are 4,800 logical units wide and stand
+518, 500 and 530 units tall respectively. The camera shows 480 by 270,
 so a room covers ten screen widths. Five illustrated panels form the back wall.
 Level coordinates start at the bottom left. X increases rightwards and Y
 increases upwards. The spawn and exit sit on the floor at Y = 36. The
@@ -208,7 +262,8 @@ bedroom bookshelf has a landing surface at Y = 116 + 10 = 126.
 { "kind": "shelf", "x": 291, "y": 116, "w": 98, "h": 10, "solid": false }
 ```
 
-- Use `books`, `box`, `cushion`, `table`, `shelf` or `spring`. A solid
+- Use `books`, `box`, `cushion`, `table`, `shelf`, `spring`, `bookstep`,
+  `stitch` or `handle`. A solid
   platform starts on the floor and blocks movement from the sides. A one-way
   platform with `solid` set to `false` catches a player falling through its top.
 - Add a `spill`, `steam` or `arc` rectangle to `hazards` with the same four
@@ -221,9 +276,9 @@ bedroom bookshelf has a landing surface at Y = 116 + 10 = 126.
   someone needs healing.
 - The final star records `unlocked_at` once so the door can animate. Leave on
   foot at floor height. The next room starts at full health with the same
-  leader, Buddy if awake and the nuggets you carried through. Retrying restores
-  the room's entry nugget count, enemies and loot, including unopened chests.
-  Both retrying and crossing a door clear temporary powers.
+  leader, Buddy if awake and the nuggets you carried through. A doorway
+  retry restores the entry nug count, enemies and loot. Each room has
+  its own flags. Both retrying and crossing a door clear temporary powers.
 
 ## Draw a trail and place treasure
 

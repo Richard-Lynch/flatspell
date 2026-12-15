@@ -3,7 +3,7 @@
 use std::collections::VecDeque;
 
 use crate::{
-    NAMES, WIDTH,
+    HEIGHT, NAMES, WIDTH,
     animation::{Animator, Buddy},
     menu::{Menu, Page},
     route,
@@ -66,6 +66,7 @@ pub struct Session {
     pub boxes: bool,
     pub single_step: bool,
     pub scroll: f32,
+    pub lift: f32,
     /// Start the lock animation only once the party can actually see it.
     pub door_seen: Option<u64>,
     pub companion: Player,
@@ -97,6 +98,7 @@ impl Default for Session {
             boxes: false,
             single_step: false,
             scroll: 0.,
+            lift: 0.,
             door_seen: None,
             trail: default(),
             bursts: default(),
@@ -137,9 +139,38 @@ impl Session {
         }
     }
 
+    /// The ground path fits the original view. Blend in above a normal hop
+    /// and look below the leader during a descent, ahead of the next step.
+    fn view_goal(&self) -> f32 {
+        let p = self.game.player;
+        let rise = ((p.y - 166.) / 56.).clamp(0., 1.);
+        let ease = rise * rise * (3. - 2. * rise);
+        let fall = (-p.vy / 480.).clamp(0., 1.);
+        ((p.y - 111. - 24. * fall) * ease).clamp(0., self.game.room.height - HEIGHT)
+    }
+
+    fn track_height(&mut self) {
+        let feet = self.game.player.y;
+        let goal = self.view_goal();
+        let mut next = self.lift.lerp(goal, 0.145);
+        // The partner follows twelve ticks behind. Reserve space for both
+        // on a long fall, without letting the leader drop under the controls.
+        let mut top = (feet - 178.).max(self.companion.y - 192.);
+        if self.game.buddy {
+            top = top.max(self.buddy.centre.y - 207.);
+        }
+        next = next.max(top).min(feet - 38.);
+        self.lift = if next < 0.25 {
+            0.
+        } else {
+            next.min(self.game.room.height - HEIGHT)
+        };
+    }
+
     pub(crate) fn reset_view(&mut self) {
         self.frame_start = self.game.tick;
         self.new_swing = None;
+        self.lift = self.view_goal();
         self.scroll = (self.game.player.x - 180.).clamp(0., self.game.room.width - WIDTH);
         self.door_seen = None;
         self.buddy = Buddy::at_spawn(&self.game);
@@ -291,6 +322,7 @@ impl Session {
         let old = self.game.player;
         let buddy = self.game.buddy;
         let stars = self.game.stars;
+        let opened = self.game.opened.len();
         let room_index = self.game.room_index;
         self.game
             .step_with_events(action, |event| self.events.push(event));
@@ -304,6 +336,7 @@ impl Session {
             || (self.started && self.game.tick.is_multiple_of(120))
             || self.game.buddy != buddy
             || self.game.stars != stars
+            || self.game.opened.len() != opened
         {
             self.remember();
         }
@@ -411,6 +444,7 @@ impl Session {
         );
         let goal = (p.x - 192.).clamp(0., self.game.room.width - WIDTH);
         self.scroll = self.scroll.lerp(goal, 0.14);
+        self.track_height();
         if self.replay
             && let Some(label) = self.obstacle()
             && Some(label) != previous
@@ -456,10 +490,11 @@ fn follow(trail: &mut VecDeque<Player>, companion: &mut Player, game: &Game) {
         let supported = |x: f32| {
             !delayed.grounded
                 || delayed.y == room.floor
-                || room
-                    .platforms
-                    .iter()
-                    .any(|b| b.top() == delayed.y && x >= b.x - 4. && x <= b.x + b.w + 4.)
+                || room.platforms.iter().any(|b| {
+                    b.top() == delayed.y
+                        && x > b.x - flatspell::PLAYER_WIDTH * 0.5
+                        && x < b.x + b.w + flatspell::PLAYER_WIDTH * 0.5
+                })
         };
         if let Some(&x) = candidates.iter().find(|&&x| fits(x) && supported(x)) {
             target = x;
@@ -468,15 +503,9 @@ fn follow(trail: &mut VecDeque<Player>, companion: &mut Player, game: &Game) {
     let step = (target - companion.x).clamp(-4., 4.);
     delayed.x = companion.x + step;
     delayed.vx = step * 60.;
-    if delayed.grounded {
-        delayed.y = room
-            .platforms
-            .iter()
-            .filter(|b| {
-                b.top() <= delayed.y && b.x <= delayed.x + 5. && b.x + b.w >= delayed.x - 5.
-            })
-            .fold(room.floor, |y, b| y.max(b.top()));
-    }
+    // Follow the actual recorded contact height. Re-sampling at the
+    // smoothed x could teleport the partner to the floor for a single
+    // tick at the edge of a one-way ledge.
     *companion = delayed;
 }
 
@@ -1309,11 +1338,95 @@ mod tests {
     }
 
     #[test]
+    fn the_party_stays_in_view_during_swaps_reversals_and_long_falls() {
+        let mut s = Session::default();
+        s.demo();
+        let mut highest = 0f32;
+        for _ in 0..flatspell::ROOM_COUNT * 2700 {
+            let old = s.lift;
+            let previous = s.game.room_index;
+            s.step();
+            if previous == s.game.room_index {
+                assert!(
+                    (s.lift - old).abs() < 17.,
+                    "Camera jump {} to {} at {:?}",
+                    old,
+                    s.lift,
+                    s.game.player
+                );
+            } else {
+                assert_eq!(s.lift, 0.);
+            }
+            assert!((0. ..=s.game.room.height - HEIGHT).contains(&s.lift));
+            highest = highest.max(s.lift);
+            for p in [s.game.player, s.companion] {
+                assert!(
+                    (21. ..=193.).contains(&(p.y - s.lift)),
+                    "Lost hero at ({}, {}), camera {}",
+                    p.x,
+                    p.y,
+                    s.lift
+                );
+            }
+            if s.game.buddy {
+                assert!(
+                    (30. ..=218.).contains(&(s.buddy.centre.y - s.lift)),
+                    "Lost Buddy at {} from {}",
+                    s.buddy.centre.y,
+                    s.lift
+                );
+            }
+            if s.game.status == Status::Won {
+                break;
+            }
+        }
+        assert!(highest > 210.);
+    }
+
+    #[test]
+    fn an_open_flag_saves_immediately_and_frames_the_same_ledge_on_retry() {
+        let mut s = Session::default();
+        s.reset_view();
+        let at = s.game.room.routes[0].checkpoint;
+        s.game.player.x = at.x;
+        s.game.player.y = at.y;
+        s.game.tick = 24;
+        s.game.buddy = true;
+        s.reset_view();
+        let lift = s.lift;
+        assert!(lift > 120.);
+        s.step();
+        assert_eq!(s.menu.slot.current.as_ref().unwrap().checkpoint(), Some(at));
+        s.pause();
+        for _ in 0..30 {
+            s.step();
+        }
+        assert_eq!(s.lift, lift);
+        s.pause();
+        for tick in 0..100 {
+            s.buttons.held = Input {
+                axis: if tick < 35 { -1. } else { 1. },
+                jump: tick == 0,
+                jump_held: tick < 32,
+                switch: tick == 20,
+                ..default()
+            };
+            s.step();
+            assert!((24. ..=185.).contains(&(s.game.player.y - s.lift)));
+        }
+        assert_eq!(s.game.active, 1);
+        s.retry();
+        assert_eq!(s.lift, lift);
+        assert_eq!(s.game.player.y, at.y);
+        assert_eq!(s.companion.y, at.y);
+    }
+
+    #[test]
     fn replay_resets_tuning_and_reaches_the_final_door() {
         let mut s = Session::default();
         s.game.tuning.gravity = 200.;
         s.demo();
-        for _ in 0..7400 {
+        for _ in 0..flatspell::ROOM_COUNT * 2700 {
             s.step();
             assert!((0.0..=s.game.room.width - WIDTH).contains(&s.scroll));
         }
