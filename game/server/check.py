@@ -152,7 +152,8 @@ def test(start):
         test_slots.interrupt_writer(private)
         with start(live, private) as port:
             test_slots.verify_restart(port, before)
-            test_slots.check_recovery(port, private, before)
+        test_slots.check_recovery(start, live, private, before)
+        with start(live, private) as port:
             env.update(FLATSPELL_TEST_ORIGIN=f"http://{HOST}:{port}")
             subprocess.run(["node", "game/art/test-slot.mjs"], env=env, check=True)
             require(initial == test_slots.storage.SEED.read_bytes(), "Changed the committed starter")
