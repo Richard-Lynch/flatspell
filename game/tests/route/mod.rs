@@ -4,6 +4,10 @@ use flatspell::{Game, Input};
 type Route = (&'static [(f32, f32)], &'static [f32], &'static [(f32, f32)]);
 
 pub fn input(game: &Game) -> Input {
+    plan(game, if game.room_index < 2 { 2 } else { 3 })
+}
+
+pub fn plan(game: &Game, branches: u8) -> Input {
     // Take off at the indicated (surface height, world x). The height makes
     // it possible to pass under an alternative route without jumping twice.
     let (launches, casts, slides): Route = match game.room_index {
@@ -61,7 +65,7 @@ pub fn input(game: &Game) -> Input {
                 (124., 3412.),
                 (87., 3610.),
                 (36., 3932.),
-                (83., 4007.),
+                (83., 4030.),
                 (158., 4340.),
                 (114., 4538.),
             ],
@@ -114,15 +118,44 @@ pub fn input(game: &Game) -> Input {
         _ => panic!("Add a sequence for {}", game.room.name),
     };
     let p = &game.player;
-    let jump = p.grounded
+    let mut jump = p.grounded
         && launches
             .iter()
             .any(|&(height, x)| p.y == height && (x..x + 38.).contains(&p.x));
+
+    // Take the high path whenever we have a sign, unless this is the
+    // under-sofa crossing in the demo. Low routes use a shorter hop.
+    let mut hold = true;
+    for (i, route) in game.room.routes.iter().enumerate() {
+        let sign = route.entry;
+        let climb = branches & (1 << i) != 0;
+        if climb && p.grounded && p.y == sign.y && (p.x - sign.x).abs() < 64. {
+            jump = p.x >= sign.x;
+        }
+        if !climb
+            && (game.room_index == 0 || (game.room_index == 2 && i == 1))
+            && (sign.x..sign.x + 72.).contains(&p.x)
+            && p.y >= sign.y
+        {
+            hold = p.vy > 305.;
+        }
+        for ledge in &route.platforms {
+            if p.grounded
+                && p.y == ledge.top()
+                && (ledge.x - 7. ..=ledge.x + 7. + ledge.w).contains(&p.x)
+            {
+                jump = climb
+                    && ledge.x < route.checkpoint.x
+                    && ledge.top() < route.checkpoint.y
+                    && p.x >= ledge.x + ledge.w - 24.;
+            }
+        }
+    }
     let near = |x: &f32| (*x..*x + 5.).contains(&p.x);
     Input {
         axis: 1.,
         jump,
-        jump_held: jump || p.vy > 0.,
+        jump_held: jump || p.vy > 0. && hold,
         attack: casts.iter().any(near),
         // One press on each approach. Recoil changes the next landing.
         melee: (p.swing.is_none()

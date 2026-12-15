@@ -7,6 +7,16 @@ use flatspell::{Direction, Enemy, EnemyKind, Player, Room, behaviour::Mode};
 use crate::atlas::{ANCHORS, PORTRAIT, Region, actor, bunny, magic, melee, moth, prop, wisp};
 const MINT: Color = Color::srgb(0.54, 1., 0.87);
 
+// Choose the side of the enemy in the viewport. World sprites receive the
+// camera offset together at the end of Frame::room.
+fn alert_offset(feet: f32, camera: f32, rise: f32) -> f32 {
+    if feet - camera + rise > 211. {
+        -19.
+    } else {
+        rise
+    }
+}
+
 struct Label {
     text: String,
     colour: Color,
@@ -151,12 +161,11 @@ impl Frame {
         &mut self,
         art: &Art,
         feet: Vec2,
-        rise: f32,
+        lift: f32,
         facing: f32,
         colour: Color,
         progress: f32,
     ) {
-        let lift = if feet.y + rise > 211. { -19. } else { rise };
         let pop = (std::f32::consts::PI * (progress * 3.).min(1.)).sin();
         let base = feet + Vec2::Y * (lift + 1.6 * pop);
         let scale = 0.94 + 0.22 * pop + 0.13 * progress;
@@ -185,7 +194,7 @@ impl Frame {
         }
     }
 
-    fn enemy(&mut self, art: &Art, e: &Enemy, x: f32, tick: u64) {
+    fn enemy(&mut self, art: &Art, e: &Enemy, x: f32, tick: u64, camera: f32) {
         let (clip, accent, rise) = match e.kind {
             EnemyKind::Bunny => (bunny::HOP, Color::srgb(1., 0.77, 0.22), 22.),
             EnemyKind::Moth => (moth::FLY, Color::srgb(0.43, 1., 0.93), 23.),
@@ -198,7 +207,8 @@ impl Frame {
             match e.mode() {
                 Mode::Warning => {
                     let progress = e.progress();
-                    self.warning(art, vec2(x, e.y), rise, e.facing, accent, progress);
+                    let offset = alert_offset(e.y, camera, rise);
+                    self.warning(art, vec2(x, e.y), offset, e.facing, accent, progress);
                     // Settle into the hop's planted poses as the ears fold back.
                     let load = progress * progress;
                     squash = 0.04 + 0.10 * load;
@@ -280,11 +290,38 @@ impl Frame {
         let room = &g.room;
         let scroll = s.scroll;
         self.background(art, s);
+        // Only the particles on the painted wall stay in the viewport.
+        let first = self.pictures.len();
+        self.visitors(art, s);
         self.fixtures(art, s);
+        for route in &room.routes {
+            let at = route.entry;
+            if crate::effects::visible(at.x - scroll, 28.) {
+                self.tile(art, prop::TRAIL, at.x - scroll + 12., at.y + 11.5, 23., 23.);
+            }
+            let c = route.checkpoint;
+            if crate::effects::visible(c.x - scroll, 56.) {
+                let live = g.checkpoint() == Some(c);
+                if live {
+                    let pulse = 0.52 + 0.14 * (g.tick as f32 * 0.09).sin();
+                    self.tile(art, prop::GLOW, c.x - scroll - 27., c.y + 17., 46., 46.)
+                        .color = MINT.with_alpha(pulse);
+                }
+                self.tile(
+                    art,
+                    if live { prop::CHECKPOINT } else { prop::FURLED },
+                    c.x - scroll - 27.,
+                    c.y + 14.,
+                    28.,
+                    28.,
+                );
+            }
+        }
 
         if g.buddy || room.buddy.is_some() {
             let buddy = s.buddy;
             let mut centre = buddy.centre - vec2(scroll, 0.);
+            centre.y = centre.y.min(s.lift + 209.);
             if buddy.perched() {
                 // The sofa is part of the more slowly scrolling back wall.
                 centre.x += scroll * crate::stage::PARALLAX;
@@ -303,7 +340,7 @@ impl Frame {
                 continue;
             }
             self.floor_shadow(art, room, vec2(e.x, e.y), scroll, 21.);
-            self.enemy(art, e, x, g.tick);
+            self.enemy(art, e, x, g.tick, s.lift);
         }
         // Keep the heroes readable inside every landing and pickup flash.
         self.impacts(art, s);
@@ -333,6 +370,9 @@ impl Frame {
                 self.tile(art, prop::SPARK, at.x, at.y, size, size * 1.3)
                     .color = b.colour.with_alpha(b.colour.alpha() * (1. - u));
             }
+        }
+        for (_, transform) in &mut self.pictures[first..] {
+            transform.translation.y -= s.lift;
         }
     }
 
@@ -542,15 +582,23 @@ fn warning_ink_clears_the_enemy_and_hud_throughout_the_pop() {
         previews: vec![],
     };
     let mut frame = Frame::default();
-    for (feet, rise) in [(36., 22.), (188., 23.), (203., 30.)] {
+    for (feet, camera, rise) in [
+        (36., 0., 22.),
+        (188., 0., 23.),
+        (203., 0., 30.),
+        (200., 170., 30.),
+        (311., 110., 23.),
+    ] {
+        let offset = alert_offset(feet, camera, rise);
         for tick in 0..=24 {
-            frame.warning(&art, vec2(120., feet), rise, -1., MINT, tick as f32 / 24.);
+            frame.warning(&art, vec2(120., feet), offset, -1., MINT, tick as f32 / 24.);
             // Only the soft halo can touch the silhouette.
             assert!(frame.pictures.len() > 1);
             for (sprite, pose) in frame.pictures.drain(..).skip(1) {
                 let y = pose.translation.y;
                 let radius = sprite.custom_size.unwrap().length() * 0.5;
-                assert!(y + radius < 231.);
+                assert!(y + radius - camera < 231.);
+                assert!(y - radius - camera > 26.);
                 assert!(y + radius < feet || y - radius > feet + rise - 6.);
             }
         }

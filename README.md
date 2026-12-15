@@ -11,8 +11,9 @@ Collect three stars in each room to unlock the next door.
 A small, single-player 2.5D platformer built with Rust and Bevy. Switch the lead
 at any time. The other character follows your path and you share five hearts.
 The bedroom, lounge and kitchen are a first playable layout for a larger apartment.
-Each room now spans ten screens. Cast near the lounge sofa to wake Brush Buddy. Once he joins, each star
-can restore one lost heart.
+The rooms span ten screens each. Follow the teal signs for [optional climbs](docs/gameplay.md#take-the-high-road)
+or stick to the lower route. Cast near the lounge sofa to wake Brush Buddy.
+Once he joins, each star can restore one lost heart.
 
 ## Play
 
@@ -88,7 +89,9 @@ the conversation and Escape skips it. Try the Lounge again once Brush Buddy join
 
 Hold jump for a higher arc. Press into a solid side to slow your fall, then
 press jump again to kick away from the wall. Thin shelves let you jump up
-through them. Doors are checkpoints. Retrying restores the current room.
+through them. Open a chest beside a folded flag to set a checkpoint.
+**Retry** returns you to your last raised flag in this room, or to the
+door if you haven’t raised one yet.
 
 Richie lobs a bouncing D20 that bursts on contact. Iulia's magic missile
 travels in a straight line. Open a chest to increase the blast radius or pierce

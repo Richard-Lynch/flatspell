@@ -103,11 +103,15 @@ def save(raw, expected, first):
                     return Response(status_code=204, headers={"ETag": expected})
                 # Preserve a working backup if the current slot has become unreadable.
                 try:
-                    validate(row[1])
+                    previous = validate(row[1])
                 except HTTPException as exc:
                     if exc.status_code == 422:
                         raise HTTPException(409, "Recover the previous save before replacing it") from None
                     raise
+                # GET can expand an older layout in memory. Saving that
+                # same progress must leave the existing backup untouched.
+                if previous == payload:
+                    return Response(status_code=204, headers={"ETag": expected})
                 conn.execute("INSERT OR REPLACE INTO saves VALUES ('backup', ?, ?)", row)
             revision = token_hex(16)
             conn.execute("INSERT OR REPLACE INTO saves VALUES ('current', ?, ?)", (revision, payload))

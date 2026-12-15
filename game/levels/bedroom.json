@@ -1,6 +1,7 @@
 {
   "name": "Bedroom",
   "width": 4800,
+  "height": 518,
   "floor": 36,
   "spawn": 65,
   "exit": 4744,
@@ -114,5 +115,59 @@
     { "x": 4385, "y": 141, "count": 3, "spacing": 18, "arc": 10, "rise": 19 },
     { "x": 4503, "y": 175, "count": 6, "spacing": 20, "arc": 14, "rise": -34 },
     { "x": 4625, "y": 114, "count": 3, "spacing": 19 }
+  ],
+  "routes": [
+    {
+      "name": "The book ladder",
+      "entry": { "x": 1455, "y": 127 },
+      "checkpoint": { "x": 1770, "y": 296 },
+      "landing": { "x": 2060, "y": 88 },
+      "platforms": [
+        { "kind": "bookstep", "x": 1520, "y": 174, "w": 66, "h": 14, "solid": false },
+        { "kind": "bookstep", "x": 1614, "y": 229, "w": 79, "h": 14, "solid": false },
+        { "kind": "bookstep", "x": 1720, "y": 282, "w": 100, "h": 14, "solid": false },
+        { "kind": "bookstep", "x": 1830, "y": 217, "w": 64, "h": 14, "solid": false },
+        { "kind": "bookstep", "x": 1912, "y": 146, "w": 72, "h": 14, "solid": false }
+      ],
+      "rewards": [
+        { "kind": "chest", "x": 1770, "y": 308 },
+        { "kind": "heart", "x": 1808, "y": 311 }
+      ],
+      "trails": [
+        { "x": 1479, "y": 174, "count": 3, "spacing": 35, "arc": 21, "rise": 35 },
+        { "x": 1586, "y": 235, "count": 3, "spacing": 31, "arc": 21, "rise": 29 },
+        { "x": 1693, "y": 290, "count": 3, "spacing": 16, "arc": 21, "rise": 27 },
+        { "x": 1833, "y": 310, "count": 3, "spacing": 18, "arc": 9, "rise": -57 },
+        { "x": 1907, "y": 245, "count": 3, "spacing": 18, "arc": 9, "rise": -63 },
+        { "x": 1996, "y": 174, "count": 3, "spacing": 19, "arc": 9, "rise": -68 }
+      ]
+    },
+    {
+      "name": "Moonlit library",
+      "entry": { "x": 2350, "y": 172 },
+      "checkpoint": { "x": 2698, "y": 340 },
+      "landing": { "x": 3100, "y": 82 },
+      "platforms": [
+        { "kind": "bookstep", "x": 2413, "y": 214, "w": 67, "h": 14, "solid": false },
+        { "kind": "bookstep", "x": 2524, "y": 266, "w": 91, "h": 14, "solid": false },
+        { "kind": "bookstep", "x": 2650, "y": 326, "w": 102, "h": 14, "solid": false },
+        { "kind": "bookstep", "x": 2778, "y": 281, "w": 85, "h": 14, "solid": false },
+        { "kind": "bookstep", "x": 2872, "y": 210, "w": 76, "h": 14, "solid": false },
+        { "kind": "bookstep", "x": 2965, "y": 138, "w": 60, "h": 14, "solid": false }
+      ],
+      "rewards": [
+        { "kind": "chest", "x": 2698, "y": 352 },
+        { "kind": "magnet", "x": 2740, "y": 355 }
+      ],
+      "trails": [
+        { "x": 2374, "y": 219, "count": 3, "spacing": 34, "arc": 21, "rise": 30 },
+        { "x": 2480, "y": 275, "count": 3, "spacing": 42, "arc": 21, "rise": 26 },
+        { "x": 2615, "y": 327, "count": 3, "spacing": 19, "arc": 21, "rise": 34 },
+        { "x": 2765, "y": 354, "count": 3, "spacing": 18, "arc": 9, "rise": -37 },
+        { "x": 2876, "y": 309, "count": 3, "spacing": 18, "arc": 9, "rise": -63 },
+        { "x": 2961, "y": 238, "count": 3, "spacing": 18, "arc": 9, "rise": -64 },
+        { "x": 3037, "y": 166, "count": 3, "spacing": 19, "arc": 9, "rise": -66 }
+      ]
+    }
   ]
 }

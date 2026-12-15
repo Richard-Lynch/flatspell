@@ -122,6 +122,10 @@ lint: lint-game ## game and template linters
 game-check: lint-game test build web ## native and WebGL checks for the game
 check: game-check ## full template and game gate
 	python3 tools/dev.py run make check-core
+HOST_TARGETS += test-climbs
+.PHONY: test-climbs
+test-climbs: build ## climb, swap and descend at two native viewport sizes
+	python3 game/tools/smoke.py climbs
 test-native: build ## replay the level solution in the native client and capture frames
 	python3 game/tools/smoke.py native
 preview: test-native ## refresh the README screenshot from a passing playthrough
@@ -138,7 +142,13 @@ smoke-web: ## exercise the current static site without rebuilding
 	cd game/art && node test-web.mjs
 	cd game && cargo run --locked --no-default-features --target-dir ../data/sim --example exchange -- verify
 verify: check test-deploy test-native test-gallery test-web test-remote ## all checks including both GPU runs
-	$(MAKE) check-crossings
+	$(MAKE) check-crossings check-climbs
+HOST_TARGETS += check-climbs preview-climbs
+.PHONY: check-climbs preview-climbs
+check-climbs: ## compare five native and WebGL poses at both window sizes
+	cd game/art && node check-climbs.mjs
+preview-climbs: ## refresh the route previews after test-climbs, test-web and test-paths
+	cd game/art && node check-climbs.mjs --publish
 HOST_TARGETS += preview-sneak check-crossings
 .PHONY: preview-sneak check-crossings
 preview-sneak: ## assemble motion sheets after test-native, test-gallery and test-web

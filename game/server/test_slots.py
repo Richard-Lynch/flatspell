@@ -22,7 +22,8 @@ def client(port):
             conn.request(method, path, body=body, headers={**config, **headers})
             result = conn.getresponse()
             data = result.read()
-            require(result.status in (status if isinstance(status, tuple) else (status,)), f"{method} {path} got {result.status}, wanted {status}")
+            require(result.status in (status if isinstance(status, tuple) else (status,)), f"{method} {path} got {result.status}, wanted {status}"
+                    + (f" {data[:100]!r}" if result.status >= 500 else ""))
             require("no-store" in result.getheader("Cache-Control", ""), "Cacheable save response")
             return data, result.getheader("ETag")
         finally:
@@ -140,20 +141,44 @@ os._exit(17)
     print("Interrupted a test writer before its commit.")
 
 
-def check_recovery(port, private, state):
+def check_recovery(start, live, private, state):
+    # Recreate files between launches. Writing through the host while Docker
+    # has the SQLite bind mount open can race journal propagation on macOS.
     path = Path(private) / "flatspell.sqlite3"
-    request = client(port)
     (current, revision), (backup, tag) = state
+    # Simulate updating the server with a live run from before the climbs.
+    legacy = (Path(__file__).resolve().parents[1] / "tests/fixtures/lounge-0.1.15.json").read_bytes().rstrip()
+    with storage.database(path) as db, db:
+        db.execute("UPDATE saves SET payload=? WHERE slot='current'", (legacy,))
+    with start(live, private) as port:
+        request = client(port)
+        upgraded, token = request("GET")
+        require(token == revision and json.loads(upgraded)["layout"] != json.loads(legacy)["layout"],
+                "Expected an in-memory layout upgrade")
+        for same in (upgraded, legacy):
+            _, unchanged = request("PUT", body=same, status=204, **{"If-Match": revision})
+            require(unchanged == revision and request("GET") == (upgraded, revision),
+                    "Uploading the same progress changed its revision")
+            require(request("GET", "/api/save/backup") == (backup, tag),
+                    "Uploading migrated progress displaced the older backup")
+    with storage.database(path) as db, db:
+        require(db.execute("SELECT payload FROM saves WHERE slot='current'").fetchone()[0] == legacy,
+                "An unchanged save rewrote the original file")
+        db.execute("UPDATE saves SET payload=? WHERE slot='current'", (current,))
+    print("Legacy and upgraded uploads preserved both SQLite slots and revisions.")
+
     for key, clean in [("current", current), ("backup", backup)]:
         with storage.database(path) as db, db:
             db.execute("UPDATE saves SET payload=? WHERE slot=?", (b"{}",key))
-        if key == "current":
-            request("GET", status=422)
-            request("PUT", body=backup, status=409, **{"If-Match": revision})
-            require(request("GET","/api/save/backup") == (backup, tag), "Lost readable backup")
-        else:
-            request("GET","/api/save/backup", status=422)
-            require(request("GET") == (current, revision), "Lost readable current slot")
+        with start(live, private) as port:
+            request = client(port)
+            if key == "current":
+                request("GET", status=422)
+                request("PUT", body=backup, status=409, **{"If-Match": revision})
+                require(request("GET","/api/save/backup") == (backup, tag), "Lost readable backup")
+            else:
+                request("GET","/api/save/backup", status=422)
+                require(request("GET") == (current, revision), "Lost readable current slot")
         with storage.database(path) as db, db:
             db.execute("UPDATE saves SET payload=? WHERE slot=?", (clean,key))
     print("Both slots remain independently recoverable.")

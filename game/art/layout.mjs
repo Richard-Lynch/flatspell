@@ -60,6 +60,7 @@ export const propNames = [
   'glow','shadow','marker','portrait','leaf','bubble','empty-star','empty-heart',
   'pill','badge','key','panel','arrow','shade','disc','gem',
   'die','flower',
+  'bookstep','stitch','handle','trail','checkpoint','furled',
 ];
 // Layout and display size are independent of the brushes' logical drawing grid.
 const quality = JSON.parse(readFileSync(new URL('./quality.json',import.meta.url)));

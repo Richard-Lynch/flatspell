@@ -109,8 +109,11 @@ fn main() {
             smoke::visitors::install(&mut app);
         } else if std::env::args().any(|arg| arg == "--melee") {
             smoke::melee::install(&mut app);
-        } else if std::env::args().any(|arg| arg == "--sneak") {
-            smoke::sneak::install(&mut app);
+        } else if let Some(scene) = ["sneak", "climb-small", "climb-large"]
+            .into_iter()
+            .find(|name| std::env::args().any(|arg| arg.strip_prefix("--") == Some(*name)))
+        {
+            smoke::keys::install(&mut app, scene);
         } else if std::env::args().any(|arg| arg == "--opening") {
             smoke::opening::install(&mut app);
         } else {

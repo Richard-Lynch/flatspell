@@ -1244,7 +1244,13 @@
         {"name": "disc", "rect": [1562, 782, 256, 256]},
         {"name": "gem", "rect": [1822, 782, 256, 256]},
         {"name": "die", "rect": [2, 1042, 256, 256]},
-        {"name": "flower", "rect": [262, 1042, 256, 256]}
+        {"name": "flower", "rect": [262, 1042, 256, 256]},
+        {"name": "bookstep", "rect": [522, 1042, 256, 256]},
+        {"name": "stitch", "rect": [782, 1042, 256, 256]},
+        {"name": "handle", "rect": [1042, 1042, 256, 256]},
+        {"name": "trail", "rect": [1302, 1042, 256, 256]},
+        {"name": "checkpoint", "rect": [1562, 1042, 256, 256]},
+        {"name": "furled", "rect": [1822, 1042, 256, 256]}
       ]
     }
   ],
@@ -2683,7 +2689,13 @@
     "disc",
     "gem",
     "die",
-    "flower"
+    "flower",
+    "bookstep",
+    "stitch",
+    "handle",
+    "trail",
+    "checkpoint",
+    "furled"
   ],
   "scenes": [
     "bedroom",

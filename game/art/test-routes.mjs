@@ -81,10 +81,71 @@ try {
       assert(still,'Patrol timing changed a reserved zone');
     }
   }
+  // Climbs are read-only room geometry. Project their pins back to feet coordinates
+  // through the actual SVG transforms, including after panning above the lower view.
+  const focus = key => page.locator('[data-focus="'+key+'"]');
+  const map = at('map');
+  const camera = () => at('world').evaluate(node=>node.getAttribute('transform'));
+  let climbs = 0;
+  async function checkClimbs({routes=[],height}) {
+    assert.equal(await at('climbs').isHidden(),!routes.length);
+    const lower = await camera();
+    for (const [i,route] of routes.entries()) {
+      await at('climb').selectOption({index:i});
+      await focus('climb').click();
+      const detail = await at('inspect').innerText();
+      assert(detail.includes('Rise '+(route.checkpoint.y-route.entry.y)));
+      assert(detail.includes('Drop '+(route.checkpoint.y-route.landing.y)));
+      assert(detail.includes('Ceiling '+height));
+      const group = at('world').locator('[data-climb]').nth(i);
+      assert.equal(await group.locator('rect').count(),route.platforms.length);
+      assert.equal(await group.locator('[data-sign]').count(),2);
+      const pickups = (route.trails ?? []).reduce((total,t)=>total+t.count,route.rewards?.length ?? 0);
+      assert.equal(await group.locator('[data-loot]').count(),pickups);
+      const pins = await map.evaluate(async (map,index)=>{
+        const geometry = map.querySelectorAll('[data-climb]')[index];
+        await Promise.all([...geometry.querySelectorAll('image')].map(sprite=>{
+          const image = new Image();
+          image.src = sprite.href.baseVal;
+          return image.decode();
+        }));
+        const box = map.getBoundingClientRect(), world = map.querySelector('#world').getScreenCTM().inverse();
+        return [...map.querySelectorAll('[data-mark]')].map(pin=>{
+          const pt = new DOMPoint().matrixTransform(pin.getScreenCTM()).matrixTransform(world);
+          const rect = pin.getBoundingClientRect();
+          return {key:pin.dataset.mark,x:pt.x,y:-pt.y,visible:rect.left>=box.left && rect.right<=box.right &&
+            rect.top>=box.top && rect.bottom<=box.bottom};
+        });
+      },i);
+      assert.deepEqual(pins.map(p=>p.key),['entry','checkpoint','landing']);
+      for (const {key,x,y,visible} of pins) {
+        assert(visible && Math.hypot(x-route[key].x,y-route[key].y)<.02,route.name+' / '+key);
+      }
+      if (!climbs++) await page.screenshot({path:fileURLToPath(new URL('../../logs/paths-climb.png',import.meta.url))});
+      await focus('checkpoint').press('Enter');
+      assert((await at('inspect').innerText()).includes('Y '+route.checkpoint.y));
+      if (height>270 && route.checkpoint.y>270) {
+        assert(await at('ruler').evaluate(g=>[...g.children].some(t=>t.getAttribute('x')==='19' && Number(t.textContent)>270)));
+        const high = await camera();
+        await map.press('ArrowDown');
+        const down = await camera();
+        assert.notEqual(down,high);
+        const box = await map.boundingBox();
+        await page.mouse.move(box.x+75,box.y+75);
+        await page.mouse.down();
+        await page.mouse.move(box.x+75,box.y+107,{steps:3});
+        await page.mouse.up();
+        assert.notEqual(await camera(),down);
+      }
+      await click('fit');
+      assert.equal(await camera(),lower,'Fit path did not return to the original patrol');
+    }
+  }
   let count = 0;
   for (const room of rooms) {
     await at('room').selectOption(room);
     await checkZones(room);
+    await checkClimbs(levels.find(l=>l.name===room));
     const paths = original.rooms[room].paths;
     assert.deepEqual(await options('path'),Object.keys(paths));
     for (const [name,path] of Object.entries(paths)) {
@@ -106,6 +167,8 @@ try {
       count++;
     }
   }
+
+  assert.deepEqual(await save(),original,'Inspecting a climb changed the patrol book');
 
   // Use a short, deterministic path to check both modes, stops and loop closure.
   const room = rooms[0], key = Object.keys(original.rooms[room].paths)[0];
@@ -165,6 +228,28 @@ try {
   route.points[1].y = moved;
   const edited = await save();
   assert.deepEqual(edited,fixture);
+  // Editing, dragging and import must all respect the actual room ceiling.
+  const ceiling = levels.find(l=>l.name===room).height;
+  await edit(field(2,'y'),ceiling+1);
+  assert.equal(await field(2,'y').inputValue(),String(moved));
+  await edit(field(2,'y'),ceiling-10);
+  const high = await save();
+  assert.equal(high.rooms[room].paths[key].points[1].y,ceiling-10);
+  const start = await pin.boundingBox();
+  await page.mouse.move(start.x+start.width/2,start.y+start.height/2);
+  await page.mouse.down();
+  await page.mouse.move(start.x+start.width/2,start.y-24,{steps:3});
+  await page.mouse.up();
+  assert.equal(await field(2,'y').inputValue(),String(ceiling));
+  await click('undo');
+  await click('undo');
+  assert.deepEqual(await save(),edited);
+  await upload(high);
+  await page.getByText('Imported new.json').waitFor();
+  assert.deepEqual(await save(),high);
+  await upload(edited);
+  await page.getByText('Imported new.json').waitFor();
+  assert.deepEqual(await save(),edited);
   const broken = structuredClone(edited);
   broken.rooms[room].paths[key].points[0].x++;
   await upload(broken);
@@ -201,9 +286,10 @@ try {
     assert.deepEqual(await save(),original);
   }
   await page.setViewportSize({width:375,height:810});
+  if (await at('climbs').isVisible()) await focus('climb').click();
   assert(await page.evaluate(()=>document.body.scrollWidth <= innerWidth),'Mobile overflow');
   assert.deepEqual(errors,[]);
-  console.log('Offline editor passed '+count+' paths, hazard bounds, timing, pointer and keyboard edits, undo and lossless transfers.');
+  console.log('Offline editor passed '+count+' paths, '+climbs+' climbs, hazard bounds, timing, pointer and keyboard edits, undo and lossless transfers.');
 } finally {
   await browser.close();
 }

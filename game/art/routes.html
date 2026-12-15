@@ -42,6 +42,17 @@
     #map { display:block; width:100%; height:clamp(305px,42vh,415px); background:radial-gradient(ellipse at 46% 57%,#54325a,#21182f);
       touch-action:none; cursor:grab; user-select:none; border-block:1px solid #493455 }
     #map:active { cursor:grabbing }
+    #map:focus-visible { outline-offset:-4px }
+    #climbs:not([hidden]) { display:flex; flex-wrap:wrap; align-items:center; padding:0 18px 14px; gap:8px }
+    #climb { flex:1 1 130px; min-width:0; width:auto; max-width:100%; font-size:.91rem }
+    #climbs button { display:flex; align-items:center; gap:5px; font-size:.86rem; padding:.5em .68em }
+    #climbs nav { gap:6px }
+    #climbs button[aria-pressed=true] { border-color:var(--mint); background:var(--night) }
+    #climbs [data-focus=entry] { color:#89d8ff }
+    #climbs [data-focus=checkpoint] { color:var(--gold) }
+    #climbs [data-focus=landing] { color:var(--mint) }
+    #climbs img { width:1.4em; height:1.4em }
+    #marks text { text-anchor:middle; font-size:16px; font-weight:850 }
     #pins g { cursor:move }
     #pins g:first-child { cursor:pointer }
     #pins text { pointer-events:none; fill:var(--ink); font-size:13px; font-weight:800 }
@@ -55,7 +66,8 @@
     #play:hover { background:#b9ffe2 }
     #scrub { padding:0; accent-color:var(--mint); margin:0; flex:1 }
     #time { font-size:.89rem; white-space:nowrap }
-    #hint { padding:0 18px 17px }
+    #hint,#inspect { padding:0 18px 17px }
+    #map.inspecting :is(#base,#line,#pins,#sprite) { opacity:.25; pointer-events:none }
     .rail { display:grid; gap:14px }
     #edit { display:flex; flex-wrap:wrap; gap:9px; align-items:center }
     #add { color:var(--mint) }
@@ -87,8 +99,11 @@
       .transport,.bar,.rail { padding:12px; gap:9px }
       #time { font-size:.8rem }
       #play { min-width:68px; font-size:.9rem }
-      #hint { padding:0 12px 14px }
+      #hint,#inspect { padding:0 12px 14px }
       #map { height:265px }
+      #climbs:not([hidden]) { padding:0 12px 12px }
+      #climbs nav { width:100% }
+      #climbs nav button { flex:1 1 auto; justify-content:center; padding-inline:.3em; font-size:.81rem }
     }
   </style>
 </head>
@@ -118,7 +133,16 @@
           <button id="in" aria-label="Zoom in">+</button>
         </nav>
       </div>
-      <svg id="map" role="img" aria-labelledby="actor" aria-describedby="drag hint" xmlns="http://www.w3.org/2000/svg">
+      <div id="climbs" hidden>
+        <select id="climb" aria-label="Optional climb"></select>
+        <button data-focus="climb">Fit climb</button>
+        <nav aria-label="Climb landmarks">
+          <button data-focus="entry"><span aria-hidden="true">↑</span> Entry</button>
+          <button data-focus="checkpoint"><img id="chest" alt="">Checkpoint</button>
+          <button data-focus="landing"><span aria-hidden="true">✓</span> Landing</button>
+        </nav>
+      </div>
+      <svg id="map" tabindex="0" role="img" aria-labelledby="actor" aria-describedby="drag hint inspect" xmlns="http://www.w3.org/2000/svg">
         <defs>
           <pattern id="grid" patternUnits="userSpaceOnUse"><path fill="none" stroke="#ddc9ff22"/></pattern>
           <pattern id="boards" patternUnits="userSpaceOnUse"><image preserveAspectRatio="none"/></pattern>
@@ -131,6 +155,7 @@
         <g id="ruler" text-anchor="middle" fill="#dacbe3" font-size="11" font-weight="600"></g>
         <polyline id="base" fill="none" stroke="#20132c" stroke-width="8" stroke-linejoin="round"/>
         <polyline id="line" fill="none" stroke="#ffcd7c" stroke-width="3" stroke-dasharray="8 5" stroke-linecap="round"/>
+        <g id="marks" pointer-events="none"></g>
         <g id="pins" text-anchor="middle"></g>
         <g id="sprite" pointer-events="none"></g>
       </svg>
@@ -140,6 +165,7 @@
         <output id="time" aria-live="off"></output>
       </div>
       <p id="hint"></p>
+      <p id="inspect" role="status" hidden></p>
     </section>
     <section class="rail" aria-labelledby="points">
       <div class="row"><h2 id="points">Waypoints</h2><button id="undo" disabled>Undo</button></div>
@@ -150,7 +176,7 @@
         </table>
       </div>
       <div id="edit"><button id="add">+ Add after</button><button id="remove">Delete point</button></div>
-      <p id="drag">Drag a point to move it or drag the map to pan. Point 1 stays at the spawn.</p>
+      <p id="drag">Drag a point to move it. Point 1 stays at the spawn. Drag the map or focus it and use the arrow keys to pan.</p>
     </section>
   </div>
   <footer>
@@ -171,6 +197,10 @@ const height = () => map.clientHeight;
 let book, room, path, clip, selected, drag, cx, cy, scale, samples;
 let clock = 0, playing = false, last, segments, duration, changed = false;
 const historyStack = [];
+const topY = level => level.height;
+const landmarks = ['entry','checkpoint','landing'];
+const climb = () => room.routes?.[el('climb').selectedIndex];
+let view = 'path';
 
 function status(text,error=false) {
   el('status').textContent = text;
@@ -190,7 +220,7 @@ function validate(data) {
       if (!name || !spawn || !clips[spawn.kind] || !['reverse','loop'].includes(p.mode) ||
           !between(p.speed,8,144) || !Array.isArray(p.points) || !between(p.points.length,2,32) ||
           p.points[0].x !== spawn.x || p.points[0].y !== spawn.y ||
-          !p.points.every(q => between(q.x,0,level.width) && between(q.y,level.floor,270) &&
+          !p.points.every(q => between(q.x,0,level.width) && between(q.y,level.floor,topY(level)) &&
             Number.isInteger(q.wait ?? 0) && between(q.wait ?? 0,0,600))) {
         throw Error('Check the spawn and points for ' + level.name + ' / ' + name);
       }
@@ -217,6 +247,9 @@ function openBook(data) {
 function openRoom(name,index) {
   room = levels.find(l => l.name === el('room').value);
   const paths = book.rooms[room.name].paths;
+  const routes = room.routes ?? [];
+  el('climbs').hidden = !routes.length;
+  el('climb').replaceChildren(...routes.map((route,i) => new Option(route.name,i)));
   el('path').replaceChildren(...Object.keys(paths).map(key => new Option(key,key)));
   if (name) el('path').value = name;
   openPath(index);
@@ -288,33 +321,101 @@ function buildWorld() {
     svg(group,'rect',{...bounds,fill:'url(#reserved)',stroke:colour,'stroke-width':1.6,
       'vector-effect':'non-scaling-stroke'});
   }
-  function tile({x,y,w,h,kind,solid},hazard) {
+  function tile({x,y,w,h,kind,solid},hazard,parent='world') {
     const key = hazard ? 'fixtures-'+kind+'-1' : kind === 'spring' ? 'fixtures-cap-1' : kind;
     const rect = {x,y:-y-h,width:w,height:h};
-    if (images[key]) svg('world','image',{...rect,href:images[key],preserveAspectRatio:'none',opacity:.75});
-    svg('world','rect',{...rect,fill:hazard?'#ff6c8322':'#dec4ff0d',stroke:hazard?'#ff99a5':'#dfcfff',
+    if (images[key]) svg(parent,'image',{...rect,href:images[key],preserveAspectRatio:'none',opacity:.75});
+    svg(parent,'rect',{...rect,fill:hazard?'#ff6c8322':'#dec4ff0d',stroke:hazard?'#ff99a5':'#dfcfff',
       'stroke-dasharray':hazard||!solid?'4 2':'none','vector-effect':'non-scaling-stroke'});
   }
   room.platforms.forEach(p=>tile(p,false));
   room.hazards.forEach(h=>typeof h.kind === 'string' ? tile(h,true) : timed(h));
+  for (const [i,route] of (room.routes ?? []).entries()) {
+    const group = svg('world','g',{'data-climb':i});
+    svg(group,'title',{}).textContent = route.name;
+    route.platforms.forEach(p=>tile(p,false,group));
+    for (const [name,point,left,size] of [['trail',route.entry,-12,23],['checkpoint',route.checkpoint,27,28]]) {
+      svg(group,'image',{'data-sign':name,x:point.x-left-size/2,y:-point.y-size,
+        width:size,height:size,href:images[name]});
+    }
+    function reward({kind,x,y}) {
+      const size = {nug:12,chest:28,star:24,heart:17,magnet:20}[kind];
+      svg(group,'image',{'data-loot':kind,x:x-size/2,y:-y-size/2,width:size,height:size,
+        href:images['loot-'+kind+'-1']});
+    }
+    (route.rewards ?? []).forEach(reward);
+    // NugTrail::points in level.rs uses the same normalised parabolic lift.
+    for (const {x,y,count,spacing,rise=0,arc=0} of route.trails ?? []) {
+      for (let n=0;n<count;n++) {
+        const t = n/Math.max(1,count-1);
+        reward({kind:'nug',x:x+n*spacing,y:y+t*rise+4*arc*t*(1-t)});
+      }
+    }
+  }
 }
-function fit() {
+// Keep landmark pins legible at every zoom. Their tips mark authored feet positions.
+function markers() {
+  el('marks').replaceChildren();
+  const route = climb();
+  if (!route) return;
+  for (const key of landmarks) {
+    const {x,y} = route[key];
+    const colour = {entry:'#89d8ff',checkpoint:'#ffcd7c',landing:'#94f0ce'}[key];
+    const node = svg('marks','g',{'data-mark':key,transform:'translate('+sx(x)+' '+sy(y)+')'});
+    if (key==='checkpoint') {
+      // Keep the chest visible inside the checkpoint ring.
+      svg(node,'circle',{cy:-12*scale,r:Math.max(14,16*scale),fill:'none',stroke:colour,'stroke-width':2});
+    } else {
+      svg(node,'path',{d:'M0 0 L-10 -15 A12 12 0 1 1 10 -15 Z',fill:'#241934',stroke:colour,'stroke-width':2});
+      svg(node,'text',{y:-16,fill:colour}).textContent = key==='entry' ? '↑' : '✓';
+    }
+  }
+}
+function fit(target='path') {
+  const route = climb();
+  view = route ? target : 'path';
+  const inspecting = view !== 'path';
+  map.classList.toggle('inspecting',inspecting);
+  el('hint').hidden = inspecting;
+  el('inspect').hidden = !inspecting;
+  for (const button of el('climbs').querySelectorAll('button')) {
+    button.setAttribute('aria-pressed',button.dataset.focus === view);
+  }
+  let points = samples ?? path.points.map(p=>[p.x,p.y]);
+  if (inspecting) {
+    play(false);
+    const spot = view === 'climb' ? null : route[view];
+    if (spot) points = [[spot.x,spot.y]];
+    else {
+      const box = el('world').querySelectorAll('[data-climb]')[el('climb').selectedIndex].getBBox();
+      points = [[box.x,-box.y],[box.x+box.width,-box.y-box.height],
+        ...landmarks.map(key=>[route[key].x,route[key].y])];
+    }
+    const detail = spot ? 'X '+spot.x+' · Y '+spot.y
+      : 'Rise '+(route.checkpoint.y-route.entry.y)+' · Drop '+(route.checkpoint.y-route.landing.y)
+        +' · Ceiling '+topY(room);
+    el('inspect').textContent = route.name+' · '+detail+' · Fit path returns to the patrol.';
+  }
   let left = Infinity, low = Infinity, right = -Infinity, high = -Infinity;
-  for (const [x,y] of samples ?? path.points.map(p=>[p.x,p.y])) {
+  for (const [x,y] of points) {
     left = Math.min(left,x);
     right = Math.max(right,x);
     low = Math.min(low,y);
     high = Math.max(high,y);
   }
   cx = (left+right)/2;
-  cy = (low+high)/2 + 24;
-  scale = Math.min(width()/Math.max(265,right-left+94),height()/Math.max(146,high-low+106));
+  cy = (low+high)/2 + (inspecting ? 0 : 24);
+  scale = inspecting
+    ? Math.min((width()-74)/Math.max(210,right-left),(height()-92)/Math.max(115,high-low))
+    : Math.min(width()/Math.max(265,right-left+94),height()/Math.max(146,high-low+106));
   viewport();
 }
 function viewport() {
   const halfW = width()/scale/2, halfH = height()/scale/2;
   cx = clamp(cx,Math.min(halfW-24,room.width/2),Math.max(room.width-halfW+24,room.width/2));
-  cy = clamp(cy,Math.min(halfH,135),Math.max(310-halfH,135));
+  const ceiling = topY(room);
+  cy = clamp(cy,Math.min(halfH,ceiling/2),Math.max(ceiling+40-halfH,ceiling/2));
+  markers();
   el('world').setAttribute('transform','translate('+sx(0)+' '+sy(0)+') scale('+scale+')');
   const step = scale > 2.5 ? 20 : scale > 1.1 ? 40 : scale > .45 ? 100 : 400;
   const size = step*scale, grid = el('grid');
@@ -327,7 +428,7 @@ function viewport() {
   for (let x=0;x<=room.width;x+=step) {
     if (sx(x)>18 && sx(x)<width()-18) svg('ruler','text',{x:sx(x),y:18}).textContent = x;
   }
-  for (let y=0;y<=270;y+=step) {
+  for (let y=0;y<=ceiling;y+=step) {
     if (sy(y)>34 && sy(y)<height()-10) svg('ruler','text',{x:19,y:sy(y)+4}).textContent = y;
   }
   el('out').disabled = scale <= width()/room.width;
@@ -336,7 +437,27 @@ function viewport() {
 }
 el('in').onclick = () => { scale = Math.min(8,scale*1.4); viewport(); };
 el('out').onclick = () => { scale = Math.max(width()/room.width,scale/1.4); viewport(); };
-el('fit').onclick = fit;
+el('fit').onclick = () => fit();
+el('climb').onchange = () => fit('climb');
+for (const button of el('climbs').querySelectorAll('button')) {
+  button.onclick = () => fit(button.dataset.focus);
+}
+map.onkeydown = e => {
+  const delta = {ArrowUp:[0,1],ArrowDown:[0,-1],ArrowRight:[1,0],ArrowLeft:[-1,0]}[e.key];
+  if (!delta) return;
+  e.preventDefault();
+  cx += delta[0]*64/scale;
+  cy += delta[1]*64/scale;
+  viewport();
+};
+map.onwheel = e => {
+  if (document.activeElement !== map || e.ctrlKey) return;
+  e.preventDefault();
+  const step = (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? height() : 1)/scale;
+  cx += e.deltaX*step;
+  cy -= e.deltaY*step;
+  viewport();
+};
 function draw() {
   const coords = path.points.map(p => sx(p.x)+','+sy(p.y));
   [...el('pins').children].forEach((g,i) => g.setAttribute('transform','translate('+coords[i]+')'));
@@ -417,8 +538,16 @@ function play(on) {
   }
   playing = requestAnimationFrame(step);
 }
-el('play').onclick = () => play(!playing);
-scrub.oninput = () => { play(false); seek(scrub.valueAsNumber); };
+el('play').onclick = () => {
+  if (view !== 'path') fit();
+  play(!playing);
+};
+scrub.oninput = () => {
+  const tick = scrub.valueAsNumber;
+  if (view !== 'path') fit();
+  play(false);
+  seek(tick);
+};
 
 function remember() {
   historyStack.push({room:room.name,key:el('path').value,path:structuredClone(path),selected});
@@ -457,14 +586,19 @@ function field(input,object,key) {
     remember();
     object[key] = input.valueAsNumber;
     timing();
-    if (key === 'x' || key === 'y') fit();
+    if (view !== 'path' || key === 'x' || key === 'y') fit();
   };
   input.onkeydown = e => {
     if (e.key === 'Escape') input.value = object[key] ?? 0;
     if (e.key === 'Enter') input.blur();
   };
 }
-el('mode').onchange = () => { remember(); path.mode = el('mode').value; timing(); };
+el('mode').onchange = () => {
+  remember();
+  path.mode = el('mode').value;
+  timing();
+  if (view !== 'path') fit();
+};
 function buildRows(index) {
   rows.replaceChildren();
   el('pins').replaceChildren();
@@ -482,11 +616,12 @@ function buildRows(index) {
     tr.addEventListener('focusin', () => select(i));
     button.onclick = () => {
       select(i);
+      if (view !== 'path') fit();
       cx = point.x;
       cy = point.y + 24;
       viewport();
     };
-    for (const [key,min,max] of [['x',0,room.width],['y',room.floor,270],['wait',0,600]]) {
+    for (const [key,min,max] of [['x',0,room.width],['y',room.floor,topY(room)],['wait',0,600]]) {
       const input = document.createElement('input');
       Object.assign(input,{type:'number',min,max,step:key === 'wait'?'1':'any',
         required:true, readOnly:i === 0 && key !== 'wait'});
@@ -517,11 +652,15 @@ el('remove').onclick = () => {
 
 map.onpointerdown = e => {
   if (!e.isPrimary || e.button !== 0) return;
+  map.focus({preventScroll:true});
   const target = e.target.closest('[data-index]');
   const index = target ? Number(target.dataset.index) : -1;
   if (target) {
     select(index);
-    rows.rows[index].scrollIntoView({block:'nearest'});
+    // Scroll only the table. Moving the document would shift the point under the pointer.
+    const list = rows.closest('.list'), box = list.getBoundingClientRect();
+    const row = rows.rows[index].getBoundingClientRect();
+    list.scrollTop += Math.min(0,row.top-box.top)+Math.max(0,row.bottom-box.bottom);
     if (index === 0) return;
   }
   play(false);
@@ -540,7 +679,7 @@ map.onpointermove = e => {
   }
   const point = path.points[drag.index];
   const x = clamp(Math.round(drag.x+dx),0,room.width);
-  const y = clamp(Math.round(drag.y+dy),room.floor,270);
+  const y = clamp(Math.round(drag.y+dy),room.floor,topY(room));
   if (point.x === x && point.y === y) return;
   if (!drag.edited) remember();
   drag.edited = true;
@@ -585,9 +724,10 @@ window.onbeforeunload = e => {
   if (changed) { e.preventDefault(); e.returnValue = true; }
 };
 el('star').src = images.star;
+el('chest').src = images['loot-chest-1'];
 validate(encounters);
 openBook(structuredClone(encounters));
-new ResizeObserver(fit).observe(map);
+new ResizeObserver(()=>fit(view)).observe(map);
 </script>
 </body>
 </html>

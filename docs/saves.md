@@ -4,7 +4,8 @@ Choose **New game** to begin. **Continue** resumes the campaign at its
 last saved tick, including the leader, items, hearts, Buddy, enemies and
 spells in flight, the current swing and each hero's spell timer. When
 loading a save from before v0.1.9, the leader finishes any existing spell
-timer and the follower starts ready. A defeat returns you to the last door when you continue.
+timer and the follower starts ready. After defeat, Continue brings you
+back to the latest raised flag in this room or the entry door.
 Finishing the apartment changes Continue to **View ending**.
 
 The game saves the first Bedroom checkpoint before the [opening](story.md).
@@ -27,7 +28,7 @@ again to take over in practice. The simulation pauses while you browse a menu.
 
 ## Save, back up and transfer
 
-Campaign play saves on pause, retry, room changes, stars, recruiting Buddy,
+Campaign play saves on pause, retry, room changes, stars, chests, recruiting Buddy,
 victory, defeat and every two seconds of active play. **Pause before closing**
 to keep the latest moment. A storage warning means progress is in memory.
 Use **Export file** before leaving if that happens.
@@ -69,6 +70,18 @@ entity state before accepting a file. A change to a saved room's geometry,
 patrols or pickup layout can require a migration. Preserve an export and
 use the matching build to open it if necessary.
 
+Starting with v0.1.16, the reader recognises the three original floor
+layouts. It validates the old run first, then adds only the extra platforms
+and treasure. The first normal save records the new layout. If a shelf
+blocks an enemy's planned flight, it rests before replanning. A flyer
+caught inside a new shelf rests at its own spawn. All other enemies keep
+their plans. New runs resume exactly, even in a jump above a flag.
+
+Opening a pre-upgrade file leaves the original bytes in storage. Choosing
+New game straight away moves those same bytes to the backup slot after
+confirmation. [A replay snapshot from v0.1.15](../game/tests/fixtures/lounge-0.1.15.json)
+exercises this transition without using anyone’s real campaign.
+
 The native writer replaces files atomically. During a swap it stages the
 previous run in `exchange.json` for recovery after an interruption.
 The browser rolls back a failed second write synchronously. `FLATSPELL_SAVE_DIR` selects
@@ -84,7 +97,9 @@ its local server can read it and replace it. Only use it on a trusted machine.
 
 - **Save to server** copies your current browser campaign to the empty slot.
   To replace an existing run, review its details and confirm. The previous
-  server save becomes the server backup. An identical upload preserves both.
+  server save becomes the server backup. Uploading the same progress
+  preserves both slots and their revisions, even when the reader has
+  upgraded an old layout in memory.
 - **Load save** or **Load backup** brings up the usual import confirmation.
   Check the room and progress, then choose **Import** or **Cancel**.
   Loading leaves the two server copies alone. A fresh browser on the same

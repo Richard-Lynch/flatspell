@@ -15,6 +15,9 @@ pub struct Slot {
     pub offline: bool,
     pub damaged: bool,
     persistent: bool,
+    // Until the first write, an upgraded or pretty-printed file may differ
+    // from the game in memory. Compare against the exact bytes we loaded.
+    original: Option<String>,
 }
 
 pub fn count(number: usize, singular: &str) -> String {
@@ -38,8 +41,11 @@ impl Slot {
         }
         match primary {
             Ok(None) => {}
-            Ok(Some(raw)) => match parse(raw) {
-                Ok(game) => slot.current = Some(game),
+            Ok(Some(raw)) => match Game::from_save(&raw) {
+                Ok(game) => {
+                    slot.original = Some(raw);
+                    slot.current = Some(game);
+                }
                 Err(_) => {
                     slot.damaged = true;
                     slot.notice = "Unreadable save. Check Save files.";
@@ -89,7 +95,7 @@ impl Slot {
                 let old = previous.save_json().map_err(|_| ())?;
                 let new = game.save_json().map_err(|_| ())?;
                 if self.persistent {
-                    device::exchange(&old, &new)?;
+                    device::exchange(self.original.as_deref().unwrap_or(&old), &new)?;
                 }
                 Ok::<_, ()>(())
             })();
@@ -102,6 +108,7 @@ impl Slot {
             self.notice = "Save failed. Backup unchanged.";
             return false;
         }
+        self.original = None;
         self.current = Some(game.clone());
         self.offline = false;
         self.damaged = false;
@@ -110,6 +117,7 @@ impl Slot {
     }
 
     pub fn remember(&mut self, game: &Game) {
+        self.original = None;
         self.current = Some(game.clone());
         self.offline = self.write(game, false).is_err();
         self.notice = if self.offline {
@@ -211,6 +219,27 @@ mod tests {
         reopened.choose(Action::Continue);
         assert!(!reopened.paused());
         assert_eq!(reopened.game.save_json().unwrap(), json);
+    }
+
+    #[test]
+    fn replace_after_migration_keeps_the_old_snapshot_until_the_first_write() {
+        let raw = include_str!("../tests/fixtures/lounge-0.1.15.json");
+        let mut slot = Slot::load(Ok(Some(raw.to_owned())), Ok(None));
+        assert_eq!(slot.original.as_deref(), Some(raw));
+        let g = slot.current.as_ref().unwrap();
+        assert_eq!((g.room_index, g.tick), (1, 555));
+        assert_ne!(g.save_json().unwrap(), raw.trim_end());
+        assert!(slot.replace(&Game::new()));
+        assert!(slot.original.is_none());
+        assert_eq!(slot.backup.unwrap().tick, 555);
+
+        let mut resumed = Slot::load(Ok(Some(raw.to_owned())), Ok(None));
+        let mut game = resumed.current.clone().unwrap();
+        game.step(Default::default());
+        resumed.remember(&game);
+        assert!(resumed.original.is_none());
+        assert!(resumed.replace(&Game::new()));
+        assert_eq!(resumed.backup.unwrap().tick, 556);
     }
 
     #[test]

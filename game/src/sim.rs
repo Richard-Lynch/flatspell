@@ -1,6 +1,6 @@
 use crate::{
     Chest, DT, Direction, DropNug, EnemyKind, EnemySpawn, Impact, Pickup, PickupKind, Player,
-    Projectile, ROOM_COUNT, Room, STARS_PER_ROOM, Spell, Tuning, level::ENEMY_HALF_WIDTH,
+    Projectile, ROOM_COUNT, Room, STARS_PER_ROOM, Spell, Spot, Tuning, level::ENEMY_HALF_WIDTH,
 };
 
 /// Facts emitted by one fixed tick. They never enter saves or replay input.
@@ -190,9 +190,35 @@ impl Game {
         *self = Self::enter(0, self.tuning, 0, false);
     }
 
-    /// Each doorway is a checkpoint. Retrying restores the whole current room.
+    /// Chests are appended in collection order. An ordinary chest never
+    /// displaces a route checkpoint, even when opened later in the same room.
+    pub fn checkpoint(&self) -> Option<Spot> {
+        self.opened.iter().rev().find_map(|chest| {
+            self.room
+                .routes
+                .iter()
+                .map(|r| r.checkpoint)
+                .find(|spot| spot.x == chest.x && spot.y + 12. == chest.y)
+        })
+    }
+
+    /// Before a route chest, retry from the doorway with fresh room contents.
+    /// Afterwards keep this visit's clock, surviving enemies and collected
+    /// rewards. Only the hero and short-lived effects start fresh.
     pub fn respawn(&mut self) {
-        self.cross_door(self.room_index, self.entry_nugs);
+        let Some(spot) = self.checkpoint() else {
+            self.cross_door(self.room_index, self.entry_nugs);
+            return;
+        };
+        self.player = Player::spawn(&self.room, self.tuning);
+        self.player.x = spot.x;
+        self.player.y = spot.y;
+        self.status = Status::Playing;
+        self.projectiles.clear();
+        self.impacts.clear();
+        self.drops.clear();
+        self.power_ticks = 0;
+        self.magnet_ticks = 0;
     }
 
     fn cross_door(&mut self, room: usize, nugs: u32) {

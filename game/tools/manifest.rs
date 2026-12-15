@@ -326,7 +326,8 @@ impl Atlas {
         // These surfaces are all part of one mesh with a shared material.
         let mut material = None;
         for key in [
-            "floor", "books", "box", "cushion", "table", "shelf", "top", "side",
+            "floor", "books", "box", "cushion", "table", "shelf", "top", "side", "bookstep",
+            "stitch", "handle",
         ] {
             let page = regions
                 .get(key)

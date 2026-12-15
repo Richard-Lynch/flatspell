@@ -58,11 +58,15 @@ The gameplay checks start at 1200 × 675 and the compact menu checks use
    Then continue a one-heart save on a spill. The last damage cue must start
    once, produce a signal at its own gain and finish even if the game reaches
    the defeat menu in one displayed frame.
-5. Reload at 480 × 270 with the saved campaign and backup. Open Release notes,
+5. Resume the [Lounge climb](gameplay.md#take-the-high-road) at 480 × 270
+   and 1920 × 1080. Hold D, jump, swap in the air, open the chest and check
+   the saved tick on the way down. Repeat the save replacement path from
+   v0.1.15 without playing first. Compare the recovery file byte for byte.
+6. Reload at 480 × 270 with the saved campaign and backup. Open Release notes,
    check the compact frame and return to the title. With browser audio disabled
    and reduced motion requested, choose Watch intro, check the still default,
    skip back to the title and compare both slots byte for byte.
-6. Launch Chrome again with the Lite profile and a 960 × 540 viewport at
+7. Launch Chrome again with the Lite profile and a 960 × 540 viewport at
    double pixel density. Check that the physical canvas and WebGL drawing
    buffer both measure 1920 × 1080. Click **Choose room** and inspect
    `logs/web-rooms-2x.png` at that resolution.

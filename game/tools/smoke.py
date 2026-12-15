@@ -57,6 +57,17 @@ def sneak(exe, prefix):
     print(f"Both characters sneaked, cleared the arc at full health and held the slide. See logs/{prefix}-sneak*.png")
 
 
+def climbs(exe=ROOT / "data/target/debug/flatspell", prefix="native"):
+    for view in ("small", "large"):
+        name = f"climb-{view}"
+        labels = ("edge", "rise", "swap", "flag", "return")
+        with scene(exe, prefix, name, [f"{name}-{at}" for at in labels]) as (_, log, transcript):
+            if (f"FLATSPELL {name} verified" not in log
+                    or not all(f"FLATSPELL {name}={at} " in log for at in labels)):
+                sys.exit(f"Missing climb checkpoint. See {transcript}")
+    print("Verified lift, airborne swap, checkpoint and descent at 480×270 and 1920×1080.")
+
+
 def melee(exe, prefix):
     with scene(exe, prefix, "melee", ("strike", "strike-up", "strike-down")) as (_, log, transcript):
         moves = re.findall(r"FLATSPELL melee=(\w+) direction=(\w+)", log)
@@ -137,6 +148,7 @@ def native():
     opening(exe, "native")
     melee(exe, "native")
     sneak(exe, "native")
+    climbs()
 
 
 def fidelity():
@@ -193,7 +205,8 @@ def packaged():
     opening(BUNDLE / PROGRAM, "app")
     melee(BUNDLE / PROGRAM, "app")
     sneak(BUNDLE / PROGRAM, "app")
+    climbs(BUNDLE / PROGRAM, "app")
 
 
 if __name__ == "__main__":
-    {"native": native, "packaged": packaged, "fidelity": fidelity}[sys.argv[1]]()
+    {"native": native, "packaged": packaged, "fidelity": fidelity, "climbs": climbs}[sys.argv[1]]()
