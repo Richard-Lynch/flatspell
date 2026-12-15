@@ -3,6 +3,7 @@ pub mod fidelity;
 pub mod melee;
 pub mod opening;
 pub mod talk;
+pub mod visitors;
 
 use crate::{
     Session, WIDTH,

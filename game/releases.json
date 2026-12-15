@@ -108,5 +108,14 @@
       "Bounce off an enemy with a downward strike.",
       "Watch both spells recharge as you fight."
     ]
+  },
+  {
+    "version": "0.1.10",
+    "title": "Little visitors",
+    "lines": [
+      "Look for visitors tucked around each room.",
+      "Try nudging a duck or striking a loose page.",
+      "Retry the room to bring them back."
+    ]
   }
 ]

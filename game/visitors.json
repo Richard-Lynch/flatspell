@@ -1,0 +1,48 @@
+{
+  "stage": "midnight",
+  "stages": {
+    "midnight": {
+      "roster": {
+        "page":    { "size": 18, "count": 1, "spacing": 21, "stagger": 18 },
+        "duck":    { "size": 19, "count": 1, "spacing": 22, "stagger": 24 },
+        "sprout":  { "size": 16, "count": 2, "spacing": 18, "stagger": 26 },
+        "sprig":   { "size": 20, "count": 1, "spacing": 21, "stagger": 36 },
+        "firefly": { "size": 12, "count": 2, "spacing": 46, "stagger": 47, "period": 528, "visible": 390 },
+        "leaf":    { "size": 16, "count": 1, "spacing": 43, "stagger": 83, "period": 702, "visible": 328 }
+      },
+      "rooms": {
+        "Bedroom": [
+          { "kind": "page", "x": 105 },
+          { "kind": "firefly", "x": 572, "altitude": 168, "start": 58 },
+          { "kind": "sprig", "x": 1466, "support": "shelf" },
+          { "kind": "page", "x": 1872, "support": "books" },
+          { "kind": "firefly", "x": 2595, "altitude": 159, "count": 1, "start": 342 },
+          { "kind": "firefly", "x": 3345, "altitude": 186, "count": 3, "start": 152 },
+          { "kind": "page", "x": 4326, "support": "table" }
+        ],
+        "Lounge": [
+          { "kind": "sprout", "x": 330 },
+          { "kind": "leaf", "x": 901, "altitude": 186, "start": 180 },
+          { "kind": "sprig", "x": 1313, "support": "shelf" },
+          { "kind": "leaf", "x": 1692, "altitude": 202, "start": 511 },
+          { "kind": "sprig", "x": 2252, "support": "shelf" },
+          { "kind": "sprout", "x": 2651, "support": "cushion" },
+          { "kind": "duck", "x": 3360 },
+          { "kind": "firefly", "x": 3696, "altitude": 173, "start": 242 },
+          { "kind": "sprout", "x": 4290, "support": "shelf", "count": 1 },
+          { "kind": "leaf", "x": 4661, "altitude": 189, "start": 342 }
+        ],
+        "Kitchen": [
+          { "kind": "duck", "x": 95 },
+          { "kind": "leaf", "x": 894, "altitude": 192, "start": 192 },
+          { "kind": "sprig", "x": 1264, "support": "shelf", "count": 2 },
+          { "kind": "sprout", "x": 2083, "support": "table", "count": 1 },
+          { "kind": "duck", "x": 2704, "support": "box" },
+          { "kind": "duck", "x": 3356 },
+          { "kind": "leaf", "x": 3874, "altitude": 198, "count": 2, "start": 547 },
+          { "kind": "sprig", "x": 4500, "support": "shelf" }
+        ]
+      }
+    }
+  }
+}

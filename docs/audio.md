@@ -45,7 +45,7 @@ and suspends its clock on pause or when the tab is hidden. Retrying and changing
 
 ## Sound effects
 
-Run `make soundtrack` to export the theme, the 18 short clips below and
+Run `make soundtrack` to export the theme, the 20 short clips below and
 `data/audio/effects.wav`, a listening reel in table order. Each name maps
 to its own WAV in the same folder. `gameplay.wav` mixes the first 12 seconds
 of the F8 route with the score, using the exact tick times and a short fade
@@ -74,6 +74,12 @@ The last number in each recipe sets the peak level for that cue.
 | strike.wav | A sweep connects | A short wooden pop |
 | dieready.wav | Richie's die recharges | Two soft wooden notes |
 | missileready.wav | Iulia's spell recharges | The same notes one octave higher on glass |
+| squeak.wav | Nudge a rubber duck | A puff of air and a soft squeak |
+| flutter.wav | Scatter a loose page into confetti | A snap and a fading paper rustle |
+
+The client adds the duck and page sounds when the visitors react. Listen
+for them at the end of `effects.wav`. The simulation-only `gameplay.wav`
+excerpt leaves them out.
 
 All clips and the score are original Flatspell project assets. They use
 no external recordings, samples or instruments. There is no separate
@@ -103,10 +109,15 @@ browser context are discarded so they cannot pile up on the next click.
   channels without a device.
 - `make test-audio-device` takes about 35 seconds on a desktop with an
   output device. It checks the real callback across pause, retry, a room
-  change, mute, a simulated stream loss, reopening and a loop. It then checks all 18 effects
+  change, mute, a simulated stream loss, reopening and a loop. It then checks all 20 effects
   with music off. The last step of each callback replaces the
   signal with silence before sending it to the speakers.
 - `make test-web` checks the actual gain output in Chrome, a frozen pause
   clock, preference recovery, keyboard actions, retry, three star pickups
   and one unlock per room. It also loads a one-heart run a single step
   from defeat at a reduced frame rate and checks the no-audio fallback.
+  The [test meter](../game/art/check-audio.mjs) taps the final hit on the
+  browser's audio thread. This keeps the measurement independent of slow
+  canvas updates. The [visitor comparison](visitors.md#reproduce-the-comparison)
+  uses the same meter for a duck squeak and paper flutter. Each tap observes
+  a single connected gain and has no speaker output.

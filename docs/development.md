@@ -96,6 +96,7 @@ See [gameplay](gameplay.md) to expose another value or change a default.
 | `make manifest` | Validate sheet dimensions, clips, room order, timing and malformed examples |
 | `make test-remote` | Changing live stats during a replay, transcript in `logs/remote-test.log` |
 | `make test-web` | Real input and rendered pixels in Chrome, see [browser checks](browser-test.md) |
+| `make test-visitors` | Compare desktop and browser visitor reactions using [the pinned baseline](visitors.md#reproduce-the-comparison) |
 | `make test-gallery` | All exported animations and controls in offline Chrome |
 | `make preview` | Refresh the menu, gameplay, melee, opening and dialogue images from the desktop smoke runs |
 | `make preview-web` | Copy the two WebGL strikes from the latest passing `make test-web` |

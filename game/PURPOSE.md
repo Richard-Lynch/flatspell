@@ -3,7 +3,7 @@ name: game
 purpose: Rust simulation, Bevy client, apartment content and game tests.
 owner: project
 committed: true
-contents: [src, tests, examples, levels, assets, art, tools, web, build.rs, Cargo.toml, Cargo.lock, releases.json, dialogue.json, opening.json]
+contents: [src, tests, examples, levels, assets, art, tools, web, build.rs, Cargo.toml, Cargo.lock, releases.json, dialogue.json, opening.json, visitors.json]
 ---
 
 # Game
@@ -13,6 +13,7 @@ for the WebAssembly client. [Development](../docs/development.md) covers
 setup, release packaging, template updates and testing.
 
 - [Opening](opening.json) sets the scene, shot order, poses, timings and triggers.
+- [Visitors](visitors.json) defines groups, timing and room placements for each stage.
 - [Dialogue](dialogue.json) supplies the optional room conversations.
 - [Simulation](src/sim.rs) advances the [player](src/movement.rs), hazards,
   [spells](src/combat.rs), [treasure](src/loot.rs) and enemy patrols at 60 Hz. [Level data](levels) uses JSON.

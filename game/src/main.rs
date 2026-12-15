@@ -20,6 +20,7 @@ mod slot;
 #[cfg(not(target_arch = "wasm32"))]
 mod smoke;
 mod stage;
+mod visitor_view;
 #[cfg(target_arch = "wasm32")]
 mod web_save;
 
@@ -104,6 +105,8 @@ fn main() {
         .add_systems(Startup, smoke::target.after(stage::setup));
         if std::env::args().any(|arg| arg == "--talk") {
             smoke::talk::install(&mut app);
+        } else if std::env::args().any(|arg| arg == "--visitors") {
+            smoke::visitors::install(&mut app);
         } else if std::env::args().any(|arg| arg == "--melee") {
             smoke::melee::install(&mut app);
         } else if std::env::args().any(|arg| arg == "--opening") {

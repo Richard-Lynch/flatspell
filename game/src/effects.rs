@@ -2,7 +2,7 @@
 //! simulation, including the little creatures that react to a passing player.
 use crate::{
     Session, WIDTH,
-    atlas::{ambient, fixtures, loot, magic, melee, prop},
+    atlas::{fixtures, loot, magic, melee, prop},
     draw::Frame,
     stage::Art,
 };
@@ -26,7 +26,7 @@ impl Frame {
     pub fn background(&mut self, art: &Art, s: &Session) {
         let tick = s.game.tick;
         let t = tick as f32 / 60.;
-        for i in 0..21 {
+        for i in 0..12 {
             let k = i as f32;
             let x = (k * 83.7 - s.scroll * 0.8 + (t + k).sin() * 4.).rem_euclid(500.) - 10.;
             let y = 62. + (k * 49.3 + t * 3.).rem_euclid(159.);
@@ -40,74 +40,9 @@ impl Frame {
                 size,
                 size,
             )
-            .color = Color::srgba(1., 0.91, 0.62, pulse * 0.68);
+            .color = Color::srgba(1., 0.91, 0.62, pulse * 0.41);
         }
-        for i in 0..5 {
-            let k = i as f32;
-            let x = (120. + k * 219. + t * (k - 2.) * 4. - s.scroll * 0.92).rem_euclid(704.) - 46.;
-            let y = 170. + (t * 1.2 + k * 35.).sin() * 32. + (k * 17.).cos() * 23.;
-            self.tile(art, ambient::FIREFLY.frame(tick + 13 * i), x, y, 12., 12.)
-                .color = Color::WHITE.with_alpha(0.78);
-        }
-        for i in 0..3 {
-            let k = i as f32;
-            let u = (t * 0.057 + k * 0.35).fract();
-            let x = (96. + k * 285. + (u * 17. + k).sin() * 28. - s.scroll * 0.87).rem_euclid(785.)
-                - 30.;
-            let y = 258. - u * 204.;
-            let alpha = (0.5 - (0.5 * (u * std::f32::consts::TAU).cos())) * 0.56;
-            self.turned(
-                art,
-                ambient::LEAF.frame(tick + 8 * i),
-                vec2(x, y),
-                vec2(16., 16.),
-                (t + k).sin() * 0.6,
-            )
-            .color = Color::WHITE.with_alpha(alpha);
-        }
-    }
-
-    pub fn foreground(&mut self, art: &Art, s: &Session) {
-        let g = &s.game;
-        let p = g.player;
-        // Foreground sprigs bend away when brushed. Pages, ducks and sprouts
-        // hop as the player passes. They are never part of the collision map.
-        let start = (s.scroll / 149.) as u64;
-        for i in start..start + 5 {
-            let anchor = 94. + i as f32 * 149. + (i as f32 * 1.85).sin() * 31.;
-            let x = anchor - s.scroll;
-            if !visible(x, 32.) {
-                continue;
-            }
-            let near = (1. - (anchor - p.x).abs() / 43.).max(0.)
-                * (1. - (p.y - g.room.floor).abs() / 38.).max(0.);
-            let wave = (near * std::f32::consts::FRAC_PI_2).sin();
-            let away = (anchor - p.x) / 43.;
-            let clock = g.tick + i * 13;
-            let tick = clock as f32;
-            if i % 3 != 1 {
-                let dx = wave * away * 7.;
-                let pos = vec2(x + dx, g.room.floor - 7. - wave * 2.);
-                self.turned(
-                    art,
-                    ambient::SPRIG.frame(clock),
-                    pos,
-                    vec2(20., 17.),
-                    -dx * 0.18,
-                )
-                .color = Color::srgba(0.86, 0.84, 0.93, 0.84);
-            } else {
-                let clip = match (g.room_index + i as usize / 3) % 3 {
-                    0 => ambient::PAGE,
-                    1 => ambient::SPROUT,
-                    _ => ambient::DUCK,
-                };
-                let dx = (tick * 0.046).sin() * 3. + away * wave * 17.;
-                let pos = vec2(x + dx, g.room.floor - 6. + wave * 11.);
-                self.turned(art, clip.frame(clock), pos, Vec2::splat(18.), dx * 0.04)
-                    .flip_x = i % 2 == 1;
-            }
-        }
+        self.visitors(art, s);
     }
 
     pub fn fixtures(&mut self, art: &Art, s: &Session) {

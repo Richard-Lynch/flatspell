@@ -19,6 +19,10 @@ pub enum GameEvent {
     Unlock,
     Swap,
     Buddy,
+    /// A player nudged a rubber duck.
+    Squeak,
+    /// A loose page scattered into confetti.
+    Flutter,
 }
 
 #[derive(Debug, Clone, Copy, Default)]

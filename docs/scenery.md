@@ -65,7 +65,8 @@ in the viewer shows the background layer alone.
 For animated objects, use [objects.mjs](../game/art/objects.mjs) and adjust
 clip timing in [layout.mjs](../game/art/layout.mjs). Run `make sprites`.
 The [effect renderer](../game/src/effects.rs) places doors, hazards,
-pickups, and cosmetic visitors in game coordinates. Keep each hazard's
+and pickups in game coordinates. [Little visitors](visitors.md) have their own
+stage rosters, anchor rules and reactions. Keep each hazard's
 visible bounds aligned with the F4 collision overlay.
 
 Use [props.mjs](../game/art/props.mjs) for static platforms and HUD tiles.
