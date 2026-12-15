@@ -28,6 +28,7 @@ pub struct Stats {
     buddy: bool,
     hits: u32,
     enemies: usize,
+    encounter: String,
     crouching: bool,
     slide_ticks: u8,
     slamming: bool,
@@ -110,6 +111,19 @@ fn record(s: Res<Session>, timing: Res<DiagnosticsStore>, mut stats: ResMut<Stat
     stats.buddy = g.buddy;
     stats.hits = g.hits;
     stats.enemies = g.enemies.len();
+    stats.encounter.clear();
+    if let Some(e) = g
+        .enemies
+        .iter()
+        .filter(|e| e.has_brain() && (e.x - p.x).abs() < WIDTH)
+        .min_by(|a, b| (a.x - p.x).abs().total_cmp(&(b.x - p.x).abs()))
+    {
+        use std::fmt::Write;
+        let _ = write!(stats.encounter, "{:?}  {:?}", e.kind, e.mode());
+        if let Some(goal) = e.target() {
+            let _ = write!(stats.encounter, "  {:.0}, {:.0}", goal.x, goal.y);
+        }
+    }
     stats.crouching = p.crouching;
     stats.slide_ticks = p.slide_ticks;
     stats.slamming = p.slamming;
@@ -184,6 +198,42 @@ pub fn outlines(frame: &mut Frame, s: &Session) {
             gold
         };
         bounds(drop.x - r, drop.y - r, 2. * r, 2. * r, tint);
+    }
+    // Show authored stops, the actual next curved leg, and the final goal
+    // separately. A turn around a block can differ from a straight chord.
+    for e in g
+        .enemies
+        .iter()
+        .filter(|e| e.has_brain() && (-24.0..WIDTH + 24.).contains(&(e.x - s.scroll)))
+    {
+        for point in e.route(&g.room) {
+            let at = vec2(point.x - s.scroll, point.y);
+            frame.rect(at - Vec2::splat(2.5), Vec2::splat(5.), Color::BLACK);
+            frame.rect(at - Vec2::splat(1.7), Vec2::splat(3.4), icy);
+        }
+        for j in 1..=16 {
+            if let Some(point) = e.intent(j as f32 / 16.) {
+                frame.rect(
+                    vec2(point.x - s.scroll - 0.7, point.y - 0.7),
+                    Vec2::splat(1.4),
+                    gold,
+                );
+            }
+        }
+        if let Some(goal) = e.target() {
+            let mark = vec2(goal.x - s.scroll, goal.y);
+            for size in [vec2(11., 1.6), vec2(1.6, 11.)] {
+                frame.rect(mark - size * 0.5, size, hot);
+            }
+        }
+        let x = (e.x - s.scroll).clamp(22., WIDTH - 22.);
+        let y = (e.y + e.height() + 20.).min(240.);
+        frame.rect(
+            vec2(x - 21., y - 5.),
+            vec2(42., 10.),
+            Color::BLACK.with_alpha(0.85),
+        );
+        frame.text(format!("{:?}", e.mode()), x, y, 8., Color::WHITE);
     }
 }
 
@@ -276,6 +326,7 @@ mod desktop {
                     stats.drops,
                     stats.chests,
                 ));
+                if !stats.encounter.is_empty(){ui.monospace(&stats.encounter);}
                 ui.label("Remaining ticks");
                 ui.monospace(format!(
                     "Cast {}   Swing {}   Shield {}\nRecharge {}   Partner {}\nPower {}   Magnet {}",
@@ -330,7 +381,11 @@ pub fn compact(f: &mut Frame, a: &crate::stage::Art, stats: &Stats) {
             "Power {}    Magnet {}",
             stats.power_ticks, stats.magnet_ticks
         ),
-        "F4  Collisions     P  Pause".into(),
+        if stats.encounter.is_empty() {
+            "F4  Collisions     P  Pause".into()
+        } else {
+            stats.encounter.clone()
+        },
     ];
     for (i, line) in lines.iter().enumerate() {
         f.text(line, 89., 198. - 11.5 * i as f32, 8.3, Color::WHITE);

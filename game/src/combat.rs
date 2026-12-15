@@ -180,7 +180,7 @@ impl Game {
         }
         let before = self.enemies.len();
         for e in &mut self.enemies {
-            e.advance(self.tick);
+            e.think(&self.room, self.tick, p, &self.projectiles, &mut emit);
         }
         if self.strike() {
             emit(GameEvent::Strike);

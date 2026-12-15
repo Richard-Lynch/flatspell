@@ -5,6 +5,7 @@ include game/tools/share.mk
 include game/server/server.mk
 ifneq ($(IN_DEVCONTAINER),1)
 include game/tools/visitors.mk
+include game/tools/enemies.mk
 ifneq ($(wildcard /opt/homebrew/bin/python3),)
 export PATH := /opt/homebrew/bin:$(PATH)
 endif

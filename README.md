@@ -57,7 +57,7 @@ Space or Enter, skip with Escape, pause with P or use R for still shots.
 **Watch intro** lets you replay it without touching a campaign. **Continue**
 goes straight back into the game.
 
-**Controls** has separate music and effects switches. In a browser, press a key or click the game to enable audio. Hear [the original theme and all 20 effects](docs/audio.md) with `make soundtrack`.
+**Controls** has separate music and effects switches. In a browser, press a key or click the game to enable audio. Hear [the original theme and all 23 effects](docs/audio.md) with `make soundtrack`.
 
 **Save files** lets you back up, restore or transfer a run between the app
 and browser. On this computer, **Save files → Local server** lets you
@@ -95,6 +95,9 @@ travels in a straight line. Open a chest to increase the blast radius or pierce
 enemies. Grab a magnet to pull in nearby dank nugs. If you take a hit, race
 to pick up the scattered nugs before they disappear.
 
+Watch for the **!** before a dust bunny hops, a moth dodges or a wisp
+chases you. Each has its own [sound and movement](docs/enemies.md).
+
 Look for two mint marks beside the [little visitors](docs/visitors.md).
 Try **J** on the Bedroom page or walk into the Kitchen duck. Retry the room
 to bring the paper back.
@@ -110,6 +113,7 @@ Web and release builds show a compact readout on **F3**.
 | --- | --- |
 | Change the physics, a level, a stat or an enemy | [Gameplay guide](docs/gameplay.md) |
 | Regenerate every sprite and browse the poses | [Sprite recipe](docs/sprites.md) · `make sprites` |
+| Preview and edit enemy patrols and reactions | [Enemy routes](docs/enemies.md) · `make paths` |
 | Place visitors, tune arrivals and check floor contact | [Little visitors](docs/visitors.md) |
 | Adjust animation speed and inspect each hold | [Timing](docs/sprites.md#change-the-tempo) · `make timing` |
 | Draw a prop or furnish a room | [Scenery guide](docs/scenery.md) |

@@ -2,7 +2,7 @@
 //! text entities, so the simulation does not need to own rendering state.
 use crate::{Session, debug::Stats, hud, stage::Art};
 use bevy::{camera::visibility::RenderLayers, prelude::*, text::FontWeight};
-use flatspell::{Direction, EnemyKind, Player, Room};
+use flatspell::{Direction, Enemy, EnemyKind, Player, Room, behaviour::Mode};
 
 use crate::atlas::{ANCHORS, PORTRAIT, Region, actor, bunny, magic, melee, moth, prop, wisp};
 const MINT: Color = Color::srgb(0.54, 1., 0.87);
@@ -145,6 +145,136 @@ impl Frame {
             .color = Color::WHITE.with_alpha(opacity);
     }
 
+    // An inked exclamation mark stays readable without colour or sound.
+    // High flyers wear it below their feet to leave the HUD clear.
+    fn warning(
+        &mut self,
+        art: &Art,
+        feet: Vec2,
+        rise: f32,
+        facing: f32,
+        colour: Color,
+        progress: f32,
+    ) {
+        let lift = if feet.y + rise > 211. { -19. } else { rise };
+        let pop = (std::f32::consts::PI * (progress * 3.).min(1.)).sin();
+        let base = feet + Vec2::Y * (lift + 1.6 * pop);
+        let scale = 0.94 + 0.22 * pop + 0.13 * progress;
+        let lean = 0.14 * facing;
+        let centre = base + vec2(lean, 1.) * (7. * scale);
+        self.tile(art, prop::GLOW, centre.x, centre.y, 25., 25.)
+            .color = colour.with_alpha(0.42 + 0.38 * progress);
+        for (width, paint) in [(2.6, Color::srgb(0.14, 0.07, 0.22)), (0., colour)] {
+            self.turned(
+                art,
+                prop::DISC,
+                base,
+                Vec2::splat((3.9 + width) * scale),
+                0.,
+            )
+            .color = paint;
+            let stroke = vec2(4.3 + width, 9.2 + width) * scale;
+            self.turned(art, prop::DISC, centre, stroke, -lean).color = paint;
+        }
+        self.tile(art, prop::DISC, centre.x - 0.35, centre.y + 2., 1.6, 2.5)
+            .color = Color::srgb(1., 0.99, 0.87);
+        for side in [-1., 1.] {
+            let ray = centre + vec2(side * (6.7 + pop), 0.8);
+            self.turned(art, prop::DISC, ray, vec2(1.9, 5. + pop), -0.93 * side)
+                .color = colour;
+        }
+    }
+
+    fn enemy(&mut self, art: &Art, e: &Enemy, x: f32, tick: u64) {
+        let (clip, accent, rise) = match e.kind {
+            EnemyKind::Bunny => (bunny::HOP, Color::srgb(1., 0.77, 0.22), 22.),
+            EnemyKind::Moth => (moth::FLY, Color::srgb(0.43, 1., 0.93), 23.),
+            EnemyKind::Wisp => (wisp::FLICKER, Color::srgb(1., 0.43, 0.54), 30.),
+        };
+        let mut tile = clip.frame(tick);
+        let mut squash = 0.;
+        let mut lean: f32 = 0.;
+        if e.has_brain() {
+            match e.mode() {
+                Mode::Warning => {
+                    let progress = e.progress();
+                    self.warning(art, vec2(x, e.y), rise, e.facing, accent, progress);
+                    // Settle into the hop's planted poses as the ears fold back.
+                    let load = progress * progress;
+                    squash = 0.04 + 0.10 * load;
+                    match e.kind {
+                        EnemyKind::Bunny => {
+                            let cel = if progress < 0.28 {
+                                5
+                            } else if progress < 0.68 {
+                                6
+                            } else {
+                                4
+                            };
+                            tile = clip.frames.get(cel).copied().unwrap_or(tile);
+                        }
+                        EnemyKind::Moth => {
+                            tile = clip.frame(tick.wrapping_mul(2));
+                            lean = 0.14 * e.facing * load;
+                        }
+                        EnemyKind::Wisp => lean = 0.21 * e.facing * load,
+                    }
+                }
+                Mode::Pursuit | Mode::Dodge => {
+                    // Streaks follow the intended flight, including a vertical dodge.
+                    let forward = vec2(e.facing, 0.);
+                    let flight = e.kind != EnemyKind::Bunny;
+                    let direction = if flight {
+                        e.target()
+                            .and_then(|p| vec2(p.x - e.x, p.y - e.y).try_normalize())
+                            .unwrap_or(forward)
+                    } else {
+                        forward
+                    };
+                    let dodge = matches!(e.mode(), Mode::Dodge);
+                    let speed = if dodge {
+                        (std::f32::consts::PI * e.progress()).sin()
+                    } else {
+                        0.64
+                    };
+                    let centre = vec2(x, e.y + e.height() * 0.5);
+                    for side in [-1., 1.] {
+                        let trail = centre - direction * (13. + 3. * speed + side)
+                            + direction.perp() * (3.6 * side);
+                        let size = vec2(4. + 8. * speed + 2. * side, 1.8);
+                        self.turned(art, prop::DISC, trail, size, direction.to_angle())
+                            .color = accent.with_alpha(0.3 + 0.55 * speed);
+                    }
+                    if flight {
+                        lean = -e.facing * speed * if dodge { 0.26 } else { 0.16 };
+                        tile = clip.frame(tick.wrapping_mul(2));
+                    }
+                    squash = -0.08 * speed;
+                }
+                Mode::Recover => squash = 0.13 * (1. - e.progress()).powi(2),
+                Mode::Patrol | Mode::Return => {}
+            }
+        }
+        // Anchor the vertical stretch at the feet. Banking pivots about
+        // the creature's body, low in the transparent 40-unit frame.
+        let scale = vec2(1. + squash * 0.6, 1. - squash);
+        let at = vec2(x, e.y + 18.7 * scale.y);
+        let sprite = if lean == 0. {
+            self.image(art, tile, at, scale * 40.)
+        } else {
+            let (sin, cos) = lean.sin_cos();
+            let arm = (18.7 - e.height() * 0.5) * scale.y;
+            self.turned(
+                art,
+                tile,
+                at + vec2(-sin, cos - 1.) * arm,
+                scale * 40.,
+                lean,
+            )
+        };
+        sprite.flip_x = e.facing < 0.;
+    }
+
     fn room(&mut self, art: &Art, s: &Session) {
         let g = &s.game;
         let room = &g.room;
@@ -172,14 +302,8 @@ impl Frame {
             if !crate::effects::visible(x, 24.) {
                 continue;
             }
-            let tile = match e.kind {
-                EnemyKind::Bunny => bunny::HOP.frame(g.tick),
-                EnemyKind::Moth => moth::FLY.frame(g.tick),
-                EnemyKind::Wisp => wisp::FLICKER.frame(g.tick),
-            };
             self.floor_shadow(art, room, vec2(e.x, e.y), scroll, 21.);
-            self.image(art, tile, vec2(x, e.y + 18.7), Vec2::splat(40.))
-                .flip_x = e.facing < 0.;
+            self.enemy(art, e, x, g.tick);
         }
         // Keep the heroes readable inside every landing and pickup flash.
         self.impacts(art, s);
@@ -397,6 +521,32 @@ fn labels_keep_logical_size_and_bound_the_glyph_cache_across_scales() {
             let label = frame.labels.pop().unwrap();
             assert!((label.font_px * scale.unwrap_or(1.) - physical).abs() < 0.001);
             assert!((label.font_px * label.transform.scale.y - size).abs() < 0.001);
+        }
+    }
+}
+
+#[test]
+fn warning_ink_clears_the_enemy_and_hud_throughout_the_pop() {
+    use crate::{atlas::SHEETS, stage::Detail};
+
+    let art = Art {
+        detail: Detail::Lite,
+        font: default(),
+        sheets: vec![default(); SHEETS.len()],
+        previews: vec![],
+    };
+    let mut frame = Frame::default();
+    for (feet, rise) in [(36., 22.), (188., 23.), (203., 30.)] {
+        for tick in 0..=24 {
+            frame.warning(&art, vec2(120., feet), rise, -1., MINT, tick as f32 / 24.);
+            // Only the soft halo can touch the silhouette.
+            assert!(frame.pictures.len() > 1);
+            for (sprite, pose) in frame.pictures.drain(..).skip(1) {
+                let y = pose.translation.y;
+                let radius = sprite.custom_size.unwrap().length() * 0.5;
+                assert!(y + radius < 231.);
+                assert!(y + radius < feet || y - radius > feet + rise - 6.);
+            }
         }
     }
 }

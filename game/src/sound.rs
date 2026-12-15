@@ -1,6 +1,6 @@
 //! Original Flatspell sound effects. All voices are synthesised at startup.
 //! Envelopes use milliseconds and pitches use Hz. Gains are relative per layer.
-use crate::{GameEvent, PickupKind, Spell, music::RATE};
+use crate::{EnemyKind, GameEvent, PickupKind, Spell, music::RATE};
 use std::f32::consts::TAU;
 
 #[repr(u8)]
@@ -26,6 +26,9 @@ pub enum Cue {
     MissileReady,
     Squeak,
     Flutter,
+    BunnyAlert,
+    MothAlert,
+    WispAlert,
 }
 
 impl From<GameEvent> for Cue {
@@ -52,12 +55,15 @@ impl From<GameEvent> for Cue {
             E::Ready(_) => Self::MissileReady,
             E::Squeak => Self::Squeak,
             E::Flutter => Self::Flutter,
+            E::Alert(EnemyKind::Bunny) => Self::BunnyAlert,
+            E::Alert(EnemyKind::Moth) => Self::MothAlert,
+            E::Alert(EnemyKind::Wisp) => Self::WispAlert,
         }
     }
 }
 
 impl Cue {
-    pub const ALL: [Self; 20] = [
+    pub const ALL: [Self; 23] = [
         Self::Jump,
         Self::Die,
         Self::Missile,
@@ -78,6 +84,9 @@ impl Cue {
         Self::MissileReady,
         Self::Squeak,
         Self::Flutter,
+        Self::BunnyAlert,
+        Self::MothAlert,
+        Self::WispAlert,
     ];
 
     pub fn samples(self) -> Vec<f32> {
@@ -222,6 +231,30 @@ impl Cue {
                 clip.add(Air, 127, 74, 2610., 425., 0.41);
                 0.132
             }
+            Self::BunnyAlert => {
+                // Two little foot stamps, the second higher and harder.
+                for (start, hz, gain) in [(0, 252., 0.78), (58, 367., 1.)] {
+                    clip.add(Wood, start, 70, hz, hz * 0.52, gain);
+                    clip.add(Whistle, start, 76, hz * 0.64, 79., gain * 0.72);
+                    clip.add(Air, start, 30, 1860., 409., gain * 0.67);
+                }
+                0.19
+            }
+            Self::MothAlert => {
+                // Three accelerating wingbeats with a rising, bristly chirr.
+                for (start, hz) in [(0, 458.), (46, 610.), (82, 815.)] {
+                    clip.add(Buzz, start, 42, hz, hz * 1.37, 0.45);
+                    clip.add(Air, start, 44, 2780., 960., 1.);
+                }
+                0.17
+            }
+            Self::WispAlert => {
+                // A glassy falling call over a hollow, wavering echo.
+                clip.add(Glass, 0, 124, 1318., 586., 0.79);
+                clip.add(Elastic, 19, 126, 660., 294., 1.);
+                clip.add(Air, 1, 110, 1420., 376., 0.54);
+                0.17
+            }
         };
         let gain = peak / clip.0.iter().copied().map(f32::abs).fold(0., f32::max);
         for x in &mut clip.0 {
@@ -326,6 +359,22 @@ mod tests {
             let samples = cue.samples();
             assert!(samples.len() < RATE as usize / 4);
             assert!(samples.iter().all(|x| x.abs() < 0.15));
+        }
+    }
+
+    #[test]
+    fn alerts_start_in_the_first_tick_and_finish_within_nine() {
+        let tick = (RATE / crate::TICKS_PER_SECOND) as usize;
+        for (kind, cue, id) in [
+            (EnemyKind::Bunny, Cue::BunnyAlert, 20),
+            (EnemyKind::Moth, Cue::MothAlert, 21),
+            (EnemyKind::Wisp, Cue::WispAlert, 22),
+        ] {
+            assert_eq!(Cue::from(GameEvent::Alert(kind)), cue);
+            assert_eq!(cue as u8, id);
+            let samples = cue.samples();
+            assert!(samples[..tick].iter().any(|x| x.abs() > 0.07));
+            assert!(samples.len() <= 9 * tick);
         }
     }
 

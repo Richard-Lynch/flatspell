@@ -137,5 +137,15 @@
       "Review a save or its backup before loading it.",
       "The temporary game link saves in your browser."
     ]
+  },
+  {
+    "version": "0.1.13",
+    "title": "Something heard you",
+    "lines": [
+      "Watch the dust bunnies wind up before a hop.",
+      "Moths can dodge a spell. Try a second angle.",
+      "Some wisps hunt you between the shelves.",
+      "Break sight or outrun them to shake them off."
+    ]
   }
 ]

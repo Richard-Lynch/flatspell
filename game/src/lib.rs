@@ -2,7 +2,9 @@
 //! The Bevy client and the scripted tests both supply one input per simulation tick.
 
 pub use level::{ENEMY_HALF_WIDTH, PICKUP_RADIUS};
+pub mod behaviour;
 mod combat;
+mod navigation;
 pub use combat::{Effect, Impact, Projectile, RELEASE_TICK, SHOT_RADIUS, SLAM_RADIUS, Spell};
 mod level;
 mod loot;

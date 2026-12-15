@@ -282,8 +282,13 @@ A `moth` flies continuously. A `wisp` follows a slower, taller arc so the
 player can slip underneath or use an upward missile. Keep patrols clear
 of solid objects and leave an escape route.
 
+For a longer route or a reaction, assign the spawn in
+[encounters.json](../game/encounters.json). Run `make paths` to preview
+the route. The [route guide](enemies.md) covers waits, responses, priorities,
+debug colours, movement limits and how to check an exported file.
+
 For a new species, add a variant to `EnemyKind` in `level.rs`. Add its motion in
-`Enemy::advance` and collision height in `Enemy::height` in `sim.rs`. The current
+`Enemy::advance` and collision height in `EnemyKind::height` in `sim.rs`. The current
 motion tuple means cycle length in ticks, moving ticks, rise in units and
 speed in units per second. A fluttering beetle could start at
 `(48, 48, 8.0, 60.0)`. Budget for the body height plus rise in
