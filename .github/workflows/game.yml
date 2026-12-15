@@ -31,7 +31,8 @@ jobs:
           retention-days: 14
   browser:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    # Play all ten rooms twice, first standalone and then via FastAPI.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

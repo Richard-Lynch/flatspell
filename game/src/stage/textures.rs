@@ -1,5 +1,5 @@
-//! Store only the nearby panoramas on the GPU. The first panel of each
-//! room also doubles as its menu card and is always available.
+//! Stream all panoramas, including each room's first panel. Visible practice
+//! cards and opening shots reuse the same texture as the illustrated wall.
 use bevy::{
     asset::RenderAssetUsages,
     image::{CompressedImageFormats, ImageSampler, ImageType},
@@ -14,7 +14,10 @@ use super::{Art, PARALLAX};
 use crate::{
     Session, WIDTH,
     atlas::{MAX_EDGE, Panel, QUALITY},
+    menu::Page,
+    opening::Shot,
 };
+use flatspell::{Location, ROOM_KEYS};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Detail {
@@ -89,15 +92,6 @@ impl Detail {
             image.texture_descriptor.size.height = height / 2;
         }
         image
-    }
-
-    pub fn panel(self, strips: Panel) -> Image {
-        let mut panel = Assembling::new();
-        loop {
-            if let Some(image) = panel.append(self, strips) {
-                return image;
-            }
-        }
     }
 }
 
@@ -194,6 +188,7 @@ impl Assembling {
 #[derive(Component)]
 pub struct Scenery {
     room: usize,
+    first: bool,
     centre: f32,
     span: f32,
     strips: Panel,
@@ -201,9 +196,10 @@ pub struct Scenery {
 }
 
 impl Scenery {
-    pub fn new(room: usize, centre: f32, span: f32, strips: Panel) -> Self {
+    pub fn new(room: usize, number: usize, centre: f32, span: f32, strips: Panel) -> Self {
         Self {
             room,
+            first: number == 0,
             centre,
             span,
             strips,
@@ -215,27 +211,64 @@ impl Scenery {
     fn distance(&self, scroll: f32) -> f32 {
         (self.centre - (scroll * (1. - PARALLAX) + WIDTH * 0.5)).abs() - (self.span + WIDTH) * 0.5
     }
+
+    // A title always looks at the beginning of the Bedroom, even if the
+    // last played camera stopped far down another room. A picker over a
+    // paused game still needs the real scene behind the selected cards.
+    fn gap(&self, session: &Session) -> f32 {
+        if self.first {
+            match session.menu.page {
+                Some(Page::Rooms) if Location::at(self.room).stage == session.menu.stage => {
+                    return 0.;
+                }
+                Some(Page::Intro) if ROOM_KEYS[self.room] == "Kitchen" => {
+                    // Warm the thought bubble one strip per frame. Advancing
+                    // rapidly still completes it in time for the actual shot.
+                    return if session.menu.intro.current().shot == Shot::Kitchen {
+                        0.
+                    } else {
+                        WIDTH * 0.25
+                    };
+                }
+                _ => {}
+            }
+        }
+        let (room, scroll) = if session.menu.title_scene() {
+            (0, 0.)
+        } else {
+            (session.game.room_index, session.scroll)
+        };
+        if self.room == room {
+            self.distance(scroll)
+        } else {
+            f32::INFINITY
+        }
+    }
 }
 
 pub fn stream(
     session: Res<Session>,
-    art: Res<Art>,
+    mut art: ResMut<Art>,
     mut scenery: Query<(&mut Scenery, &MeshMaterial3d<StandardMaterial>)>,
     mut materials: ResMut<Assets<StandardMaterial>>,
     mut images: ResMut<Assets<Image>>,
 ) {
-    let room = (!session.menu.title_scene()).then_some(session.game.room_index);
     for (mut panel, material) in &mut scenery {
         let loaded = materials
             .get(material.id())
             .unwrap()
             .base_color_texture
             .is_some();
-        let gap = panel.distance(session.scroll);
+        let gap = panel.gap(&session);
         // Different load and eviction distances prevent thrashing on turns.
-        if room != Some(panel.room) || gap > WIDTH * 0.75 {
+        if gap > WIDTH * 0.75 {
             if loaded {
                 materials.get_mut(material.id()).unwrap().base_color_texture = None;
+                if panel.first {
+                    let (_, texture, size) = &mut art.previews[panel.room];
+                    *texture = Handle::default();
+                    *size = Vec2::ZERO;
+                }
             }
             if panel.pending.index > 0 {
                 panel.pending = Assembling::new();
@@ -250,8 +283,14 @@ pub fn stream(
         let strips = panel.strips;
         loop {
             if let Some(image) = panel.pending.append(art.detail, strips) {
-                materials.get_mut(material.id()).unwrap().base_color_texture =
-                    Some(images.add(image));
+                let size = image.size_f32();
+                let texture = images.add(image);
+                if panel.first {
+                    let (_, preview, dimensions) = &mut art.previews[panel.room];
+                    *preview = texture.clone();
+                    *dimensions = size;
+                }
+                materials.get_mut(material.id()).unwrap().base_color_texture = Some(texture);
                 break;
             }
             if gap > 1. {
@@ -311,8 +350,76 @@ mod tests {
     }
 
     #[test]
+    fn title_intro_and_pickers_do_not_pin_other_stages() {
+        let first = (0..ROOMS.len())
+            .map(|i| Scenery::new(i, 0, 440., 960., ROOMS[i][0]))
+            .collect::<Vec<_>>();
+        let mut s = Session::default();
+        s.scroll = 3000.;
+        s.menu.open(Page::Title);
+        assert!(first[0].gap(&s) <= 0.);
+        assert!(first[1..].iter().all(|p| p.gap(&s).is_infinite()));
+
+        s.menu.open(Page::Intro);
+        let kitchen = ROOM_KEYS.iter().position(|&key| key == "Kitchen").unwrap();
+        s.menu.intro.beat = crate::opening::script()
+            .beats
+            .iter()
+            .position(|b| b.shot == Shot::Kitchen)
+            .unwrap();
+        assert!(first[kitchen].gap(&s) <= 0.);
+
+        s.menu.open(Page::Rooms);
+        for stage in 0..flatspell::STAGE_NAMES.len() {
+            s.menu.stage = stage;
+            for panel in &first {
+                let visible = panel.room == 0 || Location::at(panel.room).stage == stage;
+                assert_eq!(panel.gap(&s) <= 0., visible);
+            }
+        }
+    }
+
+    #[test]
+    fn leaving_the_first_panel_releases_both_texture_handles() {
+        let mut materials = Assets::<StandardMaterial>::default();
+        let wall = materials.add(StandardMaterial::default());
+        let mut app = App::new();
+        app.insert_resource(materials)
+            .insert_resource(Assets::<Image>::default())
+            .insert_resource(Session::default())
+            .insert_resource(Art {
+                detail: Detail::Lite,
+                previews: vec![("Bedroom".into(), default(), Vec2::ZERO)],
+                sheets: vec![],
+                font: default(),
+            })
+            .add_systems(Update, stream);
+        // One real strip is enough to exercise the upload and both owners.
+        app.world_mut().spawn((
+            Scenery::new(0, 0, 440., 960., &ROOMS[0][0][..1]),
+            MeshMaterial3d(wall.clone()),
+        ));
+        app.update();
+        let texture = |app: &App| {
+            app.world()
+                .resource::<Assets<StandardMaterial>>()
+                .get(wall.id())
+                .unwrap()
+                .base_color_texture
+                .as_ref()
+                .map(Handle::id)
+        };
+        let preview = |app: &App| app.world().resource::<Art>().previews[0].1.id();
+        assert_eq!(texture(&app), Some(preview(&app)));
+        app.world_mut().resource_mut::<Session>().scroll = 2100.;
+        app.update();
+        assert_eq!(texture(&app), None);
+        assert_eq!(preview(&app), Handle::<Image>::default().id());
+    }
+
+    #[test]
     fn prefetch_begins_before_the_panel_reaches_the_view() {
-        let panel = Scenery::new(0, 1440., 960., ROOMS[0][1]);
+        let panel = Scenery::new(0, 1, 1440., 960., ROOMS[0][1]);
         assert!(panel.distance(0.) > WIDTH * 0.5);
         assert!(panel.distance(360.) > 0. && panel.distance(360.) < WIDTH * 0.5);
         assert!(panel.distance(760.) < 0.);

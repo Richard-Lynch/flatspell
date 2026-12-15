@@ -186,7 +186,8 @@ async function inspect(browser, width, dpr) {
     const end = Date.now() + timeout;
     while (Date.now() < end) {
       check();
-      if (markers.slice(start).some(line => line.includes('FLATSPELL ' + marker))) return;
+      const found = markers.findIndex((line, i) => i >= start && line.includes('FLATSPELL ' + marker));
+      if (found >= 0) return found + 1;
       await delay(15);
     }
     throw Error('Expected ' + marker + ' after: ' + markers.slice(-4).join(' | '));
@@ -299,13 +300,17 @@ async function inspect(browser, width, dpr) {
     }
 
     await click(397, 13, 'release=');
-    // Build 20 added the second row. Only a deliberately supplied
-    // historical site may opt out of the two additional doors.
+    // Build 20 introduced a second row, build 21 a second stage.
+    // Only explicit historical sites may have a smaller campaign.
     const release = markers.join('\n').match(/FLATSPELL release=(\d+)\b/);
     assert(release, 'Missing release marker in the selected site');
-    const legacy = process.env.FIDELITY_SITE && Number(release[1]) < 20;
-    const cards = legacy ? [['Lounge',240,134],['Kitchen',383,134]]
+    const build = Number(release[1]);
+    assert(process.env.FIDELITY_SITE || build >= 21, 'Rebuild the current ten-room site');
+    const cards = build < 20 ? [['Lounge',240,134],['Kitchen',383,134]]
       : [['Lounge',240,166],['Kitchen',383,166],['Bathroom',169,86],['Balcony',312,86]];
+    if (build >= 21) cards.push(
+      ['Clockwork',97,166],['Vinyl',240,166],['Kettle',383,166],['Lagoon',169,86],['Orbit',312,86],
+    );
     await shot('notes');
     await key('Escape', 'menu=Title');
     await click(365, 141, 'menu=Controls');
@@ -342,6 +347,10 @@ async function inspect(browser, width, dpr) {
     for (const [room, x, y] of cards) {
       await click(240, 117, 'menu=Rooms');
       if (room === 'Lounge') await shot('rooms');
+      if (room === 'Clockwork') {
+        await click(240, 218, 'stage=2');
+        await shot('rooms-dream');
+      }
       await click(x, y, 'playing=' + room);
       await shot(room.toLowerCase());
       await key('KeyP', 'paused=true');
@@ -379,9 +388,12 @@ async function inspect(browser, width, dpr) {
         };
         window.replayLoop = requestAnimationFrame(sample);
       });
+      // Measure ordinary F8 at 1× through every doorway, including Orbit.
+      let since = start;
       for (const marker of [...cards.map(([room]) => 'room=' + room), 'won']) {
-        await expect(marker, start, 150_000);
+        since = await expect(marker, since, 150_000);
       }
+      assert(!markers.slice(start).some(m => m.includes('FLATSPELL fast_forward=')));
       run.replay = intervals(await page.evaluate(() => {
         cancelAnimationFrame(window.replayLoop);
         const times = window.replayTimes;

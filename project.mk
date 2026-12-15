@@ -147,6 +147,14 @@ HOST_TARGETS += preview-rooms
 .PHONY: preview-rooms
 preview-rooms: ## publish the five-room picker, new rooms and ending after test-native and test-web
 	cd game/art && node preview.mjs --rooms
+HOST_TARGETS += preview-stages
+.PHONY: preview-stages
+preview-stages: ## save stage picker, dream platforms and ending after both replays
+	cd game/art && node preview.mjs --stages
+HOST_TARGETS += preview-dream
+.PHONY: preview-dream
+preview-dream: ## compare the first panel of each room in both stages
+	cd game/art && node preview-dream.mjs
 HOST_TARGETS += check-climbs preview-climbs
 .PHONY: check-climbs preview-climbs
 check-climbs: ## compare five native and WebGL poses at both window sizes

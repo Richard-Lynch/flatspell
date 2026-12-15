@@ -62,13 +62,15 @@ export const propNames = [
   'die','flower',
   'bookstep','stitch','handle','trail','checkpoint','furled',
   'dish','towel','terracotta','bamboo','planter','mosaic','deck','vine',
+  'clock-disc','jelly-bell','saucer',
 ];
 // Layout and display size are independent of the brushes' logical drawing grid.
 const quality = JSON.parse(readFileSync(new URL('./quality.json',import.meta.url)));
 const {drawing,target,profiles,portrait,panel_columns,padding} = quality;
 export const panelSize = [2*target[0], target[1]];
 export const propGrid = drawing.props;
-export const scenes = ['bedroom','lounge','kitchen','bathroom','balcony'];
+export const { stages } = JSON.parse(readFileSync(new URL('../stages.json',import.meta.url)));
+export const scenes = stages.flatMap(stage => stage.rooms);
 export const panels = scenes.map(room =>
   [room, ...[2,3,4,5].map(number=>room+'-'+number)]);
 export const groups = [

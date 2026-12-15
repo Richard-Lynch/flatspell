@@ -11,6 +11,9 @@ use crate::{
 use bevy::prelude::*;
 use flatspell::{Direction, Game, Input, Player, Status, Swing};
 
+const FAST_FORWARD: [KeyCode; 2] = [KeyCode::ShiftLeft, KeyCode::ShiftRight];
+const REPLAY_SPEED: u8 = 4;
+
 #[derive(Default)]
 struct Buttons {
     held: Input,
@@ -613,6 +616,9 @@ pub fn sample(
         return;
     }
     if session.replay {
+        if keys.any_just_pressed(FAST_FORWARD) {
+            info!("FLATSPELL fast_forward={REPLAY_SPEED}");
+        }
         return;
     }
     if !session.inspecting && (keys.just_pressed(KeyT) || tap(Pad::LeftTrigger)) {
@@ -701,8 +707,20 @@ pub fn sample(
     }
 }
 
-pub fn advance(mut session: ResMut<Session>) {
-    session.step();
+pub fn advance(mut session: ResMut<Session>, keys: Res<ButtonInput<KeyCode>>) {
+    // Hold Shift to skim the demo. Sample the route anew on each normal
+    // 60 Hz tick, retaining every cue and contact for this display frame.
+    let steps = if session.replay && !session.paused() && keys.any_pressed(FAST_FORWARD) {
+        REPLAY_SPEED
+    } else {
+        1
+    };
+    for _ in 0..steps {
+        session.step();
+        if !session.replay || session.paused() {
+            break;
+        }
+    }
 }
 
 #[cfg(test)]
@@ -1506,6 +1524,52 @@ mod tests {
             .unwrap()
             .digital_mut()
             .clear();
+    }
+
+    #[test]
+    fn holding_shift_batches_only_live_demo_ticks_without_losing_events() {
+        use KeyCode::*;
+        let mut app = talk_app(Session::default());
+        let tick = |app: &App| app.world().resource::<Session>().game.tick;
+        talk_press(&mut app, &[F8], &[]);
+        assert_eq!(tick(&app), 1);
+
+        let mut ordinary = Session::default();
+        ordinary.demo();
+        ordinary.step();
+        // Include the demo's first casts and hero swap.
+        for frame in 0..40 {
+            ordinary.begin_frame();
+            for _ in 0..4 {
+                ordinary.step();
+            }
+            if frame == 0 {
+                talk_press(&mut app, &[ShiftLeft], &[]);
+            } else {
+                app.update();
+            }
+            let fast = app.world().resource::<Session>();
+            assert_eq!(fast.events, ordinary.events);
+            assert_eq!(fast.game.tick, ordinary.game.tick);
+        }
+        let fast = app.world().resource::<Session>();
+        assert_eq!(
+            fast.game.save_json().unwrap(),
+            ordinary.game.save_json().unwrap()
+        );
+
+        let at = tick(&app);
+        talk_press(&mut app, &[], &[]);
+        assert_eq!(tick(&app), at + 1);
+        talk_press(&mut app, &[ShiftRight, KeyP], &[]);
+        assert_eq!(tick(&app), at + 1);
+        talk_press(&mut app, &[ShiftRight, Period], &[]);
+        assert_eq!(tick(&app), at + 2);
+        talk_press(&mut app, &[ShiftRight, KeyP], &[]);
+        assert_eq!(tick(&app), at + 6);
+        talk_press(&mut app, &[ShiftRight, F8], &[]);
+        assert!(!app.world().resource::<Session>().replay);
+        assert_eq!(tick(&app), at + 7);
     }
 
     #[test]

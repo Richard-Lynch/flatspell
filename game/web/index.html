@@ -165,7 +165,8 @@
         const {room, nugs, tick} = JSON.parse(data).state;
         const seconds = Math.floor(tick / 60);
         const time = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
-        return `Room ${room+1}  ·  ${nugs} nug${nugs === 1 ? "" : "s"}  ·  ${time}`;
+        const span = Number('/*ROOMS_PER_STAGE*/');
+        return `Stage ${Math.floor(room/span)+1} · Room ${room%span+1}  ·  ${nugs} nug${nugs === 1 ? "" : "s"}  ·  ${time}`;
       }
       element('mine').textContent = describe(json);
       current.textContent = element('backup').textContent = '…';

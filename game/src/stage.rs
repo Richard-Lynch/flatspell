@@ -30,6 +30,7 @@ const BACK: f32 = 135.;
 pub struct Art {
     pub detail: Detail,
     pub sheets: Vec<Handle<Image>>,
+    // Stable room indices, shared handles only while the opening panel is resident.
     pub previews: Vec<(String, Handle<Image>, Vec2)>,
     pub font: Handle<Font>,
 }
@@ -107,22 +108,16 @@ pub fn setup(
     for (index, panels) in ROOMS.iter().enumerate() {
         let room = Room::load(index);
         let span = room.width / panels.len() as f32;
+        art.previews
+            .push((room.name.clone(), Handle::default(), Vec2::ZERO));
         for (number, bytes) in panels.iter().enumerate() {
             let centre = (number as f32 + 0.5) * span - WALL_INSET;
-            let preview = (number == 0).then(|| {
-                let picture = detail.panel(bytes);
-                let size = picture.size_f32();
-                let texture = images.add(picture);
-                art.previews
-                    .push((room.name.clone(), texture.clone(), size));
-                texture
-            });
             let wall = materials.add(StandardMaterial {
-                base_color_texture: preview,
                 unlit: true,
                 ..default()
             });
-            let mut part = commands.spawn((
+            commands.spawn((
+                Scenery::new(index, number, centre, span, bytes),
                 Part {
                     index,
                     panel_x: Some(centre),
@@ -136,9 +131,6 @@ pub fn setup(
                 ),
                 Visibility::Hidden,
             ));
-            if number != 0 {
-                part.insert(Scenery::new(index, centre, span, bytes));
-            }
         }
         commands.spawn((
             Part {
@@ -273,8 +265,8 @@ impl StageMesh {
 fn furniture(room: &Room) -> Mesh {
     let mut scene = StageMesh::default();
     let floor = match room.name.as_str() {
-        "Bathroom" => prop::MOSAIC,
-        "Balcony" => prop::DECK,
+        "Bathroom" | "Lagoon" => prop::MOSAIC,
+        "Balcony" | "Orbit" => prop::DECK,
         _ => prop::FLOOR,
     };
     let mut x = -96.;

@@ -31,7 +31,14 @@ round by sizing their edges independently of their centres. Text uses three
 physical glyph sizes. The drawing code keeps the original clip timing and
 maps sprite feet, portraits and furniture back into simulation units.
 
-Room previews stay resident. Other panels start loading half a screen away.
+The title keeps the first Bedroom panel. Opening the picker loads five
+preview panels for the selected stage. The paused room stays visible behind
+them. The opening preloads the Kitchen shot. Once a panel is out of view
+and no menu needs it, the renderer releases the preview and material together.
+For ten rooms this leaves nine fewer first panels on the title screen,
+about 142 MiB of full-size RGBA pixels. Compressed assets stay in the build.
+
+While playing, panels start loading half a screen away.
 The renderer assembles each panel from lossless strips before uploading the
 texture so a filter can sample across a strip boundary. Reversing direction
 has a quarter-screen margin before eviction. Lite combines each 2 × 2 group

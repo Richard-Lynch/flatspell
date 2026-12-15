@@ -13,7 +13,7 @@ import { withFavicon } from './star-icon.mjs';
 import { props } from './props.mjs';
 import { room } from './rooms.mjs';
 import { encode, gutters, parts, splitPanel } from './packing.mjs';
-import { atlas, manifestText, pages, panels, panelSize } from './layout.mjs';
+import { atlas, manifestText, pages, panels, panelSize, stages } from './layout.mjs';
 
 const scenes = panels.flat();
 const task = process.argv[2];
@@ -197,7 +197,10 @@ function gallery() {
   generate(exportDir,names);
   inspectFrames(exportDir,true);
   const layout=readFileSync(new URL('./gallery.html',import.meta.url),'utf8');
-  writeFileSync(join(exportDir,'index.html'),withFavicon(layout.replace('/*MANIFEST*/',manifestText().trimEnd())));
+  // Keep the embedded atlas identical to atlas.json for the server's inventory check.
+  const book = layout.replace('/*MANIFEST*/',()=>manifestText().trimEnd())
+    .replace('/*STAGES*/',()=>JSON.stringify(stages).replaceAll('<','\\u003c'));
+  writeFileSync(join(exportDir,'index.html'),withFavicon(book));
   for (const file of obsolete) rmSync(join(exportDir,file),{force:true});
   console.log('Open '+join(exportDir,'index.html'));
 }

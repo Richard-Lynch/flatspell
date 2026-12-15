@@ -2,7 +2,7 @@
 //! simulation, including the little creatures that react to a passing player.
 use crate::{
     Session, WIDTH,
-    atlas::{fixtures, loot, magic, melee, prop},
+    atlas::{RIDES, fixtures, loot, magic, melee, prop},
     draw::Frame,
     stage::Art,
 };
@@ -153,9 +153,9 @@ impl Frame {
         }
     }
 
-    /// Draw the ropes from fixed hooks to the same moving corners used
-    /// for landing. The little tendrils trail the turn of the basket.
-    fn hanging_garden(&mut self, art: &Art, s: &Session) {
+    /// Keep the lit rim on the exact surface carrying the player. Dream
+    /// platforms shed sparks, while hanging baskets swing on fixed ropes.
+    fn moving_platforms(&mut self, art: &Art, s: &Session) {
         let tick = s.game.tick;
         for platform in &s.game.room.platforms {
             let PlatformKind::Planter { .. } = platform.kind else {
@@ -164,6 +164,33 @@ impl Frame {
             let b = platform.at(tick);
             let x = b.x + b.w * 0.5 - s.scroll;
             if !visible(x, b.w) {
+                continue;
+            }
+            if let Some(ride) = RIDES[s.game.room_index] {
+                let middle = b.y + b.h * 0.5;
+                self.glow(
+                    art,
+                    vec2(x, middle),
+                    vec2(b.w * 1.35, b.h * 2.2),
+                    MINT.with_alpha(0.42),
+                );
+                self.tile(art, ride, x, middle, b.w, b.h);
+                for (index, side) in [-1., 1.].into_iter().enumerate() {
+                    let phase = ((tick + platform.x as u64 + index as u64 * 29) % 64) as f32 / 64.;
+                    let scale = (phase * std::f32::consts::PI).sin() * 5.;
+                    let pos = vec2(
+                        x + b.w * side * (0.31 + phase * 0.12),
+                        b.y + 2. - phase * 13.,
+                    );
+                    self.turned(
+                        art,
+                        prop::SPARK,
+                        pos,
+                        vec2(scale, scale * 1.4),
+                        side * phase,
+                    )
+                    .color = MINT;
+                }
                 continue;
             }
             let centre = platform.x + platform.w * 0.5 - s.scroll;
@@ -204,7 +231,7 @@ impl Frame {
         let g = &s.game;
         let room = &g.room;
         let tick = g.tick;
-        self.hanging_garden(art, s);
+        self.moving_platforms(art, s);
         let door = room.exit - s.scroll;
         if visible(door, 58.) {
             let y = room.floor + 34.;

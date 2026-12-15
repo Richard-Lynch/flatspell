@@ -1,9 +1,26 @@
 # Drawing the apartment
 
-Edit [rooms.mjs](../game/art/rooms.mjs). Run `make art-setup` once on a fresh
+Use [rooms.mjs](../game/art/rooms.mjs) for After Dark and
+[dream.mjs](../game/art/dream.mjs) for Lucid Dream. Run `make art-setup` once on a fresh
 checkout, then `make art-rooms` from the repository root after each edit.
-The generator draws 25 SVG panels and saves the resulting PNG files in
+The generator draws 50 SVG panels and saves the resulting PNG files in
 [game/assets](../game/assets). Use `make run` to see them behind the players.
+
+## Compare stages
+
+![Stage landmarks in matching columns](dream.png)
+
+Run `make preview-dream` to rebuild this comparison from the first panels.
+The order comes from [stages.json](../game/stages.json). Each column
+represents a physical room. The first row supplies the names players know.
+The second supplies a separate level key, a new drawing and five panels
+for that same place. Keep the order stable for saves.
+
+Each `rides` entry maps a level key to a prop in [layout.mjs](../game/art/layout.mjs).
+The build checks both names. The game and path editor use the same art
+and the same moving surface. The Balcony uses the default hanging basket.
+Clockwork, Lagoon and Orbit use a clock, jellyfish and saucer respectively.
+When changing this art keep the landing edge flush with the top of the tile.
 
 ## Try moving a lamp
 
@@ -26,7 +43,7 @@ uses `bedroom-part-1.png` through `bedroom-part-4.png`. The next starts with
 `bedroom-2-part-1.png`. Run `make art-export` to see whole panels in
 `data/art/index.html` and check their edges at **1:1 pixels**. The book
 asks browsers to defer offscreen panoramas and thumbnails so you can
-inspect an animation without first decoding all 25 full panels.
+inspect an animation without first decoding all 50 full panels.
 
 Choose a drawing function using the table below. Each draws from back to
 front. The shared `passage()` helper adds a wooden post to the left edge of

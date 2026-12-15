@@ -31,7 +31,8 @@
     button.primary { background:var(--gold); color:var(--night); border-color:transparent }
     button.primary:hover { background:#ffdda3 }
     :focus-visible { outline:3px solid var(--mint); outline-offset:2px }
-    .settings { display:grid; grid-template-columns:1fr 1.7fr 1fr .8fr; gap:14px; margin:25px 0 20px }
+    .settings { display:grid; grid-template-columns:1.5fr 1.6fr 1fr .8fr; gap:14px; margin:25px 0 20px }
+    #stage { color:var(--mint) }
     .work { display:grid; grid-template-columns:minmax(0,1fr) 344px; gap:18px; align-items:start }
     section { min-width:0; background:var(--plum); border:1px solid var(--line); border-radius:21px; overflow:hidden }
     .bar,.rail,.transport { padding:15px 18px }
@@ -92,9 +93,13 @@
       main { padding:20px 16px }
       .list { max-height:none }
     }
+    @media (max-width:840px) {
+      .settings { grid-template-columns:1fr 1fr }
+    }
     @media (max-width:620px) {
       h1 { font-size:1.35rem }
-      .settings { grid-template-columns:1fr 1.3fr; margin:18px 0; gap:10px }
+      .settings { margin:18px 0; gap:10px }
+      .settings label:nth-child(-n+2) { grid-column:1/-1 }
       nav { gap:6px }
       .transport,.bar,.rail { padding:12px; gap:9px }
       #time { font-size:.8rem }
@@ -118,7 +123,9 @@
     </nav>
   </header>
   <div class="settings">
-    <label>Room<select id="room"></select></label>
+    <label><span class="row">Room <span id="stage"></span></span>
+      <select id="room" aria-label="Room" aria-describedby="stage"></select>
+    </label>
     <label>Path<select id="path"></select></label>
     <label>At the end<select id="mode"><option value="reverse">Reverse</option><option value="loop">Loop</option></select></label>
     <label>Speed · px/s<input id="speed" type="number" min="8" max="144" step="any" required></label>
@@ -177,7 +184,7 @@
       </div>
       <div id="edit"><button id="add">+ Add after</button><button id="remove">Delete point</button></div>
       <p id="drag">Drag a point to move it. Point 1 stays at the spawn. Drag the map or focus it and use the arrow keys to pan.
-        <span id="travel" hidden>Mint brackets mark the full swing of each planter. Keep stops clear. Bunnies need fixed footing.</span></p>
+        <span id="travel" hidden>Mint brackets mark the full swing of each moving platform. Keep stops clear. Bunnies need fixed footing.</span></p>
     </section>
   </div>
   <footer>
@@ -189,7 +196,7 @@
 <script type="module">
 'use strict';
 const el = id => document.getElementById(id);
-const {levels, floors, encounters, clips, images, preview} = JSON.parse(el('data').textContent);
+const {levels, groups, floors, rides, encounters, clips, images, preview} = JSON.parse(el('data').textContent);
 const map = el('map'), rows = el('rows'), scrub = el('scrub');
 const clamp = (number,min,max) => Math.max(min,Math.min(number,max));
 const between = (x,a,b) => Number.isFinite(x) && x >= a && x <= b;
@@ -243,7 +250,7 @@ function validate(data) {
       }
       for (const [i,q] of p.points.entries()) {
         if (blocksStop(level,spawn.kind,q)) {
-          throw Error(level.name+' / '+name+' · Move point '+(i+1)+' clear of the swinging planter.');
+          throw Error(level.name+' / '+name+' · Move point '+(i+1)+' clear of the moving platform.');
         }
         if (i === 0 && p.mode === 'reverse') continue;
         const prev = p.points.at(i-1);
@@ -260,12 +267,22 @@ function openBook(data) {
   book = data;
   historyStack.length = 0;
   changed = false;
-  el('room').replaceChildren(...levels.filter(l => Object.keys(data.rooms[l.name]?.paths ?? {}).length)
-    .map(l => new Option(l.name,l.name)));
+  el('room').replaceChildren();
+  for (const {title,options} of groups) {
+    const group = document.createElement('optgroup');
+    group.label = title;
+    for (const {key,label} of options) {
+      if (Object.keys(data.rooms[key]?.paths ?? {}).length) group.append(new Option(label,key));
+    }
+    if (group.children.length) el('room').append(group);
+  }
+  el('room').selectedIndex = 0;
   openRoom();
 }
 function openRoom(name,index) {
-  room = levels.find(l => l.name === el('room').value);
+  const choice = el('room').selectedOptions[0];
+  el('stage').textContent = choice.parentElement.label;
+  room = levels.find(l => l.name === choice.value);
   const paths = book.rooms[room.name].paths;
   const routes = room.routes ?? [];
   el('climbs').hidden = !routes.length;
@@ -310,7 +327,7 @@ function buildWorld() {
   boards.setAttribute('height',floor);
   boards.setAttribute('y',-floor);
   const image = boards.firstElementChild;
-  image.setAttribute('href',images[floors[room.name] ?? 'floor']);
+  image.setAttribute('href',images[floors[room.name]]);
   image.setAttribute('width',84);
   image.setAttribute('height',floor);
   svg('world','rect',{x:0,y:-floor,width:room.width,height:floor,fill:'url(#boards)',opacity:.54});
@@ -349,10 +366,10 @@ function buildWorld() {
       const [left,right] = swingBounds(platform);
       const group = svg(parent,'g',{'data-swing':'planter'});
       const mint = '#94f0ce';
-      svg(group,'title',{}).textContent = 'Planter · X '+left+'–'+right+' · '+kind.planter.ticks+' ticks each way';
+      svg(group,'title',{}).textContent = rides[room.name].replace('-',' ')+' · X '+left+'–'+right+' · '+kind.planter.ticks+' ticks each way';
       svg(group,'rect',{...rect,x:left,width:right-left,fill:mint,'fill-opacity':.12,stroke:mint,
         'stroke-dasharray':'3 3','vector-effect':'non-scaling-stroke'});
-      const sprite = svg(group,'image',{...rect,href:images.planter,preserveAspectRatio:'none',opacity:.9});
+      const sprite = svg(group,'image',{...rect,href:images[rides[room.name]],preserveAspectRatio:'none',opacity:.9});
       const top = -y-h;
       svg(group,'path',{d:'M'+(left+4)+' '+top+'h-4v'+h+'h4M'+(right-4)+' '+top+'h4v'+h+'h-4',
         fill:'none',stroke:mint,'stroke-width':2,'vector-effect':'non-scaling-stroke'});

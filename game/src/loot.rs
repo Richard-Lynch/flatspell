@@ -7,6 +7,9 @@ pub const MAGNET_TICKS: u16 = 480;
 pub const DROP_TICKS: u16 = 390;
 pub const LOCKOUT_TICKS: u16 = 32;
 
+const DROP_GRAVITY: f32 = 545.;
+const REBOUND: f32 = 0.47;
+
 #[derive(Debug, Clone, Copy, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Chest {
@@ -39,12 +42,17 @@ fn pull(player: Player, x: &mut f32, y: &mut f32) {
 
 impl DropNug {
     pub(crate) fn valid_for_save(&self, room: &Room) -> bool {
+        // A long fall from an upper route can exceed 700 units/s. Every
+        // scatter starts upwards and a bounce always resets the fall.
+        // Allow one tick of rounding slack for repeated f32 subtraction.
+        let fall = DROP_GRAVITY * DT * (f32::from(self.age) + 1.);
+        let rise = 275_f32.max(fall * REBOUND);
         self.age < DROP_TICKS
             && self.value > 0
             && (0.0..=room.width).contains(&self.x)
             && (room.floor..=4096.).contains(&self.y)
             && self.vx.abs() <= 200.
-            && self.vy.abs() <= 700.
+            && (-fall..=rise).contains(&self.vy)
     }
 
     fn bounce(&mut self, room: &Room, tick: u64) {
@@ -67,11 +75,15 @@ impl DropNug {
             }
         }
         self.x = x;
-        self.vy -= 545. * DT;
+        self.vy -= DROP_GRAVITY * DT;
         self.y += self.vy * DT;
         if self.y <= floor + radius {
             self.y = floor + radius;
-            self.vy = if self.vy < -45. { self.vy * -0.47 } else { 0. };
+            self.vy = if self.vy < -45. {
+                self.vy * -REBOUND
+            } else {
+                0.
+            };
             self.vx *= 0.75;
         }
     }
@@ -155,5 +167,47 @@ impl Game {
             }
             true
         });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_magnet_delayed_fall_in_vinyl_can_be_saved_through_impact() {
+        let mut game = Game::practice(crate::ROOMS_PER_STAGE + 1).unwrap();
+        assert_eq!(game.room.name, "Vinyl");
+        let index = game
+            .pickups
+            .iter()
+            .position(|p| p.kind == PickupKind::Nug)
+            .unwrap();
+        game.pickups.remove(index);
+        // Sample from Vinyl as the nug escapes the magnet. Pulling it
+        // upward delayed contact without resetting the vertical speed.
+        let mut drop = DropNug {
+            x: 3076.625,
+            y: 235.9594,
+            vx: -144.,
+            vy: -649.8133,
+            age: 88,
+            value: 1,
+        };
+        assert!(!DropNug { age: 1, ..drop }.valid_for_save(&game.room));
+        let mut fast = false;
+        for age in drop.age + 1..=120 {
+            drop.age = age;
+            drop.bounce(&game.room, 1283 + u64::from(age));
+            fast |= drop.vy < -700.;
+            game.drops = vec![drop];
+            let bytes = game.save_json().unwrap();
+            let loaded = Game::from_save(&bytes).unwrap();
+            assert_eq!(loaded.save_json().unwrap(), bytes);
+            if fast && drop.vy > 0. {
+                return;
+            }
+        }
+        panic!("expected a long fall and rebound");
     }
 }

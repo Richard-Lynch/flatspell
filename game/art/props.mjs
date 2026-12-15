@@ -221,6 +221,44 @@ function vine() {
     +disc(21,56,6,'#dd5f65')+disc(19,54,2,'#ffd378');
 }
 
+// Match gameplay proportions. All three have a continuous walkable top,
+// with the dark underside and yellow lip shared by regular furniture.
+function ride(colour,body) {
+  return '<g transform="scale(.66666667 2.66666667)">' + body
+    + rect(.65,.65,94.7,6.6,colour,2.5,ink,1.3)
+    + rect(1.5,1.15,93,1.55,cream,.75)
+    + path('M6 5h14M24 5h7M73 5h16','none',honey,1.2) + '</g>';
+}
+
+function escapement() {
+  return ride('#dc734d',
+    many(8,i=>rect(9+i*10,11,7,7,'#cb6a55',1,ink,1.4)
+      +rect(10+i*10,14,5,2,honey,1))
+    +rect(5,4,86,10,'#774259',5,ink,1.6)
+    +many(8,i=>path(`M${13+i*10} 9l2 2 -2 2 -2 -2Z`,honey))
+    +disc(48,13,10.3,ink)+disc(48,13,8.8,honey)+disc(48,13,6.8,'#49284f')
+    +path('M48 8v5l4 2','none',cream,1.65)+disc(48,13,1.3,'#ff9561'));
+}
+function bell() {
+  return ride('#387f90',
+    many(6,i=>{
+      const x=13+i*14, dy=i%2?6:8;
+      const d=`M${x} 9q-5 4 0 7t-1 ${dy-3}`;
+      return path(d,'none',ink,3.5)+path(d,'none',i%2?'#ff9cdb':'#8bfff3',1.65);
+    })
+    +path('M5 4H91Q90 17 76 12Q62 20 48 13Q34 20 20 12Q6 17 5 4Z','#604296',ink,1.5)
+    +many(6,i=>path(`M${7+i*14} 7q6 7 12 0`,'none','#8bfff3',1.7))
+    +many(2,i=>disc(41+i*14,10,1.5,cream)));
+}
+function saucer() {
+  return ride('#ab5fa9',
+    path('M4 6H92Q85 17 61 17Q58 23 48 23Q38 23 35 17Q11 17 4 6Z','#473c79',ink,1.6)
+    +path('M36 14H60Q57 21 48 21Q39 21 36 14Z','#41cebf',ink,1.2)
+    +path('M41 17q5 4 12 1','none','#c0fffa',1.7)
+    +many(7,i=>disc(18+i*10,i===0||i===6?10:11,2.9,ink)
+      +disc(18+i*10,i===0||i===6?10:11,1.9,i%2?'#ffbe74':'#c7f9ff')));
+}
+
 export function props() {
   const tiles = [
     timber(false), books(),
@@ -269,6 +307,7 @@ export function props() {
     dieIcon, flowerIcon,
     bookstep(), stitch(), handle(), trail(), checkpoint(), furled(),
     dish(), towels(), clay(false), bamboo(), clay(true), mosaic(), slats(), vine(),
+    escapement(), bell(), saucer(),
   ];
   if (tiles.length !== propNames.length) throw Error('Name each prop in layout.mjs');
   const sheet = atlas.sheets.find(s => s.file==='props.png');

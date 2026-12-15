@@ -60,13 +60,15 @@ def check():
                 if game.poll() is None:
                     game.terminate()
             check_replay(game, path.read_text(), path)
-    # Earlier snapshots include the practice retries. The last sequence
-    # must show all five doors in order in the live resource itself.
-    rooms = tuple(room for room, _ in groupby(s["room"] for s in snapshots))
-    if rooms[-len(ROOMS):] != ROOMS or not all(0 < s["hp"] <= 5 for s in snapshots):
+    # Practice now visits the same ten doors in order. Sample well past
+    # each short retry so a lost connection during F8 cannot pass.
+    replay = [s for s in snapshots if s["tick"] >= 600]
+    rooms = tuple(room for room, _ in groupby(s["room"] for s in replay))
+    if rooms != ROOMS or not all(0 < s["hp"] <= 5 for s in snapshots):
         sys.exit(f"Expected healthy players and changing rooms, received {rooms}. See {path}")
-    if not any(s["buddy"] for s in snapshots) or not any(not s["buddy"] for s in snapshots):
-        sys.exit(f"Did not see Buddy join the party. See {path}")
+    if not any(not s["buddy"] for s in replay) or not any(
+            s["room"] == ROOMS[-1] and s["buddy"] for s in replay):
+        sys.exit(f"Did not see Buddy join and reach Orbit. See {path}")
     print(f"Bevy Remote passed with {len(snapshots)} live snapshots across {rooms}")
 
 

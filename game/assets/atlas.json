@@ -1205,7 +1205,7 @@
     },
     {
       "file": "props.png",
-      "size": [2080, 1560],
+      "size": [2080, 1820],
       "logical": [64, 64],
       "anchor": [32, 32],
       "cell": 256,
@@ -1258,7 +1258,10 @@
         {"name": "planter", "rect": [1042, 1302, 256, 256]},
         {"name": "mosaic", "rect": [1302, 1302, 256, 256]},
         {"name": "deck", "rect": [1562, 1302, 256, 256]},
-        {"name": "vine", "rect": [1822, 1302, 256, 256]}
+        {"name": "vine", "rect": [1822, 1302, 256, 256]},
+        {"name": "clock-disc", "rect": [2, 1562, 256, 256]},
+        {"name": "jelly-bell", "rect": [262, 1562, 256, 256]},
+        {"name": "saucer", "rect": [522, 1562, 256, 256]}
       ]
     }
   ],
@@ -2711,14 +2714,22 @@
     "planter",
     "mosaic",
     "deck",
-    "vine"
+    "vine",
+    "clock-disc",
+    "jelly-bell",
+    "saucer"
   ],
   "scenes": [
     "bedroom",
     "lounge",
     "kitchen",
     "bathroom",
-    "balcony"
+    "balcony",
+    "clockwork",
+    "vinyl",
+    "kettle",
+    "lagoon",
+    "orbit"
   ],
   "panels": [
     [
@@ -2755,6 +2766,41 @@
       "balcony-3",
       "balcony-4",
       "balcony-5"
+    ],
+    [
+      "clockwork",
+      "clockwork-2",
+      "clockwork-3",
+      "clockwork-4",
+      "clockwork-5"
+    ],
+    [
+      "vinyl",
+      "vinyl-2",
+      "vinyl-3",
+      "vinyl-4",
+      "vinyl-5"
+    ],
+    [
+      "kettle",
+      "kettle-2",
+      "kettle-3",
+      "kettle-4",
+      "kettle-5"
+    ],
+    [
+      "lagoon",
+      "lagoon-2",
+      "lagoon-3",
+      "lagoon-4",
+      "lagoon-5"
+    ],
+    [
+      "orbit",
+      "orbit-2",
+      "orbit-3",
+      "orbit-4",
+      "orbit-5"
     ]
   ]
 }

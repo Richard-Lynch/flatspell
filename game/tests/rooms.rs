@@ -42,8 +42,24 @@ fn old_kitchen_victory_keeps_the_party_and_opens_the_two_new_rooms() {
         assert!(g.buddy && g.nugs > 505);
         g = resume(&g);
     }
-    assert_eq!((g.room_index, g.status), (4, Status::Won));
+    assert_eq!((g.room_index, g.status), (5, Status::Playing));
     assert!(Game::from_save(&KITCHEN_WIN.replace("\"nugs\":505", "\"nugs\":600")).is_err());
+}
+
+#[test]
+fn previous_balcony_victory_enters_the_dream_once() {
+    let old = include_str!("fixtures/balcony-0.1.17.json");
+    let game = Game::from_save(old).unwrap();
+    assert_eq!(
+        (game.room_index, game.status, game.tick, game.stars),
+        (5, Status::Playing, 0, 0)
+    );
+    assert_eq!((game.active, game.buddy, game.nugs), (1, true, 799));
+    assert_eq!(game.room.name, "Clockwork");
+    let mut resumed = resume(&game);
+    resumed.respawn();
+    assert_eq!(resumed.save_json().unwrap(), game.save_json().unwrap());
+    assert!(Game::from_save(&old.replace("\"nugs\":799", "\"nugs\":800")).is_err());
 }
 
 fn first_pot(r: &Room) -> Platform {
@@ -159,7 +175,7 @@ fn invalid_timing_or_an_obstruction_at_either_turn_is_rejected() {
 
 #[test]
 fn every_new_reward_has_its_own_space_outside_the_swing_and_shelves() {
-    for room in [3, 4] {
+    for room in 3..flatspell::ROOM_COUNT {
         let r = Room::load(room);
         for (i, a) in r.pickups.iter().enumerate() {
             for b in r.pickups.iter().skip(i + 1) {
@@ -244,7 +260,7 @@ fn detour(g: &Game, branches: u8, item: &flatspell::Pickup) -> bool {
 
 #[test]
 fn every_new_pickup_can_be_reached_individually_with_normal_inputs() {
-    for room in [3, 4] {
+    for room in 3..flatspell::ROOM_COUNT {
         let mut pending = Room::load(room).pickups;
         let mut previous = Vec::new();
         for branch in [0, 3] {

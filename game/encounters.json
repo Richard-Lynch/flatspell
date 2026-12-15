@@ -717,6 +717,532 @@
           "path": "paper-kite"
         }
       ]
+    },
+    "Clockwork": {
+      "paths": {
+        "dial-1": {
+          "mode": "reverse",
+          "speed": 34,
+          "points": [
+            {
+              "x": 362,
+              "y": 219,
+              "wait": 12
+            },
+            {
+              "x": 390,
+              "y": 209,
+              "wait": 3
+            },
+            {
+              "x": 368,
+              "y": 238,
+              "wait": 7
+            },
+            {
+              "x": 334,
+              "y": 224,
+              "wait": 5
+            }
+          ]
+        },
+        "dial-2": {
+          "mode": "loop",
+          "speed": 41,
+          "points": [
+            {
+              "x": 2010,
+              "y": 213,
+              "wait": 12
+            },
+            {
+              "x": 2045,
+              "y": 203,
+              "wait": 4
+            },
+            {
+              "x": 2016,
+              "y": 232,
+              "wait": 7
+            },
+            {
+              "x": 1975,
+              "y": 218,
+              "wait": 7
+            }
+          ]
+        },
+        "dial-3": {
+          "mode": "loop",
+          "speed": 48,
+          "points": [
+            {
+              "x": 4324,
+              "y": 227,
+              "wait": 12
+            },
+            {
+              "x": 4366,
+              "y": 217,
+              "wait": 5
+            },
+            {
+              "x": 4330,
+              "y": 246,
+              "wait": 7
+            },
+            {
+              "x": 4282,
+              "y": 232,
+              "wait": 9
+            }
+          ]
+        }
+      },
+      "actors": [
+        {
+          "spawn": 0,
+          "profile": "silk",
+          "path": "dial-1"
+        },
+        {
+          "spawn": 1,
+          "profile": "silk",
+          "path": "dial-2"
+        },
+        {
+          "spawn": 2,
+          "profile": "silk",
+          "path": "dial-3"
+        }
+      ]
+    },
+    "Vinyl": {
+      "paths": {
+        "beat-1": {
+          "mode": "reverse",
+          "speed": 35,
+          "points": [
+            {
+              "x": 314,
+              "y": 206,
+              "wait": 12
+            },
+            {
+              "x": 359,
+              "y": 196,
+              "wait": 3
+            },
+            {
+              "x": 320,
+              "y": 225,
+              "wait": 7
+            },
+            {
+              "x": 269,
+              "y": 211,
+              "wait": 5
+            }
+          ]
+        },
+        "beat-2": {
+          "mode": "loop",
+          "speed": 42,
+          "points": [
+            {
+              "x": 1957,
+              "y": 235,
+              "wait": 12
+            },
+            {
+              "x": 1990,
+              "y": 225,
+              "wait": 4
+            },
+            {
+              "x": 1963,
+              "y": 254,
+              "wait": 7
+            },
+            {
+              "x": 1924,
+              "y": 240,
+              "wait": 7
+            }
+          ]
+        },
+        "beat-3": {
+          "mode": "loop",
+          "speed": 49,
+          "points": [
+            {
+              "x": 3960,
+              "y": 250,
+              "wait": 12
+            },
+            {
+              "x": 4000,
+              "y": 240,
+              "wait": 5
+            },
+            {
+              "x": 3966,
+              "y": 269,
+              "wait": 7
+            },
+            {
+              "x": 3920,
+              "y": 255,
+              "wait": 9
+            }
+          ]
+        }
+      },
+      "actors": [
+        {
+          "spawn": 0,
+          "profile": "silk",
+          "path": "beat-1"
+        },
+        {
+          "spawn": 1,
+          "profile": "silk",
+          "path": "beat-2"
+        },
+        {
+          "spawn": 2,
+          "profile": "silk",
+          "path": "beat-3"
+        }
+      ]
+    },
+    "Kettle": {
+      "paths": {
+        "sugar-1": {
+          "mode": "reverse",
+          "speed": 36,
+          "points": [
+            {
+              "x": 539,
+              "y": 234,
+              "wait": 12
+            },
+            {
+              "x": 582,
+              "y": 224,
+              "wait": 3
+            },
+            {
+              "x": 545,
+              "y": 253,
+              "wait": 7
+            },
+            {
+              "x": 496,
+              "y": 239,
+              "wait": 5
+            }
+          ]
+        },
+        "sugar-2": {
+          "mode": "loop",
+          "speed": 43,
+          "points": [
+            {
+              "x": 2074,
+              "y": 219,
+              "wait": 12
+            },
+            {
+              "x": 2105,
+              "y": 209,
+              "wait": 4
+            },
+            {
+              "x": 2080,
+              "y": 238,
+              "wait": 7
+            },
+            {
+              "x": 2043,
+              "y": 224,
+              "wait": 7
+            }
+          ]
+        },
+        "sugar-3": {
+          "mode": "loop",
+          "speed": 50,
+          "points": [
+            {
+              "x": 4459,
+              "y": 223,
+              "wait": 12
+            },
+            {
+              "x": 4497,
+              "y": 213,
+              "wait": 5
+            },
+            {
+              "x": 4465,
+              "y": 242,
+              "wait": 7
+            },
+            {
+              "x": 4421,
+              "y": 228,
+              "wait": 9
+            }
+          ]
+        }
+      },
+      "actors": [
+        {
+          "spawn": 0,
+          "profile": "silk",
+          "path": "sugar-1"
+        },
+        {
+          "spawn": 1,
+          "profile": "silk",
+          "path": "sugar-2"
+        },
+        {
+          "spawn": 2,
+          "profile": "silk",
+          "path": "sugar-3"
+        }
+      ]
+    },
+    "Lagoon": {
+      "paths": {
+        "tide-1": {
+          "mode": "reverse",
+          "speed": 37,
+          "points": [
+            {
+              "x": 432,
+              "y": 215,
+              "wait": 12
+            },
+            {
+              "x": 473,
+              "y": 205,
+              "wait": 3
+            },
+            {
+              "x": 438,
+              "y": 234,
+              "wait": 7
+            },
+            {
+              "x": 391,
+              "y": 220,
+              "wait": 5
+            }
+          ]
+        },
+        "tide-2": {
+          "mode": "loop",
+          "speed": 44,
+          "points": [
+            {
+              "x": 1911,
+              "y": 224,
+              "wait": 12
+            },
+            {
+              "x": 1940,
+              "y": 214,
+              "wait": 4
+            },
+            {
+              "x": 1917,
+              "y": 243,
+              "wait": 7
+            },
+            {
+              "x": 1882,
+              "y": 229,
+              "wait": 7
+            }
+          ]
+        },
+        "tide-3": {
+          "mode": "loop",
+          "speed": 51,
+          "points": [
+            {
+              "x": 4296,
+              "y": 252,
+              "wait": 12
+            },
+            {
+              "x": 4332,
+              "y": 242,
+              "wait": 5
+            },
+            {
+              "x": 4302,
+              "y": 271,
+              "wait": 7
+            },
+            {
+              "x": 4260,
+              "y": 257,
+              "wait": 9
+            }
+          ]
+        }
+      },
+      "actors": [
+        {
+          "spawn": 0,
+          "profile": "silk",
+          "path": "tide-1"
+        },
+        {
+          "spawn": 1,
+          "profile": "silk",
+          "path": "tide-2"
+        },
+        {
+          "spawn": 2,
+          "profile": "silk",
+          "path": "tide-3"
+        }
+      ]
+    },
+    "Orbit": {
+      "paths": {
+        "moons-1": {
+          "mode": "reverse",
+          "speed": 38,
+          "points": [
+            {
+              "x": 395,
+              "y": 246,
+              "wait": 12
+            },
+            {
+              "x": 434,
+              "y": 236,
+              "wait": 3
+            },
+            {
+              "x": 401,
+              "y": 265,
+              "wait": 7
+            },
+            {
+              "x": 356,
+              "y": 251,
+              "wait": 5
+            }
+          ]
+        },
+        "moons-2": {
+          "mode": "loop",
+          "speed": 45,
+          "points": [
+            {
+              "x": 1126,
+              "y": 279,
+              "wait": 12
+            },
+            {
+              "x": 1172,
+              "y": 269,
+              "wait": 4
+            },
+            {
+              "x": 1132,
+              "y": 298,
+              "wait": 7
+            },
+            {
+              "x": 1080,
+              "y": 284,
+              "wait": 7
+            }
+          ]
+        },
+        "moons-3": {
+          "mode": "loop",
+          "speed": 52,
+          "points": [
+            {
+              "x": 2801,
+              "y": 254,
+              "wait": 12
+            },
+            {
+              "x": 2835,
+              "y": 244,
+              "wait": 5
+            },
+            {
+              "x": 2807,
+              "y": 273,
+              "wait": 7
+            },
+            {
+              "x": 2767,
+              "y": 259,
+              "wait": 9
+            }
+          ]
+        },
+        "moons-4": {
+          "mode": "loop",
+          "speed": 40,
+          "points": [
+            {
+              "x": 4602,
+              "y": 249,
+              "wait": 12
+            },
+            {
+              "x": 4643,
+              "y": 239,
+              "wait": 6
+            },
+            {
+              "x": 4608,
+              "y": 268,
+              "wait": 7
+            },
+            {
+              "x": 4561,
+              "y": 254,
+              "wait": 11
+            }
+          ]
+        }
+      },
+      "actors": [
+        {
+          "spawn": 0,
+          "profile": "silk",
+          "path": "moons-1"
+        },
+        {
+          "spawn": 1,
+          "profile": "silk",
+          "path": "moons-2"
+        },
+        {
+          "spawn": 2,
+          "profile": "silk",
+          "path": "moons-3"
+        },
+        {
+          "spawn": 3,
+          "profile": "silk",
+          "path": "moons-4"
+        }
+      ]
     }
   }
 }

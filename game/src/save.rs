@@ -164,10 +164,10 @@ impl Game {
     /// Validate an untrusted save in isolation before replacing a live game.
     pub fn from_save(json: &str) -> Result<Self, String> {
         let mut game = Self::saved_visit(json)?;
-        // Versions through 0.1.16 stopped at the Kitchen door. Validate the
-        // whole old visit before crossing it with its original rewards.
+        // A completed Kitchen (through 0.1.16) or Balcony (0.1.17)
+        // crosses its former final door only after the entire save validates.
         if game.status == Status::Won && game.room_index + 1 < ROOM_COUNT {
-            if game.room.name != "Kitchen" {
+            if !matches!(game.room.name.as_str(), "Kitchen" | "Balcony") {
                 return Err("Victory recorded before the final door".into());
             }
             game.cross_door(game.room_index + 1, game.nugs);

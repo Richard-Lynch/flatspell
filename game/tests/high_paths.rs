@@ -136,11 +136,18 @@ fn missing_a_step_returns_to_a_playable_lower_surface() {
             let first = route.platforms[0];
             assert_eq!(g.player.y, first.top(), "{}", route.name);
             // Walk off the first step instead of jumping to the second.
-            for _ in 0..100 {
+            // A missed step above Vinyl's bass drum can bounce us again.
+            // Keep the usual limit unless we actually hit a spring.
+            let mut bounced = false;
+            for tick in 0..160 {
+                if tick >= 100 && !bounced {
+                    break;
+                }
                 g.step(Input {
                     axis: 1.,
                     ..Input::default()
                 });
+                bounced |= g.player.bounced;
                 if g.player.grounded && g.player.y < first.top() {
                     break;
                 }

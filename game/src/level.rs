@@ -7,6 +7,33 @@ use crate::{Hazard, PLAYER_HEIGHT, PLAYER_WIDTH};
 include!(concat!(env!("OUT_DIR"), "/levels.rs"));
 
 pub const ROOM_COUNT: usize = ROOMS.len();
+
+/// Position in the campaign. A key identifies one layout, while the
+/// physical room (for example, the Bedroom) recurs once in every stage.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Location {
+    pub stage: usize,
+    pub room: usize,
+}
+impl Location {
+    pub const fn at(index: usize) -> Self {
+        assert!(index < ROOM_COUNT);
+        Self {
+            stage: index / ROOMS_PER_STAGE,
+            room: index % ROOMS_PER_STAGE,
+        }
+    }
+
+    pub const fn physical(self) -> &'static str {
+        ROOM_KEYS[self.room]
+    }
+    pub const fn theme(self) -> &'static str {
+        STAGE_NAMES[self.stage]
+    }
+    pub fn label(self) -> String {
+        format!("{}·{}  {}", self.stage + 1, self.room + 1, self.physical())
+    }
+}
 pub const STARS_PER_ROOM: usize = 3;
 pub const ENEMY_HALF_WIDTH: f32 = 9.0;
 pub const PICKUP_RADIUS: f32 = 7.0;
