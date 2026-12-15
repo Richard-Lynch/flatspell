@@ -83,7 +83,11 @@ The replay passes the moving spark and the kitchen tap. Compare
 `logs/web-rail-bounds.png` and `logs/web-tap-bounds.png` with the native
 F4 outlines. Check the warning, flowing and safe moments in the tap
 captures. The input-only test must pass both crossings without damage.
-Run `make check-crossings` after both replays to measure the four F4 edges.
+The WebGL test holds the test page clock while taking each picture.
+Between warning, flow and safe it advances by at most eight ticks at a
+time. A slow readback cannot skip the flow. Both clients measure all four
+F4 edges in their respective test jobs. Run `make check-crossings` to
+repeat those measurements on the last two sets of pictures.
 
 ## Diagnosing failures
 

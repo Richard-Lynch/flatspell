@@ -347,6 +347,9 @@ async function exercise(page, log, hiDpi) {
     performance.now = () => now;
     return {
       advance(ticks=3) { now += ticks*1000/60; },
+      // Lagging software renderers may take longer than a whole phase
+      // to copy one frame. Don't simulate that entire delay in one go.
+      follow() { now = Math.min(now + 8*1000/60, original.call(performance)); },
       restore() { performance.now = original; },
     };
   });
@@ -660,7 +663,14 @@ async function exercise(page, log, hiDpi) {
   const joined = await expect('buddy=joined', loungeStart);
   await press('F4','boxes=true');
   const crossing = await expect('obstacle=rail', joined);
-  await capture('rail-bounds');
+  const rail = await freezeTime();
+  try {
+    await frames();
+    await capture('rail-bounds');
+  } finally {
+    await rail.evaluate(c => c.restore());
+    await rail.dispose();
+  }
   await press('F4','boxes=false');
   const kitchenStart = await expect('room=Kitchen', crossing);
   await page.evaluate(() => {
@@ -680,26 +690,47 @@ async function exercise(page, log, hiDpi) {
   await sound('playing');
   const track = await readMusic();
   assert(track.time > track.duration, 'Replay never crossed the loop boundary');
-  let roomFrame = await capture('kitchen', lounge);
-  await expect('obstacle=tap-warning', kitchenStart);
-  await capture('tap-warning');
-  await expect('obstacle=tap-flow', kitchenStart);
-  // Two GPU readbacks can outlast the full column. Compare the water and
-  // its F4 outline on one fixed tick. F4 is sampled on every display frame.
+  // Hold time *before* copying each phase. Waiting until after the
+  // warning screenshot could miss the entire column on a slow GPU.
+  // Follow the actual demo without changing its inputs or the game clock
+  // outside this one crossing. Never run ahead of real time.
+  let roomFrame;
   const water = await freezeTime();
+  let cursor = kitchenStart;
+  async function phase(label) {
+    const limit = Math.min(deadline, Date.now() + 45_000);
+    const prefix = 'FLATSPELL obstacle=tap-';
+    while (Date.now() < limit) {
+      if (error) throw error;
+      const at = markers.findIndex((m, i) => i >= cursor && m.includes(prefix));
+      if (at >= 0) {
+        assert(markers[at].includes(prefix + label), 'Unexpected tap phase ' + markers[at]);
+        cursor = at + 1;
+        return;
+      }
+      await water.evaluate(c => c.follow());
+      await frames();
+    }
+    throw Error('Missing tap phase ' + label);
+  }
   try {
     await frames();
+    roomFrame = await capture('kitchen', lounge);
+    await phase('warning');
+    await capture('tap-warning');
+    await phase('flow');
     await capture('tap-flow');
+    // F4 still responds on display frames with simulation time held.
     await press('F4','boxes=true');
     await frames();
     await capture('tap-bounds');
     await press('F4','boxes=false');
+    await phase('safe');
+    await capture('tap-safe');
   } finally {
     await water.evaluate(c => c.restore());
     await water.dispose();
   }
-  await expect('obstacle=tap-safe', kitchenStart);
-  await capture('tap-safe');
   let roomStart = await expect('room=Bathroom', kitchenStart);
   const intervals = await page.evaluate(() => window.kitchenIntervals());
   if (intervals.length) {

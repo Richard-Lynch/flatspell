@@ -128,6 +128,7 @@ test-climbs: build ## climb, swap and descend at two native viewport sizes
 	python3 game/tools/smoke.py climbs
 test-native: build ## replay the level solution in the native client and capture frames
 	python3 game/tools/smoke.py native
+	cd game/art && node check-crossings.mjs native
 preview: test-native ## refresh the README screenshot from a passing playthrough
 	cd game/art && node preview.mjs
 preview-web: ## copy both validated melee screenshots after make test-web
@@ -140,9 +141,10 @@ test-web: web ## launch and exercise the WebGL build using Chrome
 smoke-web: ## exercise the current static site without rebuilding
 	cd game && cargo run --locked --no-default-features --target-dir ../data/sim --example exchange -- write
 	cd game/art && node test-web.mjs
+	cd game/art && node check-crossings.mjs web
 	cd game && cargo run --locked --no-default-features --target-dir ../data/sim --example exchange -- verify
 verify: check test-deploy test-native test-gallery test-web test-remote ## all checks including both GPU runs
-	$(MAKE) check-crossings check-climbs
+	$(MAKE) check-climbs
 HOST_TARGETS += preview-rooms
 .PHONY: preview-rooms
 preview-rooms: ## publish the five-room picker, new rooms and ending after test-native and test-web
