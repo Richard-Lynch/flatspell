@@ -69,7 +69,10 @@ pixels and motion tracks. Use `make test-native test-gallery test-web preview-sn
 to reproduce the pictures. Both clients start at [one Bedroom checkpoint](../game/tests/route/sneak.rs).
 Richie creeps forward and stops. Q hands the lead to Iulia. She runs,
 slides and keeps walking low under the first arc. The numbers show the
-elapsed 60 Hz ticks, with the held keys beside each one.
+elapsed 60 Hz ticks, with the held keys beside each one. The browser test
+holds the clock before Continue, advances exactly the recorded ticks for
+each chord and checks the saved tick at the end. This keeps the starting
+camera and the timing independent of the screenshot speed.
 
 [Native replay](native-sneak.png) · [WebGL replay](web-sneak.png)
 
