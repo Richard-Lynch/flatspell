@@ -553,14 +553,21 @@ fn controls(f: &mut Frame, a: &Art, s: &Session) {
         (line("X", "Space"), "Cast a D20 or magic missile"),
         (line("Down", "S"), "Richie   /   Slam in midair"),
         (line("B", "E"), "Iulia   /   Shoot straight up"),
+        (
+            line("RB", "J   I   K"),
+            line(
+                "Strike   /   Aim with right stick",
+                "Strike ahead, up, down in air",
+            ),
+        ),
         (line("LB", "T"), "Talk to each other"),
         (line("Start", "Esc   P"), "Pause and change rooms"),
     ]
     .into_iter()
     .enumerate()
     {
-        let y = 207. - i as f32 * 15.;
-        f.tile(a, prop::KEY, 146., y, 47., 13.4);
+        let y = 208. - i as f32 * 13.6;
+        f.tile(a, prop::KEY, 146., y, 47., 12.6);
         f.text(key, 146., y + 0.6, 8.9, INK);
         f.text(
             desc,

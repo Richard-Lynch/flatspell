@@ -1,4 +1,7 @@
-use flatspell::{Effect, EnemyKind, EnemySpawn, Game, Input, Spell};
+use flatspell::{
+    CAST_TICKS, CHARGED_TICKS, Effect, EnemyKind, EnemySpawn, Game, GameEvent, Input, Pickup,
+    PickupKind, RELEASE_TICK, SPELL_TICKS, Spell,
+};
 
 fn sandbox() -> Game {
     let mut g = Game::new();
@@ -160,4 +163,93 @@ fn slam_hits_both_sides_of_the_landing_and_expires() {
         g.step(Input::default());
     }
     assert!(g.impacts.is_empty());
+}
+
+#[test]
+fn both_heroes_recharge_offstage_and_iulias_two_directions_share_one_timer() {
+    let mut g = sandbox();
+    let forward = Input {
+        attack: true,
+        ..Input::default()
+    };
+    g.step(forward);
+    g.step(Input {
+        switch: true,
+        upcast: true,
+        ..Input::default()
+    });
+    assert_eq!(
+        (g.active, g.player.cooldown, g.player.reserve_cooldown),
+        (1, SPELL_TICKS, SPELL_TICKS - 1)
+    );
+    for _ in RELEASE_TICK..CAST_TICKS {
+        g.step(forward);
+    }
+    assert_eq!(g.projectiles.len(), 1, "the interrupted die never releases");
+    assert!(g.projectiles[0].vy > 0. && g.projectiles[0].vx == 0.);
+    // Return to Richie. Holding cast can start a new spell exactly at ready.
+    g.step(Input {
+        switch: true,
+        ..forward
+    });
+    while g.tick < u64::from(SPELL_TICKS) {
+        assert_eq!(g.player.attack, 0);
+        g.step(forward);
+    }
+    assert_eq!((g.player.cooldown, g.player.reserve_cooldown), (1, 2));
+    let mut events = Vec::new();
+    g.step_with_events(forward, |event| events.push(event));
+    assert_eq!(events, [GameEvent::Ready(0)]);
+    assert_eq!(
+        (g.player.attack, g.player.cooldown),
+        (CAST_TICKS, SPELL_TICKS)
+    );
+    g.step_with_events(forward, |event| events.push(event));
+    assert_eq!(events, [GameEvent::Ready(0), GameEvent::Ready(1)]);
+    assert_eq!(
+        (g.player.reserve_cooldown, g.player.reserve_cooldown_total),
+        (0, 0)
+    );
+}
+
+#[test]
+fn a_chest_powers_the_cast_that_starts_on_pickup_even_if_power_expires_before_release() {
+    for hero in [0, 1] {
+        let mut g = sandbox();
+        g.active = hero;
+        g.pickups.push(Pickup {
+            kind: PickupKind::Chest,
+            x: g.player.x,
+            y: g.player.y + 5.,
+        });
+        g.step(Input {
+            attack: hero == 0,
+            upcast: hero == 1,
+            ..Input::default()
+        });
+        assert_eq!(
+            (g.player.cooldown, g.player.cooldown_total),
+            (CHARGED_TICKS, CHARGED_TICKS)
+        );
+        g.power_ticks = 1;
+        let held = Input {
+            attack: true,
+            ..Input::default()
+        };
+        for elapsed in 1..CHARGED_TICKS {
+            g.step(held);
+            assert_eq!(g.player.cooldown, CHARGED_TICKS - elapsed);
+            if elapsed == CAST_TICKS - RELEASE_TICK {
+                assert_eq!(g.power_ticks, 0);
+                assert!(g.projectiles[0].powered);
+            }
+        }
+        g.step(held);
+        assert_eq!(
+            (g.player.cooldown, g.player.cooldown_total),
+            (SPELL_TICKS, SPELL_TICKS)
+        );
+        assert_eq!(g.player.attack, CAST_TICKS);
+        assert!(!g.player.upcast);
+    }
 }

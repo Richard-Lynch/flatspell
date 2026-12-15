@@ -47,6 +47,15 @@ def scene(exe, prefix, name, labels):
             shutil.copyfile(frame, LOGS / f"{prefix}-{label}.png")
 
 
+def melee(exe, prefix):
+    with scene(exe, prefix, "melee", ("strike", "strike-up", "strike-down")) as (_, log, transcript):
+        moves = re.findall(r"FLATSPELL melee=(\w+) direction=(\w+)", log)
+        expected = [("Richie", "Forward"), ("Iulia", "Up"), ("Iulia", "Down")]
+        if moves != expected or "FLATSPELL melee verified" not in log:
+            sys.exit(f"Unexpected strike sequence {moves}. See {transcript}")
+    print(f"Both spells recharged and all three strikes completed. See logs/{prefix}-strike*.png")
+
+
 def talk(exe, prefix):
     with scene(exe, prefix, "talk", ("talk", "talk-next")) as (work, log, transcript):
         turns = [
@@ -112,6 +121,7 @@ def native():
     print("Desktop replay won. See logs/native-*.png")
     talk(exe, "native")
     opening(exe, "native")
+    melee(exe, "native")
 
 
 def fidelity():
@@ -166,6 +176,7 @@ def packaged():
     print("Packaged build completed the three-room replay.")
     talk(BUNDLE / PROGRAM, "app")
     opening(BUNDLE / PROGRAM, "app")
+    melee(BUNDLE / PROGRAM, "app")
 
 
 if __name__ == "__main__":

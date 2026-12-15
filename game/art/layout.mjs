@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 // Timing in fixed 60 Hz ticks per drawing. Each character can use its own
 // grid. Only the exported rectangles and clip names reach the game.
 const regular = (n, ticks) => Array(n).fill(ticks);
+const swipe = [1,1,2,2,2,2,2];
 const actions = {
   idle: [16,12,12,14,14,12,12,12,10,4,6,14],
   run: regular(16,3),
@@ -17,6 +18,7 @@ const actions = {
   crouch: [10,10,12,9,5,12],
   slide: [3,4,4,4,4,4,4,4],
   special: [2,2,2,2,3,3,3,2,2,3],
+  swing:swipe, 'swing-up':swipe, 'swing-down':swipe,
 };
 
 export const characters = [
@@ -34,6 +36,7 @@ export const characters = [
     roll:regular(16,3), missile:regular(12,3), dive:regular(10,3),
     ember:regular(12,2), bloom:regular(12,2), slam:regular(12,2), shimmer:regular(12,2),
   } },
+  { id:'melee', name:'Melee', role:'effect', actions:{ember:swipe, petal:swipe, hit:swipe} },
   { id:'loot', name:'Treasure', role:'effect', actions:{
     nug:regular(12,6), star:regular(12,7), heart:[10,4,5,4,5,4,8,29],
     magnet:regular(10,6), chest:regular(10,9), opening:[3,3,3,2,2,3,3,4,4,6],
@@ -53,6 +56,7 @@ export const propNames = [
   'star','heart','spark','spell','locked','open','spill','steam',
   'glow','shadow','marker','portrait','leaf','bubble','empty-star','empty-heart',
   'pill','badge','key','panel','arrow','shade','disc','gem',
+  'die','flower',
 ];
 // Layout and display size are independent of the brushes' logical drawing grid.
 const quality = JSON.parse(readFileSync(new URL('./quality.json',import.meta.url)));
@@ -65,7 +69,7 @@ export const panels = scenes.map(room =>
 export const groups = [
   ...['richie','iulia'].map(name => ({name,actors:[name],...drawing.players})),
   {name:'pests',actors:['bunny','moth'],...drawing.pests},
-  ...['wisp','brush-buddy','magic','loot','fixtures','ambient'].map(name =>
+  ...['wisp','brush-buddy','magic','melee','loot','fixtures','ambient'].map(name =>
     ({name,actors:[name],...drawing[name]})),
 ];
 

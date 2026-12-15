@@ -2,7 +2,7 @@
 //! simulation, including the little creatures that react to a passing player.
 use crate::{
     Session, WIDTH,
-    atlas::{ambient, fixtures, loot, magic, prop},
+    atlas::{ambient, fixtures, loot, magic, melee, prop},
     draw::Frame,
     stage::Art,
 };
@@ -326,9 +326,14 @@ impl Frame {
                 Effect::Ember | Effect::Bounce => (magic::EMBER, FIRE),
                 Effect::Slam => (magic::SLAM, FIRE),
                 Effect::Bloom => (magic::BLOOM, MINT),
+                Effect::Strike => (melee::HIT, GOLD),
                 Effect::Pickup | Effect::Treasure | Effect::Spring => (magic::SHIMMER, GOLD),
             };
-            let age = u64::from(impact.age);
+            let age = if impact.kind == Effect::Strike {
+                s.flash_age(impact.age)
+            } else {
+                u64::from(impact.age)
+            };
             let width = impact.radius * 2.38;
             let slam = impact.kind == Effect::Slam;
             let height = if slam { width * 0.72 } else { width };

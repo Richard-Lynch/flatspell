@@ -263,6 +263,9 @@ async function exercise(page, log, hiDpi) {
   assert.equal((await readEffects()).length, 0, 'Muted gameplay emitted effects');
   await press('KeyR','room=Kitchen');
   await press('KeyN', 'audio music=false effects=true');
+  // Let the game consume held inputs and render the new page before inspecting it.
+  const frames = () => page.evaluate(() => new Promise(resolve =>
+    requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(resolve)))));
   async function checkEffect(cue, action, heldKey) {
     const before = (await readEffects()).length;
     try {
@@ -272,6 +275,9 @@ async function exercise(page, log, hiDpi) {
         window.readEffects().slice(before).some(e => e.cue === cue && e.rms > .0001),
         { cue, before }, { timeout: 12_000 });
       if (heldKey === 'KeyW') await delay(350);
+    } catch (error) {
+      log('Waiting for '+cue+', observed '+JSON.stringify((await readEffects()).slice(before)));
+      throw error;
     } finally {
       if (heldKey) await page.keyboard.up(heldKey);
     }
@@ -279,13 +285,70 @@ async function exercise(page, log, hiDpi) {
     assert.equal(events.length, 1, 'Expected one ' + cue + ' cue');
     log('Effect ' + JSON.stringify(events[0]));
   }
+  // Check sound at normal speed. For the screenshot, hold the browser's
+  // monotonic clock, queue a second key press and advance exactly three
+  // fixed ticks. This catches a 200 ms swing even on software WebGL. The
+  // controls, WebGL renderer and hit tests are the same as in free play.
+  async function strike(key, marker, cue, name, up) {
+    await checkEffect(cue, () => press(key, marker));
+    await delay(450);
+    await frames();
+    const {spawn, floor} = JSON.parse(await readFile(new URL('../levels/kitchen.json', import.meta.url)));
+    const box = await canvas.boundingBox();
+    const idle = PNG.sync.read(await page.screenshot({clip: box}));
+    const since = markers.length;
+    let png;
+    const clock = await page.evaluateHandle(() => {
+      const original = performance.now;
+      let now = performance.now();
+      performance.now = () => now;
+      return {
+        advance() { now += 50; },
+        restore() { performance.now = original; },
+      };
+    });
+    try {
+      await frames();
+      await page.keyboard.press(key);
+      await frames();
+      await clock.evaluate(c => c.advance());
+      await expect(marker, since, Date.now() + 12_000);
+      await frames();
+      png = await page.screenshot({clip:box, timeout:10_000});
+    } finally {
+      await delay(50); // Restoring the real clock must never move time backwards.
+      await clock.evaluate(c => c.restore());
+      await clock.dispose();
+    }
+    const {width, height, data} = PNG.sync.read(png);
+    const unit = width / 480;
+    let count = 0;
+    for (let y = 0; y < height; y++) {
+      const dy = (height-y)/unit - floor;
+      if (up ? dy < 36 || dy > 53 : dy < 0 || dy > 26) continue;
+      for (let x = Math.floor((spawn+(up?-14:18))*unit); x < (spawn+(up?14:38))*unit; x++) {
+        const i = (y*width+x)*4;
+        const r = data[i], g = data[i+1], b = data[i+2];
+        if (up ? g > 180 && b > 105 && r < g-55 : r > 215 && r > g+22 && b < 125) {
+          if (Math.abs(r-idle.data[i])+Math.abs(g-idle.data[i+1])+Math.abs(b-idle.data[i+2]) > 70) count++;
+        }
+      }
+    }
+    assert(count > 12*unit*unit, 'Missing arc for '+marker+' ('+count+' matching pixels)');
+    await writeFile(join(logs,'web-'+name+'.png'), png);
+    log(name+' painted '+count+' matching pixels');
+  }
+
   await checkEffect('Jump', null, 'KeyW');
-  await checkEffect('Die', () => press('Space', 'attack'));
+  await checkEffect('DieReady', () => checkEffect('Die', () => press('Space', 'attack')));
+  await press('KeyR','room=Kitchen');
+  await strike('KeyJ','melee=Richie direction=Forward','Paint','strike',false);
   await press('KeyR','room=Kitchen');
   await checkEffect('Hurt', null, 'KeyD');
   await press('KeyR','room=Kitchen');
   await checkEffect('Swap', () => press('KeyQ','active=Iulia'));
-  await checkEffect('Missile', () => press('KeyE','upcast'));
+  await checkEffect('MissileReady', () => checkEffect('Missile', () => press('KeyE','upcast')));
+  await strike('KeyI','melee=Iulia direction=Up','Ribbon','strike-up',true);
   await sound('muted');
   await press('KeyM', 'audio music=true effects=true');
   await sound('playing');
@@ -314,9 +377,6 @@ async function exercise(page, log, hiDpi) {
   const talkStart = markers.length;
   const effectStart = (await readEffects()).length;
   const spoken = () => markers.slice(talkStart).filter(m => m.includes('FLATSPELL talk='));
-  // Let the game consume held inputs and render the new page before inspecting it.
-  const frames = () => page.evaluate(() => new Promise(resolve =>
-    requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(resolve)))));
   async function holdSpace(marker, check) {
     const since = markers.length;
     await page.keyboard.down('Space');
@@ -628,7 +688,7 @@ try {
     await browser.close();
     browser = page = undefined;
   }
-  console.log('Chrome passed WebGL 2, HiDPI Lite, loop and audio controls, intro, dialogue, release notes at both sizes, menus, room switching, reload, backup, transfers, controls and three-room replay. See logs/web-*.png');
+  console.log('Chrome passed WebGL 2, HiDPI Lite, directional melee, recharge, loop and audio controls, intro, dialogue, release notes at both sizes, menus, room switching, reload, backup, transfers, controls and three-room replay. See logs/web-*.png');
 } catch (reason) {
   log(reason.stack || String(reason));
   console.error(transcript.slice(-30).join('\n'));

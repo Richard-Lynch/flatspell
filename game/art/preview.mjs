@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { PNG } from 'pngjs';
 
+const web = process.argv.includes('--web');
 function preview(name) {
-  const source = new URL(`../../logs/native-${name}.png`, import.meta.url);
+  const source = new URL(`../../logs/${web ? '' : 'native-'}${name}.png`, import.meta.url);
   const frame = PNG.sync.read(readFileSync(source));
   for (let i = 3; i < frame.data.length; i += 4) assert.equal(frame.data[i], 255);
   const encodings = [0, 1, 3].map(deflateStrategy =>
@@ -16,4 +17,5 @@ function preview(name) {
   console.log('Verified lossless preview,', name, output.length, 'bytes');
 }
 
-for (const name of ['bedroom', 'title', 'notes', 'rooms', 'controls', 'swap', 'talk', 'talk-next', 'intro', 'intro-small', 'intro-stars', 'intro-play']) preview(name);
+const captures = web ? ['web-strike', 'web-strike-up'] : ['bedroom', 'title', 'notes', 'rooms', 'controls', 'swap', 'talk', 'talk-next', 'intro', 'intro-small', 'intro-stars', 'intro-play', 'strike', 'strike-up', 'strike-down'];
+for (const name of captures) preview(name);

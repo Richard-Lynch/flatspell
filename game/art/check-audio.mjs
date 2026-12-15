@@ -8,7 +8,8 @@ export async function observeAudio(page, log) {
     const states = [];
     const effects = [];
     const names = ['Jump', 'Die', 'Missile', 'Slam', 'Spring', 'Nug', 'Star',
-      'Heal', 'Treasure', 'Hurt', 'Unlock', 'Swap', 'Buddy'];
+      'Heal', 'Treasure', 'Hurt', 'Unlock', 'Swap', 'Buddy',
+      'Paint', 'Ribbon', 'Strike', 'DieReady', 'MissileReady'];
     const outputs = new WeakMap();
     const connect = AudioNode.prototype.connect;
     AudioNode.prototype.connect = function (output, ...rest) {

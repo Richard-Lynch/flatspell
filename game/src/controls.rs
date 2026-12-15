@@ -9,12 +9,13 @@ use crate::{
     route,
 };
 use bevy::prelude::*;
-use flatspell::{Game, Input, Player, Status};
+use flatspell::{Direction, Game, Input, Player, Status, Swing};
 
 #[derive(Default)]
 struct Buttons {
     held: Input,
     guard: Guard,
+    swings: VecDeque<Direction>,
     tapped_cast: bool,
     tapped_down: bool,
     tapped_upcast: bool,
@@ -33,6 +34,7 @@ struct Guard {
 impl Buttons {
     fn take(&mut self) -> Input {
         let mut action = self.held;
+        action.melee = self.swings.pop_front();
         self.held.jump = false;
         self.held.switch = false;
         action.attack |= std::mem::take(&mut self.tapped_cast);
@@ -56,6 +58,8 @@ pub struct Session {
     pub audio: crate::audio::Preferences,
     /// All fixed ticks since the last render, cleared once in PreUpdate.
     pub events: Vec<flatspell::GameEvent>,
+    new_swing: Option<Swing>,
+    frame_start: u64,
     pub replay: bool,
     pub inspecting: bool,
     pub boxes: bool,
@@ -84,6 +88,8 @@ impl Default for Session {
             menu: default(),
             audio: default(),
             events: default(),
+            new_swing: None,
+            frame_start: 0,
             replay: false,
             inspecting: false,
             boxes: false,
@@ -102,7 +108,36 @@ impl Default for Session {
 }
 
 impl Session {
+    fn begin_frame(&mut self) {
+        self.events.clear();
+        self.new_swing = None;
+        self.frame_start = self.game.tick;
+    }
+
+    /// On slow displays a whole swing can start and finish between two
+    /// pictures. Show the extended arm once, without extending contact.
+    pub(crate) fn leader_for_display(&self) -> Player {
+        let mut p = self.game.player;
+        if let Some(s) = self.new_swing
+            && p.swing.is_none_or(|s| s.age >= flatspell::STRIKE_TICKS)
+        {
+            p.swing = Some(Swing { age: 3, ..s });
+        }
+        p
+    }
+
+    pub(crate) fn flash_age(&self, age: u16) -> u64 {
+        let age = u64::from(age);
+        if age < self.game.tick.saturating_sub(self.frame_start) {
+            age.min(3)
+        } else {
+            age
+        }
+    }
+
     pub(crate) fn reset_view(&mut self) {
+        self.frame_start = self.game.tick;
+        self.new_swing = None;
         self.scroll = (self.game.player.x - 180.).clamp(0., self.game.room.width - WIDTH);
         self.animation = default();
         self.door_seen = None;
@@ -220,7 +255,8 @@ impl Session {
             || action.attack
             || action.switch
             || action.crouch
-            || action.upcast;
+            || action.upcast
+            || action.melee.is_some();
         let old = self.game.player;
         let buddy = self.game.buddy;
         let stars = self.game.stars;
@@ -258,6 +294,20 @@ impl Session {
             self.replay = false;
         }
         let p = self.game.player;
+        if action.switch || p.slamming || p.slammed {
+            self.new_swing = None;
+        }
+        if let Some(swing) = p.swing.filter(|s| s.age == 0) {
+            self.new_swing = Some(swing);
+            info!(
+                "FLATSPELL melee={} direction={:?} recharge={} reserve={} tick={}",
+                NAMES[self.game.active],
+                swing.direction,
+                p.cooldown,
+                p.reserve_cooldown,
+                self.game.tick
+            );
+        }
         if action.switch {
             info!("FLATSPELL active={}", NAMES[self.game.active]);
         }
@@ -378,7 +428,7 @@ pub fn sample(
 ) {
     use GamepadButton as Pad;
     use KeyCode::*;
-    session.events.clear();
+    session.begin_frame();
     let pad = pads.iter().next();
     let held = |b| pad.is_some_and(|p| p.pressed(b));
     let tap = |b| pad.is_some_and(|p| p.just_pressed(b));
@@ -500,6 +550,26 @@ pub fn sample(
         cast_pressed,
     );
     buttons.held.switch |= keys.just_pressed(KeyQ) || tap(Pad::North);
+    // Aim at press time. More than one tap can arrive between fixed ticks.
+    for (key, direction) in [
+        (KeyJ, Direction::Forward),
+        (KeyI, Direction::Up),
+        (KeyK, Direction::Down),
+    ] {
+        if keys.just_pressed(key) {
+            buttons.swings.push_back(direction);
+        }
+    }
+    if tap(Pad::RightTrigger) {
+        let aim = pad.map_or(0., |p| p.right_stick().y);
+        buttons.swings.push_back(if aim > 0.55 {
+            Direction::Up
+        } else if aim < -0.55 {
+            Direction::Down
+        } else {
+            Direction::Forward
+        });
+    }
     buttons.held.crouch = allow(&mut buttons.guard.crouch, duck, down_pressed);
     buttons.held.upcast = allow(
         &mut buttons.guard.upcast,
@@ -848,6 +918,119 @@ mod tests {
     }
 
     #[test]
+    fn slow_frames_show_each_strike_once_without_extending_its_hit_window() {
+        for ticks in [1, 4, 6, 12, 15] {
+            let mut s = Session::default();
+            s.begin_frame();
+            s.buttons.swings.push_back(Direction::Up);
+            for _ in 0..ticks {
+                s.step();
+            }
+            let visible = s.leader_for_display().swing.unwrap();
+            assert_eq!(visible.direction, Direction::Up);
+            assert!(visible.age < flatspell::STRIKE_TICKS);
+            assert_eq!(s.game.player.strike_bounds().is_some(), ticks <= 5);
+            assert_eq!(s.game.player.swing.is_some(), ticks <= 12);
+            assert!(s.flash_age(ticks - 1) <= 3);
+            s.begin_frame();
+            assert_eq!(s.leader_for_display().swing, s.game.player.swing);
+            assert_eq!(s.flash_age(ticks - 1), u64::from(ticks - 1));
+        }
+    }
+
+    #[test]
+    fn every_tap_is_consumed_even_between_ticks_and_pause_drops_pending_attacks() {
+        use KeyCode::*;
+        let mut app = talk_app(Session::default());
+        for key in [KeyJ, KeyI, KeyJ] {
+            let mut keys = app.world_mut().resource_mut::<ButtonInput<KeyCode>>();
+            keys.reset_all();
+            keys.press(key);
+            app.world_mut().run_schedule(PreUpdate);
+        }
+        app.world_mut()
+            .resource_mut::<ButtonInput<KeyCode>>()
+            .clear();
+        for direction in [Direction::Forward, Direction::Up, Direction::Forward] {
+            app.update();
+            let s = app.world().resource::<Session>();
+            let swing = s.game.player.swing.unwrap();
+            assert_eq!((swing.direction, swing.age), (direction, 0));
+            assert!(s.started);
+        }
+        app.update();
+        assert_eq!(
+            app.world()
+                .resource::<Session>()
+                .game
+                .player
+                .swing
+                .unwrap()
+                .age,
+            1
+        );
+        talk_press(&mut app, &[KeyP], &[]);
+        let frozen = app.world().resource::<Session>().game.save_json().unwrap();
+        talk_press(&mut app, &[KeyI], &[]);
+        for _ in 0..60 {
+            app.update();
+        }
+        assert_eq!(
+            app.world().resource::<Session>().game.save_json().unwrap(),
+            frozen
+        );
+        talk_press(&mut app, &[KeyP], &[]);
+        let p = app.world().resource::<Session>().game.player;
+        assert_eq!(p.swing.unwrap().age, 2);
+        assert_eq!(p.cooldown, 0);
+        talk_press(&mut app, &[KeyW, KeyK], &[]);
+        assert_eq!(
+            app.world()
+                .resource::<Session>()
+                .game
+                .player
+                .swing
+                .unwrap()
+                .direction,
+            Direction::Down
+        );
+    }
+
+    #[test]
+    fn right_bumper_aims_independently_of_movement_and_slam() {
+        use GamepadButton::*;
+        let mut app = talk_app(Session::default());
+        talk_press(&mut app, &[], &[South, West]);
+        for (y, expected) in [
+            (0.25, Direction::Forward),
+            (0.9, Direction::Up),
+            (-0.9, Direction::Down),
+        ] {
+            let mut pads = app.world_mut().query::<&mut Gamepad>();
+            pads.single_mut(app.world_mut())
+                .unwrap()
+                .analog_mut()
+                .set(GamepadAxis::RightStickY, y);
+            talk_press(&mut app, &[], &[DPadLeft, RightTrigger]);
+            let s = app.world().resource::<Session>();
+            let p = s.game.player;
+            assert_eq!(p.swing.unwrap().direction, expected);
+            assert!(p.cooldown > 0 && p.vx < 0. && p.vy > 0. && s.using_pad);
+            app.update();
+            assert_eq!(
+                app.world()
+                    .resource::<Session>()
+                    .game
+                    .player
+                    .swing
+                    .unwrap()
+                    .age,
+                1
+            );
+        }
+    }
+
+    #[test]
     fn q_switches_once_while_held_or_tapped_even_in_midair() {
         use KeyCode::*;
         let mut app = App::new();
@@ -1185,7 +1368,7 @@ mod tests {
         let mut app = talk_app(Session::default());
         app.world_mut().resource_mut::<Session>().game.active = 1;
         let mut keys = app.world_mut().resource_mut::<ButtonInput<KeyCode>>();
-        for key in [KeyW, Space, KeyE, KeyS, KeyQ] {
+        for key in [KeyW, Space, KeyE, KeyS, KeyQ, KeyI] {
             keys.press(key);
         }
         // Sample the taps on a display frame with no simulation tick.
@@ -1195,7 +1378,11 @@ mod tests {
             app.world().resource::<Session>().menu.page,
             Some(Page::Talk)
         );
-        talk_press(&mut app, &[Escape, KeyW, Space, KeyE, KeyS, KeyQ], &[]);
+        talk_press(
+            &mut app,
+            &[Escape, KeyW, Space, KeyE, KeyS, KeyQ, KeyK],
+            &[],
+        );
         for _ in 0..35 {
             let s = app.world().resource::<Session>();
             let p = s.game.player;

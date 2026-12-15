@@ -2,9 +2,9 @@
 //! text entities, so the simulation does not need to own rendering state.
 use crate::{Session, debug::Stats, hud, stage::Art};
 use bevy::{camera::visibility::RenderLayers, prelude::*, text::FontWeight};
-use flatspell::{EnemyKind, Player, Room};
+use flatspell::{Direction, EnemyKind, Player, Room};
 
-use crate::atlas::{ANCHORS, PORTRAIT, Region, actor, bunny, magic, moth, prop, wisp};
+use crate::atlas::{ANCHORS, PORTRAIT, Region, actor, bunny, magic, melee, moth, prop, wisp};
 const MINT: Color = Color::srgb(0.54, 1., 0.87);
 
 struct Label {
@@ -189,7 +189,7 @@ impl Frame {
                 62.,
             );
         }
-        self.person(art, s, g.player, true);
+        self.person(art, s, s.leader_for_display(), true);
         self.spells(art, s);
         self.foreground(art, s);
 
@@ -218,9 +218,20 @@ impl Frame {
                 1.
             };
         let animator = s.animation[usize::from(!leader)];
-        let tile = animator.frame(actor);
+        // A delayed companion never attacks. Read age from the saved swing so
+        // a fresh tap or a mid-swing Continue selects exactly the right cel.
+        let swing = p.swing.filter(|_| leader);
+        let (tile, flip) = if let Some(swing) = swing {
+            let motion = match swing.direction {
+                Direction::Forward => actor::SWING,
+                Direction::Up => actor::SWING_UP,
+                Direction::Down => actor::SWING_DOWN,
+            };
+            (motion[actor].once(swing.age.into()), swing.facing < 0.)
+        } else {
+            (animator.frame(actor), animator.facing_left(p))
+        };
         let [ax, ay] = ANCHORS[tile.page];
-        let flip = animator.facing_left(p);
         let at = vec2(
             x + size * if flip { ax - 0.5 } else { 0.5 - ax },
             p.y + height * (ay - 0.5),
@@ -233,6 +244,27 @@ impl Frame {
         }
         if p.hurt > 0 && p.hurt % 10 < 5 {
             sprite.color = Color::srgba(1., 0.77, 0.77, 0.62);
+        }
+        if let Some(swing) = swing {
+            use std::f32::consts::FRAC_PI_2;
+            let (cx, cy) = p.strike_center().unwrap();
+            let arc = [melee::EMBER, melee::PETAL][actor];
+            let turn = match swing.direction {
+                Direction::Forward => 0.,
+                Direction::Up => FRAC_PI_2,
+                Direction::Down => -FRAC_PI_2,
+            };
+            self.turned(
+                art,
+                arc.once(swing.age.into()),
+                vec2(cx - s.scroll, cy),
+                Vec2::splat(40.),
+                turn * swing.facing,
+            )
+            .flip_x = flip;
+            if swing.direction == Direction::Up {
+                return;
+            }
         }
         self.tile(
             art,

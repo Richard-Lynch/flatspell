@@ -7,6 +7,8 @@ pub use combat::{Effect, Impact, Projectile, RELEASE_TICK, SHOT_RADIUS, SLAM_RAD
 mod level;
 mod loot;
 pub use loot::{Chest, DROP_TICKS, DropNug, LOCKOUT_TICKS, MAGNET_TICKS, POWER_TICKS};
+mod melee;
+pub use melee::{Direction, STRIKE_TICKS, SWING_TICKS, Swing};
 mod movement;
 pub mod music;
 mod save;
@@ -19,8 +21,8 @@ pub use level::{
     PlatformKind, ROOM_COUNT, Room, STARS_PER_ROOM,
 };
 pub use movement::{
-    CAST_TICKS, CROUCH_HEIGHT, IMMUNITY_TICKS, PLAYER_HEIGHT, PLAYER_WIDTH, Player, SLIDE_TICKS,
-    Tuning,
+    CAST_TICKS, CHARGED_TICKS, CROUCH_HEIGHT, IMMUNITY_TICKS, PLAYER_HEIGHT, PLAYER_WIDTH, Player,
+    SLIDE_TICKS, SPELL_TICKS, Tuning,
 };
 pub use sim::{Enemy, Game, GameEvent, Input, Status};
 

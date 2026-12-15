@@ -1,12 +1,15 @@
 //! Positions are measured from the centre of the player's feet. Positive Y points up.
 //! Speeds use pixels per second, gravity uses pixels per second squared.
 
-use crate::{DT, Input, Room};
+use crate::{DT, Direction, GameEvent, Input, Room, SWING_TICKS, Swing};
 use serde::{Deserialize, Serialize};
 
 pub const PLAYER_WIDTH: f32 = 14.0;
 pub const PLAYER_HEIGHT: f32 = 24.0;
 pub const CAST_TICKS: u16 = 11;
+pub const SPELL_TICKS: u16 = 54;
+pub const CHARGED_TICKS: u16 = 32;
+const LEGACY_SPELL_TICKS: u16 = 26;
 pub const IMMUNITY_TICKS: u16 = 80;
 pub const CROUCH_HEIGHT: f32 = 13.;
 pub const SLIDE_TICKS: u8 = 31;
@@ -48,6 +51,18 @@ impl Tuning {
     }
 }
 
+fn zero(ticks: &u16) -> bool {
+    *ticks == 0
+}
+
+fn valid_timer(ticks: u16, total: u16) -> bool {
+    match total {
+        0 => ticks == 0,
+        SPELL_TICKS | CHARGED_TICKS | LEGACY_SPELL_TICKS => (1..=total).contains(&ticks),
+        _ => false,
+    }
+}
+
 #[derive(Debug, Clone, Copy, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Player {
@@ -62,7 +77,17 @@ pub struct Player {
     pub hp: u8,
     pub hurt: u16,
     pub attack: u16,
+    /// Remaining and initial ticks for the leader and their partner.
     pub cooldown: u16,
+    // Omit new, empty fields so old typed-JSON checksums still match.
+    #[serde(default, skip_serializing_if = "zero")]
+    pub cooldown_total: u16,
+    #[serde(default, skip_serializing_if = "zero")]
+    pub reserve_cooldown: u16,
+    #[serde(default, skip_serializing_if = "zero")]
+    pub reserve_cooldown_total: u16,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub swing: Option<Swing>,
     pub crouching: bool,
     pub slide_ticks: u8,
     pub slamming: bool,
@@ -89,7 +114,17 @@ impl Player {
             && (self.slide_ticks == 0 || self.crouching)
             && self.slide_ticks <= SLIDE_TICKS
             && self.attack <= CAST_TICKS
-            && self.cooldown <= 26
+            && valid_timer(self.cooldown, self.cooldown_total)
+            && valid_timer(self.reserve_cooldown, self.reserve_cooldown_total)
+            && (self.attack == 0
+                || self.cooldown > 0
+                    && self.cooldown_total - self.cooldown == CAST_TICKS - self.attack)
+            && self.swing.is_none_or(|s| {
+                s.age < SWING_TICKS
+                    && s.facing.abs() == 1.
+                    && !self.slamming
+                    && (s.direction != Direction::Down || !self.grounded)
+            })
             && self.hurt <= IMMUNITY_TICKS
             && self.coyote <= COYOTE_TICKS
             && self.jump_buffer <= BUFFER_TICKS
@@ -109,6 +144,10 @@ impl Player {
             hurt: 0,
             attack: 0,
             cooldown: 0,
+            cooldown_total: 0,
+            reserve_cooldown: 0,
+            reserve_cooldown_total: 0,
+            swing: None,
             crouching: false,
             slide_ticks: 0,
             slamming: false,
@@ -121,6 +160,56 @@ impl Player {
             steering_lock: 0,
             can_cut_jump: false,
         }
+    }
+
+    /// Older saves stored a single shared counter. Finish it on the old leader.
+    pub(crate) fn restore_legacy_timer(&mut self) {
+        if self.cooldown > 0
+            && self.cooldown_total == 0
+            && self.reserve_cooldown == 0
+            && self.swing.is_none()
+        {
+            self.cooldown_total = LEGACY_SPELL_TICKS;
+        }
+    }
+
+    pub(crate) fn switch_leader(&mut self) {
+        std::mem::swap(&mut self.cooldown, &mut self.reserve_cooldown);
+        std::mem::swap(&mut self.cooldown_total, &mut self.reserve_cooldown_total);
+        self.attack = 0;
+        self.upcast = false;
+        self.swing = None;
+        self.slamming = false;
+    }
+
+    pub(crate) fn recharge(&mut self, active: usize, mut emit: impl FnMut(GameEvent)) {
+        for (hero, left, total) in [
+            (active, &mut self.cooldown, &mut self.cooldown_total),
+            (
+                active ^ 1,
+                &mut self.reserve_cooldown,
+                &mut self.reserve_cooldown_total,
+            ),
+        ] {
+            if *left > 0 {
+                *left -= 1;
+                if *left == 0 {
+                    *total = 0;
+                    emit(GameEvent::Ready(hero));
+                }
+            }
+        }
+    }
+
+    pub(crate) fn begin_recharge(&mut self, powered: bool) {
+        self.cooldown_total = if powered { CHARGED_TICKS } else { SPELL_TICKS };
+        self.cooldown = self.cooldown_total;
+    }
+
+    pub(crate) fn charged(&self, power_now: bool) -> bool {
+        // Preserve the old release-time rule for a pre-upgrade windup.
+        self.cooldown_total == CHARGED_TICKS
+            || self.cooldown_total == LEGACY_SPELL_TICKS && power_now
     }
 
     /// Handing control to a conversation cancels an unconsumed landing jump.
@@ -145,20 +234,20 @@ impl Player {
         active: usize,
     ) -> bool {
         self.hurt = self.hurt.saturating_sub(1);
-        self.cooldown = self.cooldown.saturating_sub(1);
         self.attack = self.attack.saturating_sub(1);
         self.slammed = false;
         self.bounced = false;
         self.slide_ticks = self.slide_ticks.saturating_sub(1);
         let down = input.crouch && !self.down_held;
         self.down_held = input.crouch;
-        if input.switch {
-            self.attack = 0;
+        // A fresh melee press can redirect a dive. S alone still starts one.
+        if input.melee.is_some() {
             self.slamming = false;
         }
         if down && self.steering_lock == 0 && !self.slamming {
-            if !self.grounded && active == 0 {
+            if !self.grounded && active == 0 && input.melee.is_none() {
                 self.slamming = true;
+                self.swing = None;
                 self.attack = 0;
                 self.slide_ticks = 0;
                 self.vx *= 0.38;
@@ -178,7 +267,6 @@ impl Player {
         if (input.attack || (active == 1 && input.upcast)) && self.cooldown == 0 && !self.slamming {
             self.attack = CAST_TICKS;
             self.upcast = active == 1 && input.upcast;
-            self.cooldown = 26;
         }
         self.hp = self.hp.min(tuning.max_hp);
 
@@ -254,7 +342,26 @@ impl Player {
             self.slamming = false;
             self.slammed = true;
         }
+        self.advance_swing(input.melee);
         jumped
+    }
+
+    pub(crate) fn recoil(&mut self, swing: Swing) {
+        match swing.direction {
+            Direction::Down => {
+                // Carry an existing ascent through the rebound.
+                self.vy = self.vy.max(205.);
+                self.can_cut_jump = false;
+                self.coyote = 0;
+                self.jump_buffer = 0;
+            }
+            Direction::Up if !self.grounded => self.vy -= 85.,
+            Direction::Forward | Direction::Up => {
+                // Normal acceleration absorbs the kick. Keep steering responsive
+                // for a turn, a fresh swing or an immediate S press.
+                self.vx = -swing.facing * 76.;
+            }
+        }
     }
 
     fn move_horizontally(&mut self, room: &Room) {
