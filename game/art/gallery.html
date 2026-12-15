@@ -384,7 +384,7 @@
         <output></output>
         <button class="panel-step" aria-label="Next panel">→</button>
         <a class="png">PNG</a><a class="svg">SVG</a></nav>
-      <a class="landscape window"><img width="${panelW}" height="${panelH}"></a>
+      <a class="landscape window"><img loading="lazy" decoding="async" width="${panelW}" height="${panelH}"></a>
       <div class="panels"></div>`;
     detail(entry,label)(panelW,panelH,atlas.panel_logical);
     const preview = entry.querySelector('.landscape');
@@ -407,6 +407,9 @@
       thumb.setAttribute('aria-label', `Show ${label} panel ${i + 1}`);
       thumb.title = name + '.png';
       const image = new Image(panelW,panelH);
+      // Defer offscreen panoramas until the Rooms section approaches.
+      image.loading = 'lazy';
+      image.decoding = 'async';
       image.src = name + '.png';
       image.alt = '';
       thumb.append(image);

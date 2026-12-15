@@ -172,7 +172,7 @@ pub fn outlines(frame: &mut Frame, s: &Session) {
         let r = flatspell::SHOT_RADIUS;
         bounds(shot.x - r, shot.y - r, 2. * r, 2. * r, icy);
     }
-    for b in &g.room.platforms {
+    for b in g.room.platforms_at(g.tick) {
         if b.solid {
             bounds(b.x, b.y, b.w, b.h, icy)
         } else {
@@ -213,27 +213,27 @@ pub fn outlines(frame: &mut Frame, s: &Session) {
         .filter(|e| e.has_brain() && (-24.0..WIDTH + 24.).contains(&(e.x - s.scroll)))
     {
         for point in e.route(&g.room) {
-            let at = vec2(point.x - s.scroll, point.y);
+            let at = vec2(point.x - s.scroll, point.y - s.lift);
             frame.rect(at - Vec2::splat(2.5), Vec2::splat(5.), Color::BLACK);
             frame.rect(at - Vec2::splat(1.7), Vec2::splat(3.4), icy);
         }
         for j in 1..=16 {
             if let Some(point) = e.intent(j as f32 / 16.) {
                 frame.rect(
-                    vec2(point.x - s.scroll - 0.7, point.y - 0.7),
+                    vec2(point.x - s.scroll - 0.7, point.y - s.lift - 0.7),
                     Vec2::splat(1.4),
                     gold,
                 );
             }
         }
         if let Some(goal) = e.target() {
-            let mark = vec2(goal.x - s.scroll, goal.y);
+            let mark = vec2(goal.x - s.scroll, goal.y - s.lift);
             for size in [vec2(11., 1.6), vec2(1.6, 11.)] {
                 frame.rect(mark - size * 0.5, size, hot);
             }
         }
         let x = (e.x - s.scroll).clamp(22., WIDTH - 22.);
-        let y = (e.y + e.height() + 20.).min(240.);
+        let y = (e.y - s.lift + e.height() + 20.).min(240.);
         frame.rect(
             vec2(x - 21., y - 5.),
             vec2(42., 10.),

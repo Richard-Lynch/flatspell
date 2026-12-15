@@ -83,6 +83,10 @@ then run the normal **F8** route to victory. The WebGL test advances the
 clock between frames for matching pictures, including the menu cursor's pulse. The separate `make test-web`
 checks the replay in real time. Web Audio meters check both short sounds.
 
+The comparison covers the original three rooms. The current replay continues
+through the Bathroom ducks and the Balcony leaves. The main [room checks](gameplay.md#bathroom-and-balcony)
+capture those entrances separately.
+
 Find all 60 full-size frames and the transcripts in `logs/visitors/before/`
 and `logs/visitors/after/`. The preview target checks the camera positions
 and copies 1:1 crops into the sheets below. For each room, the old build is

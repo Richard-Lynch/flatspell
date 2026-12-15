@@ -42,7 +42,46 @@ try {
   });
   const options = select => at(select).locator('option').evaluateAll(nodes=>nodes.map(n=>n.value));
   const rooms = await options('room');
+  const {scenes} = JSON.parse(await readFile(new URL('../assets/atlas.json',import.meta.url),'utf8'));
+  assert.deepEqual(rooms.map(name=>name.toLowerCase()),scenes);
   assert.deepEqual(rooms.slice().sort(),Object.keys(original.rooms).filter(r=>Object.keys(original.rooms[r].paths).length).sort());
+  // Include the room floor, regular furniture and both optional climbs.
+  async function checkPlatforms({name,platforms,routes=[]}) {
+    const materials = [...platforms,...routes.flatMap(r=>r.platforms)].map(({kind})=>
+      kind.planter ? 'planter' : kind === 'spring' ? 'fixtures-cap-1' : kind);
+    const floor = {Bathroom:'mosaic',Balcony:'deck'}[name] ?? 'floor';
+    const complete = await at('world').evaluate((world,{floor,materials})=>{
+      const {images} = JSON.parse(document.querySelector('#data').textContent);
+      const shown = new Set([...world.querySelectorAll('image')].map(img=>img.href.baseVal));
+      return document.querySelector('#boards image').href.baseVal === images[floor] &&
+        materials.every(key=>images[key] && shown.has(images[key]));
+    },{floor,materials});
+    assert(complete,name+' is missing platform art');
+
+    const moving = platforms.filter(p=>p.kind.planter);
+    const guides = at('world').locator('[data-swing]');
+    assert.equal(await guides.count(),moving.length);
+    assert.equal(await at('travel').isVisible(),moving.length>0);
+    for (const [i,{x,y,w,h,kind}] of moving.entries()) {
+      const {swing,ticks,offset} = kind.planter;
+      const period = 2*ticks;
+      const samples = await guides.nth(i).evaluate((guide,positions)=>{
+        const slider = document.querySelector('#scrub');
+        return positions.map(n=>{
+          slider.value = n;
+          slider.dispatchEvent(new Event('input'));
+          const box = guide.querySelector('rect').getBBox();
+          return {tick:slider.valueAsNumber,left:guide.querySelector('image').getBBox().x,
+            bounds:[box.x,box.y,box.width,box.height]};
+        });
+      },[0,Math.floor(ticks/2),(ticks+period-offset)%period,(period-offset)%period,0]);
+      for (const {tick,left,bounds} of samples) {
+        assert.deepEqual(bounds,[x-swing,-y-h,w+2*swing,h]);
+        const u = Math.abs((tick+offset)%period-ticks)/ticks;
+        assert(Math.abs(left-(x+swing-2*swing*u*u*(3-2*u)))<.01,'Planter missed its tick');
+      }
+    }
+  }
   // Compare the full reserved rectangles, even for hazards outside the fitted view.
   async function checkZones(room) {
     const hazards = levels.find(l=>l.name===room).hazards.filter(h=>typeof h.kind !== 'string');
@@ -145,7 +184,9 @@ try {
   for (const room of rooms) {
     await at('room').selectOption(room);
     await checkZones(room);
-    await checkClimbs(levels.find(l=>l.name===room));
+    const level = levels.find(l=>l.name===room);
+    await checkPlatforms(level);
+    await checkClimbs(level);
     const paths = original.rooms[room].paths;
     assert.deepEqual(await options('path'),Object.keys(paths));
     for (const [name,path] of Object.entries(paths)) {
@@ -170,12 +211,50 @@ try {
 
   assert.deepEqual(await save(),original,'Inspecting a climb changed the patrol book');
 
+  // An enemy's body can clip a moving basket even when its feet are
+  // outside the guide. Undo from another room must restore the correct map.
+  async function checkFooting(movingRoom) {
+    const basket = movingRoom.platforms.find(p=>p.kind.planter);
+    const [name,path] = Object.entries(original.rooms[movingRoom.name].paths)[0];
+    const edge = basket.x-basket.kind.planter.swing;
+    const x = edge-(path.points[1].x===edge-4 ? 5 : 4);
+    const y = basket.y+(path.points[1].y===basket.y ? 1 : 0);
+    await at('room').selectOption(movingRoom.name);
+    await at('path').selectOption(name);
+    await edit(field(2,'x'),x);
+    await edit(field(2,'y'),y);
+    await click('export');
+    assert.match(await at('status').innerText(),/swinging planter/);
+    await at('room').selectOption(rooms.find(r=>r!==movingRoom.name));
+    await click('undo');
+    assert.equal(await at('room').inputValue(),movingRoom.name);
+    assert.equal(await at('path').inputValue(),name);
+    await click('undo');
+    await checkPlatforms(movingRoom);
+    assert.deepEqual(await save(),original);
+    const rejected = structuredClone(original);
+    const group = rejected.rooms[movingRoom.name];
+    const bunny = group.actors.find(a=>movingRoom.enemies[a.spawn].kind==='bunny');
+    if (bunny) {
+      Object.assign(group.paths[bunny.path].points[1],{x:basket.x+basket.w/2,y:basket.y+basket.h});
+    } else {
+      Object.assign(group.paths[name].points[1],{x,y});
+    }
+    await upload(rejected);
+    await at('status').filter({hasText:'swinging planter'}).waitFor();
+    assert.deepEqual(await save(),original);
+  }
+
+  const balcony = levels.find(l=>l.name==='Balcony');
+  assert(balcony.platforms.some(p=>p.kind.planter),'No swinging planters in the Balcony');
+  await checkFooting(balcony);
+
   // Use a short, deterministic path to check both modes, stops and loop closure.
   const room = rooms[0], key = Object.keys(original.rooms[room].paths)[0];
   const fixture = structuredClone(original);
   const route = fixture.rooms[room].paths[key];
   const {x,y} = route.points[0];
-  const dx = x < 2400 ? 60 : -60;
+  const dx = x < levels.find(l=>l.name===room).width/2 ? 60 : -60;
   Object.assign(route,{speed:60,mode:'reverse',
     points:[{x,y,wait:24},{x:x+dx,y},{x:x+dx,y:y+30,wait:6}]});
   await upload(fixture);
@@ -289,7 +368,7 @@ try {
   if (await at('climbs').isVisible()) await focus('climb').click();
   assert(await page.evaluate(()=>document.body.scrollWidth <= innerWidth),'Mobile overflow');
   assert.deepEqual(errors,[]);
-  console.log('Offline editor passed '+count+' paths, '+climbs+' climbs, hazard bounds, timing, pointer and keyboard edits, undo and lossless transfers.');
+  console.log('Offline editor passed '+count+' paths, '+climbs+' climbs, platform motion, hazard bounds, timing, pointer and keyboard edits, undo and lossless transfers.');
 } finally {
   await browser.close();
 }

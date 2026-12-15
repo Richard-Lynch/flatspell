@@ -28,7 +28,8 @@ The gameplay checks start at 1200 × 675 and the compact menu checks use
 
 1. Check the title and browse every release. Measure the labels and notes with
    the bundled semibold font. Check Back and Escape restore the release notes
-   button and leave both saves untouched. Visit Controls, switch from Kitchen to Lounge with the pointer
+   button and leave both saves untouched. Visit Controls, try Kitchen, Lounge, Bathroom and Balcony
+   with the pointer
    and practise in the Bedroom. Talk with T, advance the exchange and verify
    the text width, speaker order, frozen tick and paused soundtrack. Hold jump
    and cast through dismissal, then reopen and skip with Escape. Check for
@@ -52,7 +53,7 @@ The gameplay checks start at 1200 × 675 and the compact menu checks use
    jump with a live missile from the [Rust fixture](../game/examples/exchange.rs).
    After Chrome exits, Rust must restore the browser download byte for byte.
 4. Press F8 to replay the recorded route without changing the save.
-   Check for the lounge, Buddy joining, kitchen and victory
+   Check for the lounge, Buddy joining, Kitchen, Bathroom, Balcony and victory
    in order. Each room must have at least 100 distinct sampled colours after
    quantisation, and more than 10% of samples must change substantially between rooms.
    Then continue a one-heart save on a spill. The last damage cue must start
@@ -89,10 +90,14 @@ Run `make check-crossings` after both replays to measure the four F4 edges.
 Read `logs/web-test.log` for the console transcript and the last expected
 event. Check `logs/web-failure.png` if Chrome was able to capture a frame.
 Successful checkpoints write `logs/web-bedroom.png`, `logs/web-paused.png`,
-`logs/web-lounge.png`, `logs/web-kitchen.png` and `logs/web-won.png`.
-Startup and controls have a six-minute budget. F8 gets its own six minutes
-so a slow software renderer can still run the whole route after the menu
-checks. The HiDPI check has a separate 90 seconds.
+`logs/web-lounge.png`, `logs/web-kitchen.png`, `logs/web-bathroom.png`,
+`logs/web-balcony.png` and `logs/web-won.png`. After passing both replays,
+run `make preview-rooms` to save the lossless previews. A separate reload
+checks that an old Kitchen win continues in the Bathroom with Buddy, Iulia
+and 505 nugs, preserving the backup.
+
+Startup and controls have a six-minute budget. F8 gets another six minutes
+through Kitchen and two more per additional room for software rendering. The HiDPI check has a separate 90 seconds.
 
 The marker checks use console messages containing `FLATSPELL`. Update the
 matching expectations in the test when renaming these events or rooms.

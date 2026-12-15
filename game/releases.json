@@ -177,5 +177,15 @@
       "Open a high chest to set your retry point.",
       "Take the low path for the same three stars."
     ]
+  },
+  {
+    "version": "0.1.17",
+    "title": "Out past the orchids",
+    "lines": [
+      "Dodge the shower on the way through the Bathroom.",
+      "Ride the Balcony planters above the city.",
+      "Play all five rooms or practise one from the menu.",
+      "A Kitchen clear now takes you to the Bathroom."
+    ]
   }
 ]

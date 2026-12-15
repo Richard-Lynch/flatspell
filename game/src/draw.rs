@@ -144,10 +144,9 @@ impl Frame {
         ));
     }
 
-    fn floor_shadow(&mut self, art: &Art, room: &Room, p: Vec2, scroll: f32, size: f32) {
+    fn floor_shadow(&mut self, art: &Art, room: &Room, tick: u64, p: Vec2, scroll: f32, size: f32) {
         let floor = room
-            .platforms
-            .iter()
+            .platforms_at(tick)
             .filter(|b| p.x >= b.x && p.x <= b.x + b.w && p.y >= b.top())
             .fold(room.floor, |f, b| f.max(b.top()));
         let opacity = 1. - ((p.y - floor) / 135.).min(0.84);
@@ -339,7 +338,7 @@ impl Frame {
             if !crate::effects::visible(x, 24.) {
                 continue;
             }
-            self.floor_shadow(art, room, vec2(e.x, e.y), scroll, 21.);
+            self.floor_shadow(art, room, g.tick, vec2(e.x, e.y), scroll, 21.);
             self.enemy(art, e, x, g.tick, s.lift);
         }
         // Keep the heroes readable inside every landing and pickup flash.
@@ -381,7 +380,7 @@ impl Frame {
         let actor = if leader { g.active } else { g.active ^ 1 };
         let x = p.x - s.scroll;
         let size = crate::animation::actor_size(leader);
-        self.floor_shadow(art, &g.room, vec2(p.x, p.y), s.scroll, 19.);
+        self.floor_shadow(art, &g.room, g.tick, vec2(p.x, p.y), s.scroll, 19.);
         let height = size
             * if p.crouching || (leader && p.slamming) {
                 0.69

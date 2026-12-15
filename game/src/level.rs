@@ -66,6 +66,7 @@ impl HighRoute {
         let stop = |at: Spot, ledges: &[Platform]| {
             ledges.iter().any(|p| {
                 p.kind != PlatformKind::Spring
+                    && p.swing() == 0.
                     && p.top() == at.y
                     && (p.x + PLAYER_WIDTH * 0.5..=p.x + p.w - PLAYER_WIDTH * 0.5).contains(&at.x)
             }) && !room.hazards.iter().any(|h| {
@@ -111,6 +112,7 @@ impl HighRoute {
         let mut top = self.entry.y;
         for p in &self.platforms {
             if p.solid
+                || p.swing() != 0.
                 || p.kind == PlatformKind::Spring
                 || p.x < right
                 || p.x - right > 78.
@@ -154,6 +156,11 @@ pub enum PlatformKind {
     Bookstep,
     Stitch,
     Handle,
+    Dish,
+    Towel,
+    Terracotta,
+    Bamboo,
+    Planter { swing: u16, ticks: u16, offset: u16 },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
@@ -169,6 +176,84 @@ pub struct Platform {
 }
 
 impl Platform {
+    /// Authored X is the centre of the swing. Ease to a stop at each end.
+    /// The tick is sufficient to resume motion on either game client.
+    pub fn at(mut self, tick: u64) -> Self {
+        if let PlatformKind::Planter {
+            swing,
+            ticks,
+            offset,
+        } = self.kind
+        {
+            let leg = u64::from(ticks);
+            let period = leg * 2;
+            let phase = (tick % period + u64::from(offset)) % period;
+            let t = phase.min(period - phase) as f32 / leg as f32;
+            let smooth = t * t * (3. - 2. * t);
+            self.x += f32::from(swing) * (2. * smooth - 1.);
+        }
+        self
+    }
+
+    pub(crate) fn swing(&self) -> f32 {
+        match self.kind {
+            PlatformKind::Planter { swing, .. } => f32::from(swing),
+            _ => 0.,
+        }
+    }
+
+    /// A patroller must have clear passage for the whole swing.
+    pub(crate) fn envelope(self) -> Self {
+        let shift = self.swing();
+        Self {
+            x: self.x - shift,
+            w: self.w + 2. * shift,
+            ..self
+        }
+    }
+
+    fn validate_motion(&self, room: &Room, index: usize) -> Result<(), String> {
+        let PlatformKind::Planter {
+            swing,
+            ticks,
+            offset,
+        } = self.kind
+        else {
+            return Ok(());
+        };
+        let path = self.envelope();
+        let left = path.x - PLAYER_WIDTH;
+        let right = path.x + path.w + PLAYER_WIDTH;
+        let fits = |p: &Platform| {
+            let b = p.envelope();
+            b.x >= right || b.x + b.w <= left || b.top() <= path.y || !b.solid && b.y >= path.top()
+        };
+        if self.solid
+            || swing == 0
+            || f32::from(swing) * 2. >= self.w
+            || u32::from(ticks) < u32::from(swing) * 3
+            || u32::from(offset) >= 2 * u32::from(ticks)
+            || left < 0.
+            || right > room.width
+            || room
+                .platforms
+                .iter()
+                .enumerate()
+                .any(|(i, p)| i != index && !fits(p))
+            || room.hazards.iter().any(|h| {
+                h.x < right
+                    && h.x + h.footprint() > left
+                    && h.y < path.top() + PLAYER_HEIGHT
+                    && h.y + h.h > path.top()
+            })
+        {
+            return Err(format!(
+                "Planters need an unobstructed swing, safe timing and a fixed landing zone: {self:?}"
+            ));
+        }
+        Ok(())
+    }
+
     pub fn top(&self) -> f32 {
         self.y + self.h
     }
@@ -238,6 +323,26 @@ impl NugTrail {
 }
 
 impl Room {
+    pub fn platforms_at(&self, tick: u64) -> impl Iterator<Item = Platform> + '_ {
+        self.platforms.iter().map(move |p| p.at(tick))
+    }
+
+    /// Move riders before reading their input. Never move a jumping player
+    /// or accumulate a second platform velocity into their running speed.
+    pub(crate) fn carry(&self, x: f32, feet: f32, from: u64, to: u64) -> f32 {
+        let half = PLAYER_WIDTH * 0.5;
+        for p in &self.platforms {
+            if p.top() != feet || p.swing() == 0. {
+                continue;
+            }
+            let old = p.at(from);
+            if x + half > old.x && x - half < old.x + p.w {
+                return p.at(to).x + (x - old.x);
+            }
+        }
+        x
+    }
+
     pub fn load(index: usize) -> Self {
         let mut room: Self = serde_json::from_str(ROOMS[index])
             .unwrap_or_else(|e| panic!("Room {index} failed to parse: {e}"));
@@ -340,7 +445,8 @@ impl Room {
                     .iter()
                     .any(|x| left < x + PLAYER_WIDTH * 0.5 && right > x - PLAYER_WIDTH * 0.5)
         };
-        for p in &self.platforms {
+        for (index, p) in self.platforms.iter().enumerate() {
+            p.validate_motion(self, index)?;
             if !in_bounds(p.x, p.y, p.w, p.h)
                 || p.top() + PLAYER_HEIGHT > self.height
                 || (p.solid && (p.y != self.floor || blocks_door(p.x, p.x + p.w, p.y)))

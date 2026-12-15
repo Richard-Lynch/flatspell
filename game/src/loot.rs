@@ -47,7 +47,7 @@ impl DropNug {
             && self.vy.abs() <= 700.
     }
 
-    fn bounce(&mut self, room: &Room) {
+    fn bounce(&mut self, room: &Room, tick: u64) {
         let radius = 4.;
         let mut floor = room.floor;
         let mut x = self.x + self.vx * DT;
@@ -55,7 +55,7 @@ impl DropNug {
             self.vx *= -0.66;
             x = x.clamp(radius, room.width - radius);
         }
-        for b in &room.platforms {
+        for b in room.platforms_at(tick) {
             if x < b.x - radius || x > b.x + b.w + radius {
                 continue;
             }
@@ -140,7 +140,7 @@ impl Game {
             if n.age >= DROP_TICKS {
                 return false;
             }
-            n.bounce(&self.room);
+            n.bounce(&self.room, self.tick);
             if n.age < LOCKOUT_TICKS {
                 return true;
             }

@@ -15,7 +15,7 @@ use bevy::{
     prelude::*,
     render::view::screenshot::{Screenshot, save_to_disk},
 };
-use flatspell::{Effect, HazardKind, PickupKind, Spell, Status};
+use flatspell::{Effect, HazardKind, PickupKind, ROOM_COUNT, Spell, Status};
 use std::collections::HashSet;
 
 /// A GPU texture keeps captures valid when the desktop window is covered.
@@ -138,12 +138,76 @@ fn moment(s: &Session, taken: &mut HashSet<&'static str>) -> Option<&'static str
     .find_map(|(label, visible)| (visible && taken.insert(label)).then_some(label))
 }
 
-/// Exercise the actual keyboard mapping after the initial hint capture.
+// Exercise both new cards after the original previews. The extra 60
+// renders keep the fidelity probe's sampling cadence aligned with F8.
+const PRACTICE: usize = 270;
+const REPLAY: usize = PRACTICE + 60 + 1;
+
+fn practice(frame: usize) -> Option<(usize, usize)> {
+    let t = frame.checked_sub(PRACTICE)?;
+    (t < 60).then_some((3 + t / 30, t % 30))
+}
+
+/// Inject real presses before sampling. The saved Bedroom points down to
+/// Bathroom. Reopen the picker there, then move right to Balcony.
 pub fn swap_key(mut frame: Local<usize>, mut keys: ResMut<ButtonInput<KeyCode>>) {
+    use KeyCode::*;
     *frame += 1;
     match *frame {
-        157 => keys.press(KeyCode::KeyQ),
-        164 => keys.release(KeyCode::KeyQ),
+        157 => keys.press(KeyQ),
+        164 => keys.release(KeyQ),
+        REPLAY => keys.press(F8),
+        n if n == REPLAY + 1 => keys.release(F8),
+        _ => {}
+    }
+    if let Some((room, t)) = practice(*frame) {
+        let direction = if room == 3 { ArrowDown } else { ArrowRight };
+        for (key, press, release) in [
+            (direction, 2, 3),
+            (Enter, 6, 7),
+            (KeyD, 9, 15),
+            (KeyR, 17, 18),
+            (KeyP, 21, 22),
+        ] {
+            if t == press {
+                keys.press(key);
+            } else if t == release {
+                keys.release(key);
+            }
+        }
+    }
+}
+
+fn check_practice(s: &mut Session, room: usize, t: usize) {
+    match t {
+        0 => s.choose(Action::Rooms),
+        4 => {
+            assert_eq!(s.menu.page, Some(Page::Rooms));
+            assert_eq!(
+                s.menu.buttons()[s.menu.focus].action,
+                Action::Practice(room)
+            );
+        }
+        16 => {
+            assert!(s.menu.practice && !s.paused() && !s.replay);
+            assert_eq!(s.game.room_index, room);
+            assert!(s.game.player.x > s.game.room.spawn);
+        }
+        17 => {
+            let g = &s.game;
+            assert!(s.menu.practice && !s.paused() && !s.replay);
+            assert_eq!((g.room_index, g.tick), (room, 4));
+            assert_eq!((g.player.x, g.player.y), (g.room.spawn, g.room.floor));
+            assert!(g.player.grounded && g.player.hp == g.tuning.max_hp);
+            assert!(g.checkpoint().is_none() && g.stars == 0);
+            info!("FLATSPELL practice_retry={} tick={}", g.room.name, g.tick);
+        }
+        26 => {
+            assert_eq!(s.menu.page, Some(Page::Pause));
+            if room == 4 {
+                s.choose(Action::Title);
+            }
+        }
         _ => {}
     }
 }
@@ -208,13 +272,17 @@ pub fn capture(
         250 => session.choose(Action::Notes),
         260 => snap("notes"),
         265 => session.choose(Action::Back),
-        270 => {
-            session.choose(Action::Replay);
-            assert!(session.replay && session.menu.page.is_none());
-        }
+        REPLAY => assert!(session.replay && session.menu.page.is_none()),
         _ => {}
     }
+    if let Some((room, t)) = practice(progress.frame) {
+        check_practice(&mut session, room, t);
+    }
     let g = &session.game;
+    if progress.frame >= REPLAY {
+        assert!(session.replay || g.status == Status::Won);
+        assert!(g.tick <= 2700, "Replay stalled in {}", g.room.name);
+    }
     if session.replay && g.room.name == "Kitchen" {
         let now = std::time::Instant::now();
         if let Some(last) = progress.last_kitchen_frame.replace(now) {
@@ -251,6 +319,10 @@ pub fn capture(
         } else {
             g.room.name.to_lowercase()
         };
+        info!(
+            "FLATSPELL stage_frame={name} room={} tick={} x={:.0}",
+            g.room.name, g.tick, g.player.x
+        );
         snap(&name);
         progress.next_room += 1;
     } else if session.replay
@@ -263,6 +335,9 @@ pub fn capture(
         snap(label);
     }
     if g.status == Status::Won {
+        assert_eq!(progress.next_room, ROOM_COUNT, "Missing a room capture");
+        assert_eq!(g.room_index + 1, ROOM_COUNT, "Early victory");
+        assert!(g.unlocked() && g.buddy && session.menu.page == Some(Page::Won));
         progress.finished += 1;
         if progress.finished == 10 {
             snap("won");

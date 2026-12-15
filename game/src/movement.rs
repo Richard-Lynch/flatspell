@@ -217,6 +217,16 @@ impl Player {
         self.jump_buffer = 0;
     }
 
+    /// Rebase a recorded position onto the same support at another tick.
+    /// Both players use this, including the companion's delayed samples.
+    pub fn carried_x(&self, room: &Room, from: u64, to: u64) -> f32 {
+        if self.grounded && self.y != room.floor {
+            room.carry(self.x, self.y, from, to)
+        } else {
+            self.x
+        }
+    }
+
     pub fn height(&self) -> f32 {
         if self.crouching || self.slamming {
             CROUCH_HEIGHT
@@ -232,7 +242,9 @@ impl Player {
         room: &Room,
         tuning: Tuning,
         active: usize,
+        tick: u64,
     ) -> bool {
+        self.x = self.carried_x(room, tick.saturating_sub(1), tick);
         self.hurt = self.hurt.saturating_sub(1);
         self.attack = self.attack.saturating_sub(1);
         self.slammed = false;
@@ -316,7 +328,7 @@ impl Player {
         }
         self.move_horizontally(room);
         let landed_from_above = self.y;
-        self.move_vertically(room, tuning.gravity);
+        self.move_vertically(room, tuning.gravity, tick);
         if self.grounded
             && landed_from_above > self.y
             && !input.crouch
@@ -387,14 +399,14 @@ impl Player {
         self.x = next_x;
     }
 
-    fn move_vertically(&mut self, room: &Room, gravity: f32) {
+    fn move_vertically(&mut self, room: &Room, gravity: f32, tick: u64) {
         self.vy -= gravity * DT;
         if self.wall != 0 && !self.slamming {
             self.vy = self.vy.max(-72.0);
         }
         // Only tops below our previous feet can catch us. Jump freely through shelves.
         let mut landing = room.floor;
-        for p in &room.platforms {
+        for p in room.platforms_at(tick) {
             if self.x + HALF > p.x && self.x - HALF < p.x + p.w && self.y >= p.top() {
                 landing = landing.max(p.top());
             }

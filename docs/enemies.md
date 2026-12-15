@@ -21,6 +21,10 @@ goal. Pause with **P** and press **.** for one tick at a time.
 Run `make paths` and open `data/routes/index.html`. The file works
 offline. It contains its own sprites, level geometry and checked playback.
 
+The five rooms have 19 patrols and ten optional climbs. In the Balcony
+view the editor reserves the whole width of each moving planter’s swing.
+Keep a path clear of both endpoints.
+
 Select a climb in the second toolbar and press **Fit climb** to see the
 whole detour. **Entry**, **Checkpoint** and **Landing** centre the
 corresponding landmarks. Use **Fit path** to return to the patrol. The

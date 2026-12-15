@@ -1,5 +1,6 @@
 """Read a single local Bevy Remote snapshot or test it against the replay."""
 import http.client
+from itertools import groupby
 import json
 import os
 import subprocess
@@ -34,12 +35,15 @@ def read():
 
 
 def check():
+    from smoke import ROOMS, check_replay
+
     path = ROOT / "logs/remote-test.log"
     exe = ROOT / "data/target/debug/flatspell"
     with tempfile.TemporaryDirectory(dir=ROOT / "logs") as work, path.open("w") as log:
         (Path(work) / "logs").mkdir()
         with subprocess.Popen([exe, "--smoke"], cwd=work, stdout=log, stderr=subprocess.STDOUT,
-                              env=dict(os.environ, RUST_LOG="info,wgpu=error,naga=warn")) as game:
+                              env=dict(os.environ, FLATSPELL_SAVE_DIR=work,
+                                       RUST_LOG="info,wgpu=error,naga=warn")) as game:
             start = time.monotonic()
             snapshots = []
             try:
@@ -55,10 +59,11 @@ def check():
             finally:
                 if game.poll() is None:
                     game.terminate()
-            if game.returncode or "FLATSPELL won" not in path.read_text():
-                sys.exit(f"Remote replay failed. See {path}")
-    rooms = list(dict.fromkeys(s["room"] for s in snapshots))
-    if len(rooms) < 2 or not all(0 < s["hp"] <= 5 for s in snapshots):
+            check_replay(game, path.read_text(), path)
+    # Earlier snapshots include the practice retries. The last sequence
+    # must show all five doors in order in the live resource itself.
+    rooms = tuple(room for room, _ in groupby(s["room"] for s in snapshots))
+    if rooms[-len(ROOMS):] != ROOMS or not all(0 < s["hp"] <= 5 for s in snapshots):
         sys.exit(f"Expected healthy players and changing rooms, received {rooms}. See {path}")
     if not any(s["buddy"] for s in snapshots) or not any(not s["buddy"] for s in snapshots):
         sys.exit(f"Did not see Buddy join the party. See {path}")

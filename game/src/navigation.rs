@@ -25,10 +25,11 @@ fn position(room: &Room, kind: EnemyKind, limits: Limits, at: Point, standing: b
     }
     let mut supported = !standing || kind != EnemyKind::Bunny || at.y == room.floor;
     for p in &room.platforms {
+        let p = p.envelope();
         if (standing || kind != EnemyKind::Bunny || p.solid) && overlaps(p.x, p.y, p.w, p.h) {
             return false;
         }
-        supported |= at.y == p.top() && (p.x..=p.x + p.w).contains(&at.x);
+        supported |= p.swing() == 0. && at.y == p.top() && (p.x..=p.x + p.w).contains(&at.x);
     }
     supported
 }
@@ -141,6 +142,7 @@ fn traversable(room: &Room, kind: EnemyKind, limits: Limits, leg: Leg) -> bool {
         && !room
             .platforms
             .iter()
+            .map(|p| p.envelope())
             .any(|p| hits(p.x, p.y, p.w, p.h, kind == EnemyKind::Bunny && !p.solid))
 }
 
@@ -167,6 +169,9 @@ fn connect(room: &Room, kind: EnemyKind, limits: Limits, from: Point, to: Point)
 fn landmarks(room: &Room, kind: EnemyKind, limits: Limits, mut add: impl FnMut(Point)) {
     if kind == EnemyKind::Bunny {
         for p in &room.platforms {
+            if p.swing() > 0. {
+                continue;
+            }
             let left = p.x.max(limits.left);
             let right = (p.x + p.w).min(limits.right);
             if left <= right {
@@ -198,6 +203,7 @@ fn landmarks(room: &Room, kind: EnemyKind, limits: Limits, mut add: impl FnMut(P
         obstacle(h.x, h.y, h.footprint(), h.h);
     }
     for p in &room.platforms {
+        let p = p.envelope();
         obstacle(p.x, p.y, p.w, p.h);
     }
 }

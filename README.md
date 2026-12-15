@@ -10,10 +10,17 @@ Collect three stars in each room to unlock the next door.
 
 A small, single-player 2.5D platformer built with Rust and Bevy. Switch the lead
 at any time. The other character follows your path and you share five hearts.
-The bedroom, lounge and kitchen are a first playable layout for a larger apartment.
+Stage 1 runs from Bedroom to Lounge, Kitchen, Bathroom and Balcony.
+Dodge five streams of water on the way to the orchids, then ride the hanging
+planters above the city. [Choose a room](docs/saves.md#play-a-different-room)
+to practise either challenge without changing your campaign.
 The rooms span ten screens each. Follow the teal signs for [optional climbs](docs/gameplay.md#take-the-high-road)
 or stick to the lower route. Cast near the lounge sofa to wake Brush Buddy.
 Once he joins, each star can restore one lost heart.
+
+| [Bathroom](docs/gameplay.md#bathroom-and-balcony) | [Balcony](docs/gameplay.md#bathroom-and-balcony) |
+| --- | --- |
+| ![Iulia on folded towels beside the bath](docs/bathroom.png) | ![Richie jumping toward a hanging planter in the moonlight](docs/balcony.png) |
 
 ## Play
 

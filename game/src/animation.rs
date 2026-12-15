@@ -79,6 +79,11 @@ impl Animator {
         }
     }
 
+    /// Advance the reference point with the basket before measuring steps.
+    pub(crate) fn ride(&mut self, previous: Player, g: &Game) {
+        self.previous_x = Some(previous.carried_x(&g.room, g.tick.saturating_sub(1), g.tick));
+    }
+
     pub(crate) fn sneaking(self) -> bool {
         self.pose == Pose::Sneak
     }
@@ -100,6 +105,9 @@ impl Animator {
         // Track each role through every pose. The follower can be catching
         // up or turning while the delayed player sample faces the other way.
         let dx = p.x - self.previous_x.replace(p.x).unwrap_or(p.x);
+        // A difference of one float rounding step can remain when the
+        // companion's target and the lead are offset on the same support.
+        let dx = if dx.abs() < 0.001 { 0. } else { dx };
         self.age += 1;
         let landing = self.airborne && p.grounded;
         self.airborne = !p.grounded;

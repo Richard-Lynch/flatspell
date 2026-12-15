@@ -14,8 +14,10 @@ from bundle import BUNDLE, PROGRAM
 
 ROOT = Path(__file__).resolve().parents[2]
 LOGS = ROOT / "logs"
+ROOMS = ("Bedroom", "Lounge", "Kitchen", "Bathroom", "Balcony")
+STAGE_FRAMES = ("jump", *(room.lower() for room in ROOMS[1:]))
 FRAMES = (
-    "title", "notes", "controls", "rooms", "practice", "files", "confirm", "bedroom", "swap", "stats", "paused", "jump", "sofa", "buddy", "lounge", "kitchen",
+    "title", "notes", "controls", "rooms", "practice", "files", "confirm", "bedroom", "swap", "stats", "paused", "sofa", "buddy", *STAGE_FRAMES,
     "tap-warning", "tap-flow", "tap-safe", "rail", "rail-bounds", "tap-bounds",
     "enemy-warn", "enemy-hunt", "enemy-dodge", "die", "missile", "upcast", "slide", "slam", "spring", "chest", "treasure", "door", "won",
 )
@@ -119,6 +121,20 @@ def check_save(folder):
     return state["tick"]
 
 
+def check_replay(result, log, transcript):
+    # Practice retries also log room changes. Only count doors after F8.
+    before, _, replay = log.partition("FLATSPELL replay")
+    retries = re.findall(r"FLATSPELL practice_retry=(\w+) tick=4\b", before)
+    rooms = re.findall(r"FLATSPELL (room=\w+|buddy=joined|won)\b", replay)
+    expected = [f"room={room}" for room in ROOMS]
+    expected.insert(2, "buddy=joined")
+    captures = re.findall(r"FLATSPELL stage_frame=(\w+) room=(\w+) tick=\d+ ", replay)
+    if (result.returncode or "panic" in log or tuple(retries) != ROOMS[3:]
+            or rooms != [*expected, "won"] or captures != list(zip(STAGE_FRAMES, ROOMS, strict=True))):
+        sys.exit(f"{log[-3500:]}\nReplay failed. Retries {retries}, route {rooms}, frames {captures}. See {transcript}")
+    return before
+
+
 def native():
     exe = ROOT / "data/target/debug/flatspell"
     transcript = LOGS / "native-test.log"
@@ -128,9 +144,7 @@ def native():
         if not result.returncode:
             check_save(Path(folder))
     log = transcript.read_text()
-    if result.returncode or "FLATSPELL won" not in log or "FLATSPELL buddy=joined" not in log or "panic" in log:
-        sys.exit(log[-3500:] + f"\nDesktop replay failed. See {transcript}")
-    before_replay = log.split("FLATSPELL replay", 1)[0]
+    before_replay = check_replay(result, log, transcript)
     if before_replay.count("FLATSPELL active=") != 1 or "FLATSPELL active=Iulia" not in before_replay:
         sys.exit("Expected one Q swap to Iulia before replay")
     expected = (LOGS / "encounter-replay.txt").read_text().splitlines()
@@ -143,7 +157,7 @@ def native():
             sizes = {f.name: f.stat().st_size for f in LOGS.glob("native-*.png")}
             sys.exit(f"{log[-4500:]}\nFrames: {sizes}\nMissing or blank capture: {frame}")
     subprocess.run(["node", "game/art/check-frames.mjs"], cwd=ROOT, check=True)
-    print("Desktop replay won. See logs/native-*.png")
+    print("Retried Bathroom and Balcony, then won the five-room desktop replay. See logs/native-*.png")
     talk(exe, "native")
     opening(exe, "native")
     melee(exe, "native")
@@ -176,8 +190,7 @@ def fidelity():
             with transcript.open("w") as out:
                 result = run(exe, work, out, work, f"--fidelity={size}")
             log = transcript.read_text()
-            if result.returncode or "FLATSPELL won" not in log or "panic" in log:
-                sys.exit(log[-3000:] + f"\nNative measurement failed. See {transcript}")
+            check_replay(result, log, transcript)
             check_save(work)
             report(frames, output, size, FRAMES, log, profile, requested)
 
@@ -189,18 +202,20 @@ def packaged():
         (Path(work) / "logs").mkdir()
         result = run(BUNDLE / PROGRAM, work, out, work)
         log = transcript.read_text()
-        if result.returncode or "FLATSPELL won" not in log or "FLATSPELL buddy=joined" not in log:
-            sys.exit(log[-3500:] + f"\nPackaged replay failed. See {transcript}")
-        final_frame = Path(work) / "logs/native-won.png"
-        if final_frame.stat().st_size < 20_000:
-            sys.exit("Missing final frame in packaged build")
-        shutil.copyfile(final_frame, LOGS / "app-won.png")
+        check_replay(result, log, transcript)
+        for label in (*STAGE_FRAMES[3:], "won"):
+            frame = Path(work) / f"logs/native-{label}.png"
+            if not frame.is_file() or frame.stat().st_size < 20_000:
+                sys.exit(f"Missing {label} frame in packaged build")
+            shutil.copyfile(frame, LOGS / f"app-{label}.png")
         tick = check_save(Path(work))
         second = run(BUNDLE / PROGRAM, work, out, work)
-        if second.returncode or f"FLATSPELL restored tick={tick}" not in transcript.read_text():
+        relaunched = transcript.read_text()[len(log):]
+        check_replay(second, relaunched, transcript)
+        if f"FLATSPELL restored tick={tick}" not in relaunched:
             sys.exit(f"Packaged app could not resume its save. See {transcript}")
         print(f"Packaged app restored the exact saved tick ({tick}) on relaunch.")
-    print("Packaged build completed the three-room replay.")
+    print("Packaged build completed the five-room replay.")
     talk(BUNDLE / PROGRAM, "app")
     opening(BUNDLE / PROGRAM, "app")
     melee(BUNDLE / PROGRAM, "app")

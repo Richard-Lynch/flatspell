@@ -64,7 +64,7 @@ pub fn paint(f: &mut Frame, art: &Art, s: &Session, page: Page) {
                     f,
                     art,
                     if won {
-                        "Full size again!"
+                        "Stage 1 complete!"
                     } else {
                         "Out of hearts"
                     },
@@ -74,7 +74,8 @@ pub fn paint(f: &mut Frame, art: &Art, s: &Session, page: Page) {
                 );
                 let line = if won {
                     format!(
-                        "All stars found   /   {}",
+                        "{}   /   {}",
+                        s.game.room.name,
                         count(s.game.nugs as usize, "nug")
                     )
                 } else {
@@ -87,7 +88,7 @@ pub fn paint(f: &mut Frame, art: &Art, s: &Session, page: Page) {
                 f.text(line, 240., 185., 10., MINT);
                 f.text(
                     if won {
-                        "Maybe we should order in."
+                        "Richie still owes Iulia pancakes."
                     } else if s.game.checkpoint().is_some() {
                         "Retry at the flag with your stars and treasure."
                     } else {
@@ -100,11 +101,11 @@ pub fn paint(f: &mut Frame, art: &Art, s: &Session, page: Page) {
                 );
             }
             Page::Rooms => {
-                f.text("Choose a room", 240., 232., 22., CREAM);
+                f.text("Choose a room", 240., 244., 21., CREAM);
                 f.text(
-                    "Practise from any room. Your campaign stays saved.",
+                    "Stage 1   /   Practise any room without changing your save.",
                     240.,
-                    210.,
+                    220.,
                     10.,
                     MINT,
                 );
@@ -214,7 +215,8 @@ pub fn paint(f: &mut Frame, art: &Art, s: &Session, page: Page) {
         (true, Page::Title) => "D-pad   Move       A   Select",
         (true, _) => "D-pad   Move       A   Select       B   Back",
         (false, Page::Title) => "W  S   Move       Enter   Select",
-        (false, Page::Rooms | Page::Controls | Page::Notes | Page::Confirm(_)) => {
+        (false, Page::Rooms) => "W A S D   Move       Enter   Select       Esc   Back",
+        (false, Page::Controls | Page::Notes | Page::Confirm(_)) => {
             "A  D   Move       Enter   Select       Esc   Back"
         }
         (false, _) => "W  S   Move       Enter   Select       Esc   Back",
@@ -434,10 +436,10 @@ fn button(f: &mut Frame, a: &Art, s: &Session, b: &Button, active: bool, t: f32)
 fn card(f: &mut Frame, art: &Art, b: &Button, index: usize, active: bool, tick: u64) {
     let (name, image, source) = &art.previews[index];
     let Vec2 { x, y } = b.centre;
-    let w = b.size.x;
+    let Vec2 { x: w, y: h } = b.size;
     let tint = if active { GOLD } else { LILAC };
-    f.tile(art, prop::PANEL, x, y, w, 112.);
-    let size = vec2(w - 16., 65.);
+    f.tile(art, prop::PANEL, x, y, w, h);
+    let size = vec2(w - 16., h - 34.);
     let at = vec2(x, y + 9.);
     f.rect(
         at - size * 0.5 - Vec2::ONE,
@@ -448,20 +450,18 @@ fn card(f: &mut Frame, art: &Art, b: &Button, index: usize, active: bool, tick: 
     if !active {
         f.rect(at - size * 0.5, size, INK.with_alpha(0.33));
     }
-    f.tile(art, prop::PORTRAIT, x, y + 47., 27., 27.);
-    f.text(format!("{:02}", index + 1), x, y + 47., 11., tint);
+    // Put the number and selection star in the corners to leave the
+    // landmarks at the centre of each miniature visible.
+    let inset = size.x * 0.5 - 11.;
+    let top = at.y + size.y * 0.5 - 11.;
+    f.tile(art, prop::PORTRAIT, x - inset, top, 21., 21.);
+    f.text(format!("{:02}", index + 1), x - inset, top, 9.5, tint);
+    let label = y - 22.;
     if active {
-        selected(f, art, vec2(x, y - 37.), w - 16., 19.);
-        f.tile(
-            art,
-            loot::STAR.frame(tick),
-            x + size.x * 0.5 - 10.,
-            y + 28.,
-            17.,
-            17.,
-        );
+        selected(f, art, vec2(x, label), size.x, 16.);
+        f.tile(art, loot::STAR.frame(tick), x + inset, top, 17., 17.);
     }
-    f.text(name, x, y - 37., 11.5, if active { INK } else { CREAM });
+    f.text(name, x, label + 0.5, 11.5, if active { INK } else { CREAM });
 }
 
 fn title(f: &mut Frame, a: &Art, s: &Session, t: f32) {

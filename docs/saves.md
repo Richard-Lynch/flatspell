@@ -17,13 +17,13 @@ to watch from the beginning. The replay never writes to either save slot.
 ![The room picker](rooms.png)
 
 Open **Choose room** at the title or pause with **P**, **Escape** or **Start**
-and open it there. Select a room with the pointer, A and D, arrows, D-pad
+and open it there. Select a room with the pointer, WASD, arrows, D-pad
 or stick. Confirm with **Enter**, **Space** or the bottom face button.
 The room starts with fresh items and enemies. This is practice. You can
 cross doors and retry without rewriting the campaign. Pause, choose
 **Title screen**, then **Continue** to return to your last campaign.
 
-**Watch replay** or **F8** starts the three-room demonstration. Press F8
+**Watch replay** or **F8** starts the five-room demonstration. Press F8
 again to take over in practice. The simulation pauses while you browse a menu.
 
 ## Save, back up and transfer
@@ -76,6 +76,12 @@ and treasure. The first normal save records the new layout. If a shelf
 blocks an enemy's planned flight, it rests before replanning. A flyer
 caught inside a new shelf rests at its own spawn. All other enemies keep
 their plans. New runs resume exactly, even in a jump above a flag.
+
+From v0.1.17, a [completed Kitchen run](../game/tests/fixtures/kitchen-0.1.16.json)
+opens at the Bathroom door. The reader checks the old victory before carrying
+the leader, Buddy, tuning and nugs through. A run still in the Kitchen stays
+there. The Balcony uses the saved room clock to put the planters under
+your feet. Changing a swing changes that room’s layout fingerprint.
 
 Opening a pre-upgrade file leaves the original bytes in storage. Choosing
 New game straight away moves those same bytes to the backup slot after

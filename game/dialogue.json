@@ -37,5 +37,24 @@
       { "speaker": "Iulia", "text": ["Right. I’ll go grate the cheese."] },
       { "speaker": "Richie", "text": ["Take a rope."] }
     ]
+  },
+  {
+    "room": "Bathroom",
+    "lines": [
+      { "speaker": "Iulia", "text": ["Does that duck owe you money?"] },
+      { "speaker": "Richie", "text": ["I tell him my coding problems."] },
+      { "speaker": "Iulia", "text": ["What does he tell you?"] },
+      { "speaker": "Richie", "text": ["Usually I figure it out halfway through."] },
+      { "speaker": "Iulia", "text": ["Can he take the next one about servers?"] }
+    ]
+  },
+  {
+    "room": "Balcony",
+    "lines": [
+      { "speaker": "Richie", "text": ["I can see the whole city from here."] },
+      { "speaker": "Iulia", "text": ["I can see my basil."] },
+      { "speaker": "Richie", "text": ["Looks healthy."] },
+      { "speaker": "Iulia", "text": ["That’s the first time in six months", "you’ve called it basil."] }
+    ]
   }
 ]

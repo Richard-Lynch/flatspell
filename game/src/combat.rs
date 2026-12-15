@@ -129,7 +129,7 @@ impl Projectile {
 
     /// A die can land on a shelf from above. Missiles fly through one-way tops.
     /// Return false at a wall, range limit or the end of a bounce.
-    fn travel(&mut self, room: &Room, impacts: &mut Vec<Impact>) -> bool {
+    fn travel(&mut self, room: &Room, tick: u64, impacts: &mut Vec<Impact>) -> bool {
         self.trail.rotate_right(1);
         self.trail[0] = (self.x, self.y);
         self.age += 1;
@@ -144,7 +144,7 @@ impl Projectile {
             return false;
         }
         let mut floor = room.floor;
-        for b in &room.platforms {
+        for b in room.platforms_at(tick) {
             if self.x + r <= b.x || self.x - r >= b.x + b.w {
                 continue;
             }
@@ -195,7 +195,7 @@ impl Game {
             enemies.retain(|e| !e.near(p.x, p.y + 6., 13.));
         }
         self.projectiles.retain_mut(|shot| {
-            let flying = shot.travel(&self.room, &mut self.impacts);
+            let flying = shot.travel(&self.room, self.tick, &mut self.impacts);
             let x = shot.x;
             let y = shot.y;
             let contact = |e: &Enemy| e.near(x, y, SHOT_RADIUS);

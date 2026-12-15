@@ -167,6 +167,7 @@ fn replay_demonstrates_special_moves_treasure_and_each_door_unlocking() {
     let mut effects = Vec::new();
     let mut passed_spark = false;
     let mut crossed_tap = false;
+    let mut passed_over_spout = false;
     let mut slide_under_arc = false;
     let mut die = false;
     let mut missile = false;
@@ -185,9 +186,22 @@ fn replay_demonstrates_special_moves_treasure_and_each_door_unlocking() {
             let gap = (h.x + h.w * 0.5 - player.x).abs();
             match h.kind {
                 HazardKind::Tap { .. } if gap < h.w * 0.5 => {
-                    assert_eq!(h.frame(game.tick), flatspell::HazardFrame::Dry);
                     assert_eq!(player.hurt, 0);
-                    crossed_tap = true;
+                    if player.y > h.y + h.h + 44. {
+                        passed_over_spout = true;
+                    } else {
+                        assert_eq!(
+                            h.frame(game.tick),
+                            flatspell::HazardFrame::Dry,
+                            "{} tick {} at {}/{} under {}",
+                            game.room.name,
+                            game.tick,
+                            player.x,
+                            player.y,
+                            h.x
+                        );
+                        crossed_tap = true;
+                    }
                 }
                 HazardKind::Rail { .. }
                     if h.frame(game.tick)
@@ -222,7 +236,7 @@ fn replay_demonstrates_special_moves_treasure_and_each_door_unlocking() {
     }
     assert!(unlocked.iter().all(Option::is_some));
     assert!(
-        passed_spark && crossed_tap,
+        passed_spark && crossed_tap && passed_over_spout,
         "Replay missed a timed crossing"
     );
     assert!(slide_under_arc, "Replay missed sliding beneath a live arc");

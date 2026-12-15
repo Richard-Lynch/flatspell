@@ -13,6 +13,8 @@ import { PNG } from 'pngjs';
 
 const logs = fileURLToPath(new URL('../../logs/', import.meta.url));
 const site = await realpath(new URL('../../data/site/', import.meta.url));
+const lowerCards = [['Bathroom', 169, 86], ['Balcony', 312, 86]];
+const rooms = ['Bedroom', 'Lounge', 'Kitchen', ...lowerCards.map(([name]) => name)];
 const mime = {
   '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript',
   '.wasm': 'application/wasm', '.json': 'application/json', '.png': 'image/png',
@@ -100,7 +102,7 @@ async function exercise(page, log, hiDpi) {
   let deadline = Date.now() + (hiDpi ? 90_000 : 360_000);
   const { sound, readMusic, readEffects } = hiDpi ? {} : await observeAudio(page, log);
   const markers = [];
-  let error;
+  let error, replayOrder;
   function fail(reason) {
     log(reason);
     error ??= new Error(reason);
@@ -115,6 +117,12 @@ async function exercise(page, log, hiDpi) {
     log(`[${msg.type()}] ${msg.text()}`);
     if (/AudioContext.*not allowed|user gesture.*audio/i.test(msg.text())) fail(msg.text());
     if (msg.text().includes('FLATSPELL ')) markers.push(msg.text());
+    // Fail on a missed room or early victory instead of waiting for a timeout.
+    const event = replayOrder && msg.text().match(/FLATSPELL (room=\w+|dead|won)\b/);
+    if (event) {
+      const wanted = replayOrder.shift();
+      if (event[1] !== wanted) fail('Expected ' + wanted + ' in replay, got ' + event[1]);
+    }
   });
 
   // Keep markers emitted during screenshots. A key must produce a new marker
@@ -398,6 +406,17 @@ async function exercise(page, log, hiDpi) {
   await press('KeyN', 'audio music=true effects=true');
   await checkEffect('Jump', null, 'KeyW');
 
+  for (const [room, x, y] of lowerCards) {
+    await press('KeyP', 'paused=true');
+    await click(240, 117, 'menu=Rooms');
+    await click(x, y, 'playing=' + room + ' practice=true');
+    await sound('playing');
+    await press('KeyW', 'jump');
+    await press('KeyR', 'room=' + room);
+    assert.equal(await current(), null, room + ' practice wrote a campaign');
+    assert.equal(await backup(), null, room + ' practice wrote a backup');
+  }
+
   // Exercise optional dialogue in practice. Keep the campaign and its controls
   // checks independent, with effects enabled here to catch leaked gameplay input.
   await press('KeyP', 'paused=true');
@@ -607,6 +626,7 @@ async function exercise(page, log, hiDpi) {
   const baseline = (await readEffects()).length;
   deadline = Date.now() + 360_000;
   await page.evaluate(() => window.armShortCues());
+  replayOrder = [...rooms.map(name => 'room=' + name), 'won'];
   const replay = await press('F8', 'replay');
   await sound('playing');
   const checkpoint = await current();
@@ -636,7 +656,7 @@ async function exercise(page, log, hiDpi) {
   await sound('playing');
   const track = await readMusic();
   assert(track.time > track.duration, 'Replay never crossed the loop boundary');
-  await capture('kitchen', lounge);
+  let roomFrame = await capture('kitchen', lounge);
   await expect('obstacle=tap-warning', kitchenStart);
   await capture('tap-warning');
   await expect('obstacle=tap-flow', kitchenStart);
@@ -656,12 +676,27 @@ async function exercise(page, log, hiDpi) {
   }
   await expect('obstacle=tap-safe', kitchenStart);
   await capture('tap-safe');
-  await expect('won', kitchenStart);
-  const intervals = await page.evaluate(() => window.kitchenIntervals());
-  if (intervals.length) {
-    const p = q => intervals[Math.floor(intervals.length*q)].toFixed(2);
-    log('Kitchen animation frames ' + intervals.length + ', p50 ' + p(.5) + ' ms, p95 ' + p(.95) + ' ms');
+  let roomStart = kitchenStart;
+  for (let i = 3; i < rooms.length; i++) {
+    roomStart = await expect('room=' + rooms[i], roomStart);
+    if (i === 3) {
+      const intervals = await page.evaluate(() => window.kitchenIntervals());
+      if (intervals.length) {
+        const p = q => intervals[Math.floor(intervals.length*q)].toFixed(2);
+        log('Kitchen animation frames ' + intervals.length + ', p50 ' + p(.5) + ' ms, p95 ' + p(.95) + ' ms');
+      }
+    }
+    // Preserve the original six minutes through the Kitchen. Allow another
+    // two per room for software rendering. Sample two seconds into play so
+    // a final frame from the previous room cannot pass the colour check.
+    deadline += 120_000;
+    await expect('enemies=' + i + '-120-', roomStart);
+    await sound('playing');
+    roomFrame = await capture(rooms[i].toLowerCase(), roomFrame);
   }
+  await expect('won', roomStart);
+  assert.deepEqual(replayOrder, []);
+  replayOrder = undefined;
   const expected = (await readFile(join(logs, 'encounter-replay.txt'), 'utf8')).trim().split(/\r?\n/);
   const actual = markers.slice(replay).flatMap(m => m.match(/FLATSPELL enemies=([0-9a-f-]+)/)?.slice(1) || []);
   assert.deepEqual(actual, expected, 'Browser encounter sequence differs from simulation');
@@ -675,9 +710,9 @@ async function exercise(page, log, hiDpi) {
   for (const cue of ['BunnyAlert','MothAlert','WispAlert','Drip','Pour']) {
     assert(cues.some(e => e.cue === cue && e.renderRms > .0001), 'No rendered warning for ' + cue);
   }
-  assert.equal(counts.Star, 9);
-  assert.equal(counts.Unlock, 3);
-  assert.equal(counts.Swap, 3);
+  assert.equal(counts.Star, 3 * rooms.length);
+  assert.equal(counts.Unlock, rooms.length);
+  assert.equal(counts.Swap, rooms.length);
   assert.equal(counts.Buddy, 1);
   for (const cue of ['Star','Unlock','Jump','Swap','Buddy','Die','Missile','Slam','Nug','Spring']) {
     assert(cues.some(e => e.cue === cue && e.rms > .0001), 'No audio signal for ' + cue);
@@ -790,6 +825,22 @@ async function exercise(page, log, hiDpi) {
       await clock.dispose();
     }
   }
+  // A Kitchen victory was the end of 0.1.16. Upgrading the title is a
+  // read-only operation. Continue must enter Bathroom without another intro.
+  const cleared = (await readFile(new URL('../tests/fixtures/kitchen-0.1.16.json',import.meta.url),'utf8')).trimEnd();
+  const kitchenReady = markers.length;
+  const beforeKitchen = await backup();
+  await page.evaluate(raw=>localStorage.setItem('flatspell.save',raw),cleared);
+  await page.reload({waitUntil:'domcontentloaded'});
+  await expect('ready',kitchenReady,Date.now()+40_000);
+  await canvas.focus();
+  assert.equal(await current(),cleared);
+  await press('Enter','playing=Bathroom practice=false active=Iulia');
+  await press('KeyP','paused=true');
+  const bathroom = JSON.parse(await current()).state;
+  assert.deepEqual([bathroom.room,bathroom.active,bathroom.buddy,bathroom.nugs],[3,1,true,505]);
+  assert.equal(await backup(),beforeKitchen);
+  log('Continued a v0.1.16 Kitchen win with Iulia, Buddy and 505 nugs.');
   // Go directly from an old campaign to New game, before any autosave
   // has a chance to rewrite the primary file in the expanded layout.
   const previousFile = (await readFile(new URL('../tests/fixtures/lounge-0.1.15.json',import.meta.url),'utf8')).trimEnd();
@@ -878,7 +929,7 @@ try {
     await browser.close();
     browser = page = undefined;
   }
-  console.log('Chrome passed WebGL 2, HiDPI Lite, directional melee, recharge, loop and audio controls, intro, dialogue, release notes at both sizes, menus, room switching, reload, backup, transfers, controls and three-room replay. See logs/web-*.png');
+  console.log('Chrome passed WebGL 2, HiDPI Lite, directional melee, recharge, loop and audio controls, intro, dialogue, release notes at both sizes, menus, room switching, reload, backup, transfers, controls and ' + rooms.length + '-room replay. See logs/web-*.png');
 } catch (reason) {
   log(reason.stack || String(reason));
   console.error(transcript.slice(-30).join('\n'));
