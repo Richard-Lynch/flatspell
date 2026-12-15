@@ -14,10 +14,14 @@ from bundle import BUNDLE, PROGRAM
 
 ROOT = Path(__file__).resolve().parents[2]
 LOGS = ROOT / "logs"
-ROOMS = ("Bedroom", "Lounge", "Kitchen", "Bathroom", "Balcony")
+ROOMS = (
+    "Bedroom", "Lounge", "Kitchen", "Bathroom", "Balcony",
+    "Clockwork", "Vinyl", "Kettle", "Lagoon", "Orbit",
+)
 STAGE_FRAMES = ("jump", *(room.lower() for room in ROOMS[1:]))
 FRAMES = (
-    "title", "notes", "controls", "rooms", "practice", "files", "confirm", "bedroom", "swap", "stats", "paused", "sofa", "buddy", *STAGE_FRAMES,
+    "title", "notes", "controls", "rooms", "rooms-dream", "practice", "files", "confirm",
+    "bedroom", "swap", "stats", "paused", "sofa", "buddy", *STAGE_FRAMES,
     "tap-warning", "tap-flow", "tap-safe", "rail", "rail-bounds", "tap-bounds",
     "enemy-warn", "enemy-hunt", "enemy-dodge", "die", "missile", "upcast", "slide", "slam", "spring", "chest", "treasure", "door", "won",
 )
@@ -121,17 +125,23 @@ def check_save(folder):
     return state["tick"]
 
 
-def check_replay(result, log, transcript):
+def check_replay(result, log, transcript, *, fidelity=False):
     # Practice retries also log room changes. Only count doors after F8.
     before, _, replay = log.partition("FLATSPELL replay")
     retries = re.findall(r"FLATSPELL practice_retry=(\w+) tick=4\b", before)
-    rooms = re.findall(r"FLATSPELL (room=\w+|buddy=joined|won)\b", replay)
+    # Title previews both stages. The practice run switches once, after Balcony.
+    stages = re.findall(r"FLATSPELL stage=(\d+)\b", before)
+    route = re.findall(r"FLATSPELL (room=\w+|buddy=joined|fast_forward=\d+|dead|won|stars_collected=\d+)\b", replay)
     expected = [f"room={room}" for room in ROOMS]
     expected.insert(2, "buddy=joined")
+    if not fidelity:
+        expected.insert(expected.index("room=Bathroom") + 1, "fast_forward=4")
+    expected.extend(("won", "stars_collected=30"))
     captures = re.findall(r"FLATSPELL stage_frame=(\w+) room=(\w+) tick=\d+ ", replay)
-    if (result.returncode or "panic" in log or tuple(retries) != ROOMS[3:]
-            or rooms != [*expected, "won"] or captures != list(zip(STAGE_FRAMES, ROOMS, strict=True))):
-        sys.exit(f"{log[-3500:]}\nReplay failed. Retries {retries}, route {rooms}, frames {captures}. See {transcript}")
+    if (result.returncode or "panic" in log or tuple(retries) != ROOMS or stages != ["2", "1", "2"]
+            or route != expected or captures != list(zip(STAGE_FRAMES, ROOMS, strict=True))):
+        sys.exit(f"{log[-3500:]}\nReplay failed. Stages {stages}, retries {retries}, "
+                 f"route {route}, frames {captures}. See {transcript}")
     return before
 
 
@@ -157,7 +167,7 @@ def native():
             sizes = {f.name: f.stat().st_size for f in LOGS.glob("native-*.png")}
             sys.exit(f"{log[-4500:]}\nFrames: {sizes}\nMissing or blank capture: {frame}")
     subprocess.run(["node", "game/art/check-frames.mjs"], cwd=ROOT, check=True)
-    print("Retried Bathroom and Balcony, then won the five-room desktop replay. See logs/native-*.png")
+    print("Retried all ten rooms, then collected 30 stars across both stages. See logs/native-*.png")
     talk(exe, "native")
     opening(exe, "native")
     melee(exe, "native")
@@ -190,7 +200,7 @@ def fidelity():
             with transcript.open("w") as out:
                 result = run(exe, work, out, work, f"--fidelity={size}")
             log = transcript.read_text()
-            check_replay(result, log, transcript)
+            check_replay(result, log, transcript, fidelity=True)
             check_save(work)
             report(frames, output, size, FRAMES, log, profile, requested)
 
@@ -203,7 +213,7 @@ def packaged():
         result = run(BUNDLE / PROGRAM, work, out, work)
         log = transcript.read_text()
         check_replay(result, log, transcript)
-        for label in (*STAGE_FRAMES[3:], "won"):
+        for label in ("rooms", "rooms-dream", "bedroom", *STAGE_FRAMES, "won"):
             frame = Path(work) / f"logs/native-{label}.png"
             if not frame.is_file() or frame.stat().st_size < 20_000:
                 sys.exit(f"Missing {label} frame in packaged build")
@@ -215,7 +225,7 @@ def packaged():
         if f"FLATSPELL restored tick={tick}" not in relaunched:
             sys.exit(f"Packaged app could not resume its save. See {transcript}")
         print(f"Packaged app restored the exact saved tick ({tick}) on relaunch.")
-    print("Packaged build completed the five-room replay.")
+    print("Packaged build completed the ten-room replay.")
     talk(BUNDLE / PROGRAM, "app")
     opening(BUNDLE / PROGRAM, "app")
     melee(BUNDLE / PROGRAM, "app")

@@ -15,7 +15,10 @@ use bevy::{
     prelude::*,
     render::view::screenshot::{Screenshot, save_to_disk},
 };
-use flatspell::{Effect, HazardKind, PickupKind, ROOM_COUNT, Spell, Status};
+use flatspell::{
+    Effect, GameEvent, HazardKind, PickupKind, ROOM_COUNT, ROOMS_PER_STAGE, STARS_PER_ROOM, Spell,
+    Status,
+};
 use std::collections::HashSet;
 
 /// A GPU texture keeps captures valid when the desktop window is covered.
@@ -45,6 +48,7 @@ pub fn target(
 pub struct Progress {
     frame: usize,
     next_room: usize,
+    stars: usize,
     sleeping: bool,
     awake: bool,
     moments: HashSet<&'static str>,
@@ -53,8 +57,8 @@ pub struct Progress {
     kitchen_intervals: Vec<f64>,
 }
 
-/// The replay advances four ticks per render. Look for sustained poses and
-/// effects, never a one-tick button press or the exact instant of impact.
+/// The first three rooms advance four ticks per render. Look for sustained
+/// poses and effects, never a one-tick press or the exact instant of impact.
 fn moment(s: &Session, taken: &mut HashSet<&'static str>) -> Option<&'static str> {
     let g = &s.game;
     let p = g.player;
@@ -138,19 +142,25 @@ fn moment(s: &Session, taken: &mut HashSet<&'static str>) -> Option<&'static str
     .find_map(|(label, visible)| (visible && taken.insert(label)).then_some(label))
 }
 
-// Exercise both new cards after the original previews. The extra 60
-// renders keep the fidelity probe's sampling cadence aligned with F8.
+// Visit each door in campaign order. The five-room stages together add
+// a whole number of 60-render intervals to the fidelity probe's schedule.
 const PRACTICE: usize = 270;
-const REPLAY: usize = PRACTICE + 60 + 1;
+const PER_ROOM: usize = 30;
+const REPLAY: usize = PRACTICE + ROOM_COUNT * PER_ROOM + 1;
 
 fn practice(frame: usize) -> Option<(usize, usize)> {
     let t = frame.checked_sub(PRACTICE)?;
-    (t < 60).then_some((3 + t / 30, t % 30))
+    (t < ROOM_COUNT * PER_ROOM).then_some((t / PER_ROOM, t % PER_ROOM))
 }
 
-/// Inject real presses before sampling. The saved Bedroom points down to
-/// Bathroom. Reopen the picker there, then move right to Balcony.
-pub fn swap_key(mut frame: Local<usize>, mut keys: ResMut<ButtonInput<KeyCode>>) {
+/// Run the timing and short-pose checks at normal speed through Kitchen.
+/// The optional fidelity probe measures the entire replay at that cadence.
+pub fn swap_key(
+    mut frame: Local<usize>,
+    mut keys: ResMut<ButtonInput<KeyCode>>,
+    session: Res<Session>,
+    fidelity: Option<Res<fidelity::Probe>>,
+) {
     use KeyCode::*;
     *frame += 1;
     match *frame {
@@ -160,27 +170,58 @@ pub fn swap_key(mut frame: Local<usize>, mut keys: ResMut<ButtonInput<KeyCode>>)
         n if n == REPLAY + 1 => keys.release(F8),
         _ => {}
     }
+    if session.replay && session.game.room_index >= 3 && fidelity.is_none() {
+        keys.press(ShiftLeft);
+    } else {
+        keys.release(ShiftLeft);
+    }
     if let Some((room, t)) = practice(*frame) {
-        let direction = if room == 3 { ArrowDown } else { ArrowRight };
-        for (key, press, release) in [
-            (direction, 2, 3),
-            (Enter, 6, 7),
-            (KeyD, 9, 15),
-            (KeyR, 17, 18),
-            (KeyP, 21, 22),
-        ] {
+        let mut tap = |key, press, release| {
             if t == press {
                 keys.press(key);
             } else if t == release {
                 keys.release(key);
             }
+        };
+        match room % ROOMS_PER_STAGE {
+            0 => {}
+            3 => {
+                // From the upper right, move down to the lower right,
+                // then left to Bathroom (or Lagoon).
+                tap(ArrowDown, 2, 3);
+                tap(ArrowLeft, 4, 5);
+            }
+            _ => tap(ArrowRight, 2, 3),
         }
+        tap(Enter, 6, 7);
+        tap(KeyD, 9, 15);
+        tap(KeyR, 17, 18);
+        tap(KeyP, 21, 22);
     }
+}
+
+fn toggle_stage(s: &mut Session) {
+    assert_eq!(s.menu.page, Some(Page::Rooms));
+    s.menu_input(&ButtonInput::default(), None, Some(vec2(240., 218.)), true);
 }
 
 fn check_practice(s: &mut Session, room: usize, t: usize) {
     match t {
-        0 => s.choose(Action::Rooms),
+        0 => {
+            // The first picker opens on the Bedroom save. From Pause it
+            // must reopen on the current card in the current stage.
+            s.choose(Action::Rooms);
+            assert_eq!(s.menu.page, Some(Page::Rooms));
+            assert_eq!(
+                s.menu.buttons()[s.menu.focus].action,
+                Action::Practice(room.saturating_sub(1))
+            );
+        }
+        1 if room == ROOMS_PER_STAGE => toggle_stage(s),
+        2 if room == ROOMS_PER_STAGE => {
+            // Point to Clockwork after the toggle and confirm with Enter.
+            s.menu_input(&ButtonInput::default(), None, Some(vec2(97., 166.)), false);
+        }
         4 => {
             assert_eq!(s.menu.page, Some(Page::Rooms));
             assert_eq!(
@@ -204,7 +245,7 @@ fn check_practice(s: &mut Session, room: usize, t: usize) {
         }
         26 => {
             assert_eq!(s.menu.page, Some(Page::Pause));
-            if room == 4 {
+            if room + 1 == ROOM_COUNT {
                 s.choose(Action::Title);
             }
         }
@@ -232,6 +273,8 @@ pub fn capture(
         60 => session.choose(Action::Back),
         65 => session.choose(Action::Rooms),
         75 => snap("rooms"),
+        76 | 79 => toggle_stage(&mut session),
+        78 => snap("rooms-dream"),
         80 => session.choose(Action::Practice(2)),
         90 => snap("practice"),
         94 => session.pause(),
@@ -282,6 +325,12 @@ pub fn capture(
     if progress.frame >= REPLAY {
         assert!(session.replay || g.status == Status::Won);
         assert!(g.tick <= 2700, "Replay stalled in {}", g.room.name);
+        // A door can replace the live star counter within a display frame.
+        progress.stars += session
+            .events
+            .iter()
+            .filter(|&&event| event == GameEvent::Pickup(PickupKind::Star))
+            .count();
     }
     if session.replay && g.room.name == "Kitchen" {
         let now = std::time::Instant::now();
@@ -339,6 +388,10 @@ pub fn capture(
         assert_eq!(g.room_index + 1, ROOM_COUNT, "Early victory");
         assert!(g.unlocked() && g.buddy && session.menu.page == Some(Page::Won));
         progress.finished += 1;
+        if progress.finished == 1 {
+            assert_eq!(progress.stars, ROOM_COUNT * STARS_PER_ROOM);
+            info!("FLATSPELL stars_collected={}", progress.stars);
+        }
         if progress.finished == 10 {
             snap("won");
         }

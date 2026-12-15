@@ -90,7 +90,14 @@ fn main() {
         .add_systems(Startup, stage::setup)
         .add_systems(PreUpdate, controls::sample.after(InputSystems))
         .add_systems(FixedUpdate, controls::advance)
-        .add_systems(Update, (stage::follow, stage::stream, draw::paint));
+        .add_systems(
+            Update,
+            (
+                stage::follow,
+                stage::stream.before(draw::paint),
+                draw::paint,
+            ),
+        );
 
     if !testing {
         audio::install(&mut app);

@@ -194,11 +194,26 @@ try {
   assert.equal(await page.locator('#scenes article').count(),atlas.scenes.length);
   assert.equal(await page.locator('#scenes .panels img').count(),atlas.panels.flat().length);
   assert.equal(atlas.panels.length,atlas.scenes.length);
+  const {stages} = JSON.parse(await readFile(new URL('../stages.json',import.meta.url)));
+  assert.deepEqual(stages.flatMap(s=>s.rooms),atlas.scenes);
+  const themes = page.locator('#themes button');
+  assert.deepEqual(await themes.allTextContents(),['All stages','Stage 1 · After Dark','Stage 2 · Lucid Dream']);
+  assert.equal(await themes.first().getAttribute('aria-pressed'),'true');
+  const places = stages[0].rooms;
+  assert.deepEqual(await page.locator('#roomFilter option').evaluateAll(nodes=>nodes.map(n=>n.value)),['',...places]);
+  const cap = s => s[0].toUpperCase()+s.slice(1);
   assert(await page.locator('#scenes img').evaluateAll(
     images => images.every(img => img.loading === 'lazy')), 'Offscreen panoramas should be deferred');
   for (const [i,panels] of atlas.panels.entries()) {
     const room = page.locator('#scenes article').nth(i);
     assert.equal(panels[0],atlas.scenes[i]);
+    const group = Math.floor(i/places.length);
+    const theme = 'Stage '+(group+1)+' · '+stages[group].name;
+    const place = cap(places[i%places.length]);
+    const label = group ? place + ' · ' + cap(panels[0]) : place;
+    assert.equal(await room.locator('.theme').innerText(),theme);
+    assert.equal(await room.locator('.subject').innerText(),label);
+    assert.equal(await room.getAttribute('aria-label'),theme+' / '+label);
     await room.locator('.pixels').click();
     const check = async n => {
       const file = panels[n];
@@ -218,8 +233,23 @@ try {
       await room.locator('.panels button').nth(n).click();
       await check(n);
     }
+    // Decode in groups of five to stay within the browser's image budget.
+    await room.locator('.panels img').evaluateAll(images=>Promise.all(images.map(img=>img.decode())));
   }
-  await page.evaluate(() => Promise.all([...document.images].map(img => img.decode())));
+  await page.evaluate(() => Promise.all([...document.images].filter(img=>!img.closest('#scenes')).map(img=>img.decode())));
+  const visible = page.locator('#scenes article:visible');
+  await page.selectOption('#roomFilter','bedroom');
+  assert.deepEqual(await visible.locator('.subject').allTextContents(),['Bedroom','Bedroom · Clockwork']);
+  await themes.nth(2).press('Enter');
+  assert.equal(await themes.nth(2).getAttribute('aria-pressed'),'true');
+  assert.equal(await visible.locator('.landscape img').getAttribute('src'),'clockwork-5.png');
+  assert.equal(await visible.locator('.pixels').getAttribute('aria-pressed'),'true');
+  await page.selectOption('#roomFilter','');
+  assert.equal(await visible.count(),stages[1].rooms.length);
+  await themes.nth(1).click();
+  assert.deepEqual(await visible.locator('.subject').allTextContents(),places.map(cap));
+  await themes.first().click();
+  assert.equal(await visible.count(),atlas.scenes.length);
   await page.setViewportSize({width:375,height:812});
   await page.locator('#effectJump').click();
   await page.selectOption('#actor','fixtures');
@@ -238,6 +268,13 @@ try {
   assert(await bedroom.locator('.landscape').evaluate(box => box.scrollWidth > box.clientWidth && box.scrollLeft > 0));
   await bedroom.locator('.pixels').click();
   assert(await bedroom.locator('.landscape').evaluate(box => box.scrollWidth === box.clientWidth));
+  await retina.getByRole('button',{name:'Stage 2 · Lucid Dream',exact:true}).click();
+  await retina.selectOption('#roomFilter','balcony');
+  const orbit = retina.locator('#scenes article:visible');
+  assert.equal(await orbit.locator('.subject').innerText(),'Balcony · Orbit');
+  await orbit.locator('.pixels').click();
+  await checkPixels(orbit,atlas.panel_size,atlas.panel_logical);
+  assert.equal(await die.locator('img').getAttribute('alt'),'magic-roll-1');
   assert(await retina.evaluate(() => document.body.scrollWidth <= window.innerWidth),'HiDPI overflow');
   await retina.close();
   assert.deepEqual(errors,[]);

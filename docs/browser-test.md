@@ -28,9 +28,8 @@ The gameplay checks start at 1200 × 675 and the compact menu checks use
 
 1. Check the title and browse every release. Measure the labels and notes with
    the bundled semibold font. Check Back and Escape restore the release notes
-   button and leave both saves untouched. Visit Controls, try Kitchen, Lounge, Bathroom and Balcony
-   with the pointer
-   and practise in the Bedroom. Talk with T, advance the exchange and verify
+   button and leave both saves untouched. Visit Controls, switch stages and
+   practise all ten rooms with the pointer. Return to the Bedroom. Talk with T, advance the exchange and verify
    the text width, speaker order, frozen tick and paused soundtrack. Hold jump
    and cast through dismissal, then reopen and skip with Escape. Check for
    stray actions and sounds. Return to the title without creating a save.
@@ -53,8 +52,9 @@ The gameplay checks start at 1200 × 675 and the compact menu checks use
    jump with a live missile from the [Rust fixture](../game/examples/exchange.rs).
    After Chrome exits, Rust must restore the browser download byte for byte.
 4. Press F8 to replay the recorded route without changing the save.
-   Check for the lounge, Buddy joining, Kitchen, Bathroom, Balcony and victory
-   in order. Each room must have at least 100 distinct sampled colours after
+   Check all ten rooms in order, Buddy joining in the Lounge, 30 star sounds
+   and victory in Orbit. After the Kitchen hold Shift to fast-forward the
+   replay. Compare every enemy sample to the headless route. Each room must have at least 100 distinct sampled colours after
    quantisation, and more than 10% of samples must change substantially between rooms.
    Then continue a one-heart save on a spill. The last damage cue must start
    once, produce a signal at its own gain and finish even if the game reaches
@@ -83,7 +83,11 @@ The replay passes the moving spark and the kitchen tap. Compare
 `logs/web-rail-bounds.png` and `logs/web-tap-bounds.png` with the native
 F4 outlines. Check the warning, flowing and safe moments in the tap
 captures. The input-only test must pass both crossings without damage.
-Run `make check-crossings` after both replays to measure the four F4 edges.
+The WebGL test holds the test page clock while taking each picture.
+Between warning, flow and safe it advances by at most eight ticks at a
+time. A slow readback cannot skip the flow. Both clients measure all four
+F4 edges in their respective test jobs. Run `make check-crossings` to
+repeat those measurements on the last two sets of pictures.
 
 ## Diagnosing failures
 
@@ -91,13 +95,15 @@ Read `logs/web-test.log` for the console transcript and the last expected
 event. Check `logs/web-failure.png` if Chrome was able to capture a frame.
 Successful checkpoints write `logs/web-bedroom.png`, `logs/web-paused.png`,
 `logs/web-lounge.png`, `logs/web-kitchen.png`, `logs/web-bathroom.png`,
-`logs/web-balcony.png` and `logs/web-won.png`. After passing both replays,
-run `make preview-rooms` to save the lossless previews. A separate reload
-checks that an old Kitchen win continues in the Bathroom with Buddy, Iulia
-and 505 nugs, preserving the backup.
+`logs/web-balcony.png`, all five dream rooms and `logs/web-won.png`.
+After both replays run `make preview-stages` to save lossless previews.
+Separate reloads check that old Kitchen and Balcony wins continue in the
+Bathroom and Clockwork respectively. Iulia, Buddy, 505 or 799 nugs and
+the original backup must survive.
 
 Startup and controls have a six-minute budget. F8 gets another six minutes
-through Kitchen and two more per additional room for software rendering. The HiDPI check has a separate 90 seconds.
+through Kitchen and four more for the remaining rooms at 4×. The HiDPI
+check has a separate 90 seconds.
 
 The marker checks use console messages containing `FLATSPELL`. Update the
 matching expectations in the test when renaming these events or rooms.

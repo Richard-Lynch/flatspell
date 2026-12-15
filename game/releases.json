@@ -187,5 +187,15 @@
       "Play all five rooms or practise one from the menu.",
       "A Kitchen clear now takes you to the Bathroom."
     ]
+  },
+  {
+    "version": "0.1.18",
+    "title": "Lucid Dream",
+    "lines": [
+      "Step through the Balcony into a second stage.",
+      "Cross five dream rooms with ten new high paths.",
+      "Choose a stage to practise any of its rooms.",
+      "An old Balcony win now opens the dream."
+    ]
   }
 ]

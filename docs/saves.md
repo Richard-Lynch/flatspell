@@ -14,17 +14,21 @@ to watch from the beginning. The replay never writes to either save slot.
 
 ## Play a different room
 
-![The room picker](rooms.png)
+![Choosing a room in Lucid Dream](rooms-dream.png)
 
 Open **Choose room** at the title or pause with **P**, **Escape** or **Start**
-and open it there. Select a room with the pointer, WASD, arrows, D-pad
+and open it there. Use **Switch** at the top to change between After Dark and
+Lucid Dream. The picker starts on your current stage. Each card pairs the
+physical room with its dream name. For example, **2·1 Bedroom** is Clockwork.
+Select a room with the pointer, WASD, arrows, D-pad
 or stick. Confirm with **Enter**, **Space** or the bottom face button.
 The room starts with fresh items and enemies. This is practice. You can
 cross doors and retry without rewriting the campaign. Pause, choose
 **Title screen**, then **Continue** to return to your last campaign.
 
-**Watch replay** or **F8** starts the five-room demonstration. Press F8
-again to take over in practice. The simulation pauses while you browse a menu.
+**Watch replay** or **F8** starts the ten-room demonstration. Hold **Shift**
+to play it at four times normal speed. Press F8 again to take over in practice.
+The simulation pauses while you browse a menu.
 
 ## Save, back up and transfer
 
@@ -82,6 +86,10 @@ opens at the Bathroom door. The reader checks the old victory before carrying
 the leader, Buddy, tuning and nugs through. A run still in the Kitchen stays
 there. The Balcony uses the saved room clock to put the planters under
 your feet. Changing a swing changes that room’s layout fingerprint.
+
+From v0.1.18, a [completed Balcony run](../game/tests/fixtures/balcony-0.1.17.json)
+continues at the start of Clockwork in Lucid Dream. An unfinished visit
+to the Balcony stays where you left it. The last door is now in Orbit.
 
 Opening a pre-upgrade file leaves the original bytes in storage. Choosing
 New game straight away moves those same bytes to the backup slot after

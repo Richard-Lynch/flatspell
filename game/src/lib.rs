@@ -22,8 +22,8 @@ pub mod visitors;
 pub use save::MAX_SAVE_BYTES;
 
 pub use level::{
-    BuddySpawn, EnemyKind, EnemySpawn, HighRoute, NugTrail, Pickup, PickupKind, Platform,
-    PlatformKind, ROOM_COUNT, Room, STARS_PER_ROOM, Spot,
+    BuddySpawn, EnemyKind, EnemySpawn, HighRoute, Location, NugTrail, Pickup, PickupKind, Platform,
+    PlatformKind, ROOM_COUNT, ROOM_KEYS, ROOMS_PER_STAGE, Room, STAGE_NAMES, STARS_PER_ROOM, Spot,
 };
 pub use movement::{
     CAST_TICKS, CHARGED_TICKS, CROUCH_HEIGHT, IMMUNITY_TICKS, PLAYER_HEIGHT, PLAYER_WIDTH, Player,

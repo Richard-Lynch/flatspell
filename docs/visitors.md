@@ -18,7 +18,7 @@ format or the room layout checksum.
 
 ## Set the mix
 
-Edit [visitors.json](../game/visitors.json). The first stage is `midnight`.
+Edit [visitors.json](../game/visitors.json). The stages are `midnight` and `dream`.
 Its `roster` gives each kind a default size, count, spacing and stagger.
 Each room lists clusters in world coordinates. The gap between clusters controls
 density. Leave a whole screen quiet between busy sections. Place a group
@@ -42,8 +42,10 @@ The renderer reads the actual surface height. No vertical offset is needed.
 - A duck bobs for 31 ticks. New contact is required after it settles. Paper
   scatters for 36 ticks. The [view](../game/src/visitor_view.rs) gives responsive
   props the two small mint marks and draws them behind actionable objects.
-- To author a new stage, add its roster and room lists under `stages`, then
-  select its key with `stage`. The current game has one playable stage.
+- Use the stage IDs and level order from [stages.json](../game/stages.json).
+  Add each roster and its room lists under `stages`, using the level's own
+  name as the room key. For example, the second Bedroom uses
+  `stages.dream.rooms.Clockwork`.
   Run `make sim-test` to check every configured stage, room, support,
   hazard gap, item and patrol, plus the input replay with reactions on and off.
 
@@ -84,7 +86,7 @@ clock between frames for matching pictures, including the menu cursor's pulse. T
 checks the replay in real time. Web Audio meters check both short sounds.
 
 The comparison covers the original three rooms. The current replay continues
-through the Bathroom ducks and the Balcony leaves. The main [room checks](gameplay.md#bathroom-and-balcony)
+through the Bathroom ducks and the Balcony leaves into Lucid Dream. The main [room checks](gameplay.md#bathroom-and-balcony)
 capture those entrances separately.
 
 Find all 60 full-size frames and the transcripts in `logs/visitors/before/`

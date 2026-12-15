@@ -56,5 +56,51 @@
       { "speaker": "Richie", "text": ["Looks healthy."] },
       { "speaker": "Iulia", "text": ["That’s the first time in six months", "you’ve called it basil."] }
     ]
+  },
+  {
+    "room": "Clockwork",
+    "lines": [
+      { "speaker": "Iulia", "text": ["We just went through the Balcony door."] },
+      { "speaker": "Richie", "text": ["Then why is that our alarm clock?"] },
+      { "speaker": "Iulia", "text": ["I hit snooze."] },
+      { "speaker": "Richie", "text": ["How long did you set it for?"] },
+      { "speaker": "Iulia", "text": ["Five rooms."] }
+    ]
+  },
+  {
+    "room": "Vinyl",
+    "lines": [
+      { "speaker": "Richie", "text": ["The turntable's playing backwards."] },
+      { "speaker": "Iulia", "text": ["Finally. I can do the second verse."] },
+      { "speaker": "Richie", "text": ["You know this dance backwards?"] },
+      { "speaker": "Iulia", "text": ["Only backwards."] }
+    ]
+  },
+  {
+    "room": "Kettle",
+    "lines": [
+      { "speaker": "Iulia", "text": ["Is that a dumpling in orbit?"] },
+      { "speaker": "Richie", "text": ["Steamed. Six minutes, then turn it."] },
+      { "speaker": "Iulia", "text": ["How?"] },
+      { "speaker": "Richie", "text": ["Wait half a revolution."] }
+    ]
+  },
+  {
+    "room": "Lagoon",
+    "lines": [
+      { "speaker": "Richie", "text": ["That duck's been floating upside down", "for an hour."] },
+      { "speaker": "Iulia", "text": ["We're the ones on the ceiling."] },
+      { "speaker": "Richie", "text": ["That explains my hair."] }
+    ]
+  },
+  {
+    "room": "Orbit",
+    "lines": [
+      { "speaker": "Iulia", "text": ["The moon's growing out of a flowerpot."] },
+      { "speaker": "Richie", "text": ["That was supposed to be basil."] },
+      { "speaker": "Iulia", "text": ["Keep the seeds."] },
+      { "speaker": "Richie", "text": ["You want to do this again?"] },
+      { "speaker": "Iulia", "text": ["Obviously."] }
+    ]
   }
 ]

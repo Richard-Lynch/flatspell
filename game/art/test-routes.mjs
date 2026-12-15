@@ -43,13 +43,26 @@ try {
   const options = select => at(select).locator('option').evaluateAll(nodes=>nodes.map(n=>n.value));
   const rooms = await options('room');
   const {scenes} = JSON.parse(await readFile(new URL('../assets/atlas.json',import.meta.url),'utf8'));
+  const {stages} = JSON.parse(await readFile(new URL('../stages.json',import.meta.url),'utf8'));
+  assert.deepEqual(stages.map(s=>s.name),['After Dark','Lucid Dream']);
+  assert.deepEqual(stages.map(s=>s.rooms.length),[5,5]);
+  assert.deepEqual(stages.flatMap(s=>s.rooms),scenes);
   assert.deepEqual(rooms.map(name=>name.toLowerCase()),scenes);
+  const groups = await at('room').locator('optgroup').evaluateAll(nodes=>nodes.map(group=>({
+    title:group.label, labels:[...group.children].map(o=>o.label),
+  })));
+  assert.deepEqual(groups,stages.map(({name,rooms:keys},index)=>({
+    title:'Stage '+(index+1)+' · '+name,
+    labels:keys.map((key,i)=>index ? rooms[i]+' · '+rooms[scenes.indexOf(key)] : rooms[i]),
+  })));
   assert.deepEqual(rooms.slice().sort(),Object.keys(original.rooms).filter(r=>Object.keys(original.rooms[r].paths).length).sort());
   // Include the room floor, regular furniture and both optional climbs.
   async function checkPlatforms({name,platforms,routes=[]}) {
+    const id = name.toLowerCase();
+    const skin = stages.find(s=>s.rooms.includes(id)).rides?.[id] ?? 'planter';
     const materials = [...platforms,...routes.flatMap(r=>r.platforms)].map(({kind})=>
-      kind.planter ? 'planter' : kind === 'spring' ? 'fixtures-cap-1' : kind);
-    const floor = {Bathroom:'mosaic',Balcony:'deck'}[name] ?? 'floor';
+      kind.planter ? skin : kind === 'spring' ? 'fixtures-cap-1' : kind);
+    const floor = {Bathroom:'mosaic',Balcony:'deck',Lagoon:'mosaic',Orbit:'deck'}[name] ?? 'floor';
     const complete = await at('world').evaluate((world,{floor,materials})=>{
       const {images} = JSON.parse(document.querySelector('#data').textContent);
       const shown = new Set([...world.querySelectorAll('image')].map(img=>img.href.baseVal));
@@ -183,8 +196,12 @@ try {
   let count = 0;
   for (const room of rooms) {
     await at('room').selectOption(room);
+    const stage = stages.findIndex(s=>s.rooms.includes(room.toLowerCase()));
+    assert.equal(await at('stage').innerText(),groups[stage].title);
     await checkZones(room);
     const level = levels.find(l=>l.name===room);
+    assert.equal(level.routes.length,2,room+' climbs');
+    assert(original.rooms[room].actors.length >= 3,room+' patrols');
     await checkPlatforms(level);
     await checkClimbs(level);
     const paths = original.rooms[room].paths;
@@ -211,6 +228,22 @@ try {
 
   assert.deepEqual(await save(),original,'Inspecting a climb changed the patrol book');
 
+  // These two maps share a physical room. Only the chosen layout may
+  // change, and Undo needs to restore the stage as well as the patrol.
+  await at('room').selectOption('Clockwork');
+  const dream = structuredClone(original);
+  const patrol = dream.rooms.Clockwork.paths[await at('path').inputValue()];
+  patrol.speed = patrol.speed === 60 ? 61 : 60;
+  await edit(at('speed'),patrol.speed);
+  await at('room').selectOption('Bedroom');
+  assert.equal(await at('stage').innerText(),groups[0].title);
+  assert.deepEqual(await save(),dream);
+  await click('undo');
+  assert.equal(await at('room').inputValue(),'Clockwork');
+  assert.equal(await at('stage').innerText(),groups[1].title);
+  assert.deepEqual(await save(),original);
+  await page.screenshot({path:fileURLToPath(new URL('../../logs/paths-dream.png',import.meta.url))});
+
   // An enemy's body can clip a moving basket even when its feet are
   // outside the guide. Undo from another room must restore the correct map.
   async function checkFooting(movingRoom) {
@@ -224,7 +257,7 @@ try {
     await edit(field(2,'x'),x);
     await edit(field(2,'y'),y);
     await click('export');
-    assert.match(await at('status').innerText(),/swinging planter/);
+    assert.match(await at('status').innerText(),/moving platform/);
     await at('room').selectOption(rooms.find(r=>r!==movingRoom.name));
     await click('undo');
     assert.equal(await at('room').inputValue(),movingRoom.name);
@@ -241,12 +274,12 @@ try {
       Object.assign(group.paths[name].points[1],{x,y});
     }
     await upload(rejected);
-    await at('status').filter({hasText:'swinging planter'}).waitFor();
+    await at('status').filter({hasText:'moving platform'}).waitFor();
     assert.deepEqual(await save(),original);
   }
 
   const balcony = levels.find(l=>l.name==='Balcony');
-  assert(balcony.platforms.some(p=>p.kind.planter),'No swinging planters in the Balcony');
+  assert(balcony.platforms.some(p=>p.kind.planter),'No moving platforms in the Balcony');
   await checkFooting(balcony);
 
   // Use a short, deterministic path to check both modes, stops and loop closure.
@@ -365,10 +398,11 @@ try {
     assert.deepEqual(await save(),original);
   }
   await page.setViewportSize({width:375,height:810});
+  await at('room').selectOption('Clockwork');
   if (await at('climbs').isVisible()) await focus('climb').click();
   assert(await page.evaluate(()=>document.body.scrollWidth <= innerWidth),'Mobile overflow');
   assert.deepEqual(errors,[]);
-  console.log('Offline editor passed '+count+' paths, '+climbs+' climbs, platform motion, hazard bounds, timing, pointer and keyboard edits, undo and lossless transfers.');
+  console.log('Offline editor passed '+rooms.length+' rooms, '+count+' paths, '+climbs+' climbs, platform motion, hazard bounds, timing, pointer and keyboard edits, undo and lossless transfers.');
 } finally {
   await browser.close();
 }

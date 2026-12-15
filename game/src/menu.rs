@@ -3,7 +3,7 @@
 mod intro;
 use crate::{HEIGHT, Session, WIDTH, slot::Slot};
 use bevy::prelude::*;
-use flatspell::{Game, ROOM_COUNT, Status};
+use flatspell::{Game, Location, ROOMS_PER_STAGE, STAGE_NAMES, Status};
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub enum Page {
@@ -30,6 +30,7 @@ pub enum Action {
     Title,
     Rooms,
     Practice(usize),
+    Stage,
     Music,
     Effects,
     Controls,
@@ -63,6 +64,7 @@ impl Action {
             Self::Title => "Title screen",
             Self::Rooms => "Choose room",
             Self::Practice(_) => "Practice",
+            Self::Stage => "Switch stage",
             Self::Controls => "Controls",
             Self::Music => "Music",
             Self::Effects => "Effects",
@@ -94,6 +96,7 @@ pub struct Menu {
     pub focus: usize,
     pub clock: u64,
     pub practice: bool,
+    pub stage: usize,
     pub slot: Slot,
     pub guard: bool,
     root: Page,
@@ -246,14 +249,14 @@ impl Menu {
             Page::Rooms => {
                 // Centre each row independently. Buttons stay in campaign
                 // order for left/right movement and focus on the saved room.
-                let columns = ROOM_COUNT.div_ceil(2);
+                let columns = ROOMS_PER_STAGE.div_ceil(2);
                 let stride = 429. / columns as f32;
-                for i in 0..ROOM_COUNT {
+                for i in 0..ROOMS_PER_STAGE {
                     let row = i / columns;
-                    let count = columns.min(ROOM_COUNT - row * columns);
+                    let count = columns.min(ROOMS_PER_STAGE - row * columns);
                     let offset = (i % columns) as f32 - (count - 1) as f32 * 0.5;
                     items.push(Button::new(
-                        Practice(i),
+                        Practice(self.stage * ROOMS_PER_STAGE + i),
                         240. + offset * stride,
                         166. - row as f32 * 80.,
                         stride - 10.,
@@ -261,6 +264,7 @@ impl Menu {
                     ));
                 }
                 items.push(Button::new(Back, 240., 36., 115., 22.));
+                items.push(Button::new(Stage, 240., 218., 252., 20.));
             }
             Page::Confirm(_) => {
                 items.push(Button::new(Back, 178., 98., 108., 24.));
@@ -506,7 +510,13 @@ impl Session {
                     self.game.room_index
                 };
                 self.menu.open(Page::Rooms);
-                self.menu.focus = room;
+                let location = Location::at(room);
+                self.menu.stage = location.stage;
+                self.menu.focus = location.room;
+            }
+            Stage => {
+                self.menu.stage = (self.menu.stage + 1) % STAGE_NAMES.len();
+                info!("FLATSPELL stage={}", self.menu.stage + 1);
             }
             Practice(i) => {
                 if let Some(game) = Game::practice(i) {
@@ -644,7 +654,7 @@ mod room_tests {
         let mut menu = rooms();
         let buttons = menu.buttons();
         let keys = ButtonInput::default();
-        assert_eq!(buttons.len(), ROOM_COUNT + 1);
+        assert_eq!(buttons.len(), ROOMS_PER_STAGE + 2);
         for (i, b) in buttons.iter().enumerate() {
             let bounds = Rect::from_center_size(b.centre, b.size);
             assert!(bounds.min.cmpge(Vec2::ZERO).all());
@@ -653,7 +663,9 @@ mod room_tests {
                 let gap = (b.centre - other.centre).abs() - (b.size + other.size) * 0.5;
                 assert!(gap.max_element() > 0.);
             }
-            let expected = if i == ROOM_COUNT {
+            let expected = if i == ROOMS_PER_STAGE + 1 {
+                Action::Stage
+            } else if i == ROOMS_PER_STAGE {
                 Action::Back
             } else {
                 Action::Practice(i)
@@ -676,11 +688,13 @@ mod room_tests {
     fn keys_follow_room_order_and_remember_the_column_across_shorter_rows() {
         use KeyCode::*;
         let mut m = rooms();
-        for i in 0..ROOM_COUNT {
+        for i in 0..ROOMS_PER_STAGE {
             assert_eq!(press(&mut m, Enter), Some(Action::Practice(i)));
             press(&mut m, KeyD);
         }
         assert_eq!(press(&mut m, Space), Some(Action::Back));
+        press(&mut m, ArrowRight);
+        assert_eq!(press(&mut m, Enter), Some(Action::Stage));
         press(&mut m, ArrowRight);
         assert_eq!(m.focus, 0);
         for (top, bottom) in [(0, 3), (1, 3), (2, 4)] {
@@ -688,7 +702,7 @@ mod room_tests {
             press(&mut m, ArrowDown);
             assert_eq!(m.focus, bottom);
             press(&mut m, KeyS);
-            assert_eq!(m.focus, ROOM_COUNT);
+            assert_eq!(m.focus, ROOMS_PER_STAGE);
             press(&mut m, ArrowUp);
             assert_eq!(m.focus, bottom);
             press(&mut m, KeyW);
@@ -698,6 +712,52 @@ mod room_tests {
         assert_eq!(press(&mut m, Space), Some(Action::Practice(3)));
         press(&mut m, KeyA);
         assert_eq!(press(&mut m, Enter), Some(Action::Practice(2)));
+    }
+
+    #[test]
+    fn both_pickers_revisit_the_same_room_without_moving_the_save() {
+        use KeyCode::*;
+        let mut session = Session::default();
+        session.menu.open(Page::Title);
+        session.menu.slot.current = Game::practice(7);
+        session.choose(Action::Rooms);
+        assert_eq!(session.menu.stage, 1);
+        let mut keys = ButtonInput::default();
+        keys.press(KeyW);
+        session.menu_input(&keys, None, None, false);
+        assert_eq!(press(&mut session.menu, Enter), Some(Action::Stage));
+        session.choose(Action::Stage);
+        assert_eq!(session.menu.stage, 0);
+        press(&mut session.menu, KeyS);
+        assert_eq!(press(&mut session.menu, Enter), Some(Action::Practice(2)));
+        let mut pad = Gamepad::default();
+        pad.digital_mut().press(GamepadButton::DPadUp);
+        session.menu_input(&ButtonInput::default(), Some(&pad), None, false);
+        pad.digital_mut().reset_all();
+        pad.digital_mut().press(GamepadButton::South);
+        session.menu_input(&ButtonInput::default(), Some(&pad), None, false);
+        assert_eq!(session.menu.stage, 1);
+        for room in 0..flatspell::ROOM_COUNT {
+            let location = Location::at(room);
+            if session.menu.stage != location.stage {
+                session.menu_input(&ButtonInput::default(), None, Some(vec2(240., 218.)), true);
+            }
+            let button = &session.menu.buttons()[location.room];
+            assert_eq!(button.action, Action::Practice(room));
+            session.menu_input(&ButtonInput::default(), None, Some(button.centre), true);
+            assert!(session.menu.practice);
+            assert_eq!(session.game.room_index, room);
+            session.pause();
+            session.choose(Action::Retry);
+            assert_eq!(session.game.room_index, room);
+            session.pause();
+            session.choose(Action::Rooms);
+            assert_eq!(
+                (session.menu.stage, session.menu.focus),
+                (location.stage, location.room)
+            );
+        }
+        assert_eq!(session.menu.slot.current.unwrap().room_index, 7);
     }
 
     #[test]

@@ -3,6 +3,8 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
@@ -14,6 +16,7 @@ const root = fileURLToPath(new URL('../../', import.meta.url));
 const logs = join(root, 'logs', 'visitors');
 const revision = process.env.VISITOR_BASELINE === '1' ? 'before' : 'after';
 const rooms = ['bedroom', 'lounge', 'kitchen'];
+const extraRooms = ['Bathroom', 'Balcony', 'Clockwork', 'Vinyl', 'Kettle', 'Lagoon', 'Orbit'];
 const moments = ['idle', 'early', 'late'];
 const actions = ['bedroom-scatter', 'bedroom-paused', 'bedroom-gone', 'bedroom-retry', 'kitchen-bob'];
 const labels = [...rooms.flatMap(room => moments.map(m => room + '-' + m)), ...actions, 'won'];
@@ -48,7 +51,10 @@ function verify(transcript, build) {
   assert.match(practice, /FLATSPELL playing=Bedroom practice=true.*FLATSPELL paused=true.*FLATSPELL paused=false.*FLATSPELL room=Bedroom.*FLATSPELL playing=Lounge practice=true.*FLATSPELL playing=Kitchen practice=true/s);
   const swings = practice.match(/FLATSPELL melee=Richie direction=Forward recharge=0 reserve=0 tick=61\b/g);
   assert.equal(swings?.length, 2, 'Expected two strikes after 60 idle ticks');
-  if (build === 'after') assert.match(replay, /room=Kitchen.*room=Bathroom.*room=Balcony.*FLATSPELL won/s);
+  if (build === 'after') {
+    const doors = Array.from(replay.matchAll(/FLATSPELL room=(\w+)/g), match => match[1]);
+    assert.deepEqual(doors, ['Bedroom', 'Lounge', 'Kitchen', ...extraRooms]);
+  }
   if (build === 'before') {
     assert(!transcript.includes('FLATSPELL visitor='), 'Expected the pre-visitor build');
   } else {
@@ -104,10 +110,11 @@ async function run(engine) {
   }
 }
 
-// Route only the three shipped files. No listener or network requests.
+// Serve only the three shipped files on an ephemeral loopback port.
+// Intercepting the larger Wasm body over the browser protocol stalls
+// Chromium before the game can start.
 async function web(work) {
   const site = resolve(process.env.VISITOR_SITE || join(root, 'data/site'));
-  const origin = 'http://127.0.0.1';
   const files = new Map([
     ['/', ['index.html', 'text/html']],
     ['/flatspell.js', ['flatspell.js', 'text/javascript']],
@@ -116,12 +123,25 @@ async function web(work) {
   const browser = await chromium.launch({
     ...(process.env.CHROME_BIN ? { executablePath: process.env.CHROME_BIN } : { channel: 'chrome' }),
     args: ['--enable-webgl', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
-      '--disable-background-networking', '--no-proxy-server', '--host-resolver-rules=MAP * ~NOTFOUND',
+      '--disable-background-networking', '--no-proxy-server', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
       '--force-device-scale-factor=1'],
+  });
+  const server = createServer(async (req, res) => {
+    const file = files.get(new URL(req.url, 'http://127.0.0.1').pathname);
+    if (!file || req.method !== 'GET') return res.writeHead(404).end();
+    try {
+      const body = await readFile(join(site, file[0]));
+      res.writeHead(200, { 'Content-Type': file[1] });
+      res.end(body);
+    } catch {
+      res.writeHead(404).end();
+    }
   });
   const timeout = setTimeout(() => browser.close(), 360_000);
   const lines = [];
   try {
+    await new Promise((done, reject) => server.once('error', reject).listen(0, '127.0.0.1', done));
+    const origin = 'http://127.0.0.1:' + server.address().port;
     const page = await browser.newPage({ viewport: size, deviceScaleFactor: 1, serviceWorkers: 'block' });
     const { readEffects } = await observeAudio(page, line => lines.push(line));
     let failure;
@@ -133,7 +153,7 @@ async function web(work) {
       const url = new URL(route.request().url());
       const file = files.get(url.pathname);
       if (url.origin !== origin || !file) return route.abort('blockedbyclient');
-      return route.fulfill({ path: join(site, file[0]), contentType: file[1] });
+      return route.continue();
     });
     async function expect(marker, since = 0, ms = 12_000) {
       const end = Date.now() + ms;
@@ -200,7 +220,8 @@ async function web(work) {
         await key('KeyP', 'paused=true');
         await click(240, 117, 'menu=Rooms');
       }
-      await click([97, 240, 383][index], 134, 'playing=' + ['Bedroom', 'Lounge', 'Kitchen'][index]);
+      await click([97, 240, 383][index], revision === 'before' ? 134 : 166,
+        'playing=' + ['Bedroom', 'Lounge', 'Kitchen'][index]);
       await advance(60);
       await shot(rooms[index] + '-idle');
     }
@@ -260,10 +281,18 @@ async function web(work) {
     }
     await advance(6060 - elapsed);
     if (revision === 'after') {
-      // The before build finishes in Kitchen. Each new room has a
-      // 2,700-tick budget. Stop as soon as the last door opens.
-      for (let n = 0; n < 2 * 2700 && !lines.slice(replay).some(line=>line.includes('FLATSPELL won')); n+=120)
-        await advance(120);
+      // The baseline ends in Kitchen. Only after the matched captures
+      // use the demo shortcut for the rest of the current campaign.
+      await page.keyboard.down('Shift');
+      try {
+        await expect('fast_forward=4', replay);
+        for (let n = 0; n < extraRooms.length * 2700; n += 4 * 120) {
+          if (lines.slice(replay).some(line => line.includes('FLATSPELL won'))) break;
+          await advance(120);
+        }
+      } finally {
+        await page.keyboard.up('Shift');
+      }
     }
     await expect('won', replay);
     await shot('won');
@@ -272,6 +301,7 @@ async function web(work) {
     if (failure) throw failure;
   } finally {
     clearTimeout(timeout);
+    server.close();
     await browser.close();
     writeFileSync(join(work, 'web.log'), lines.join('\n') + '\n');
   }

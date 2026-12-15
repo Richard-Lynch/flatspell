@@ -7,7 +7,7 @@ use crate::{
     stage::Art,
 };
 use bevy::prelude::*;
-use flatspell::{Game, PickupKind, STARS_PER_ROOM, Status, TICKS_PER_SECOND};
+use flatspell::{Game, Location, PickupKind, STARS_PER_ROOM, Status, TICKS_PER_SECOND};
 
 const INK: Color = Color::srgb(0.17, 0.09, 0.21);
 const CREAM: Color = Color::srgb(1., 0.96, 0.82);
@@ -101,7 +101,37 @@ pub fn draw(f: &mut Frame, a: &Art, s: &Session, stats: &Stats) {
         if g.unlocked() { MINT } else { GOLD },
     );
 
-    if !s.replay && (s.menu.practice || s.menu.slot.offline) {
+    let location = Location::at(g.room_index);
+    let announce = location.room == 0 && g.tick < u64::from(TICKS_PER_SECOND) * 3;
+    if announce && !s.paused() && !s.inspecting {
+        let trail = if !s.replay && s.menu.practice {
+            "    /    Practice"
+        } else if !s.replay && s.menu.slot.offline {
+            "    /    Saving unavailable"
+        } else {
+            ""
+        };
+        f.tile(
+            a,
+            prop::PILL,
+            240.,
+            218.,
+            if trail.is_empty() { 143. } else { 202. },
+            17.,
+        );
+        f.text(
+            format!(
+                "Stage {}   ·   {}{}",
+                location.stage + 1,
+                location.theme(),
+                trail
+            ),
+            240.,
+            218.4,
+            8.8,
+            MINT,
+        );
+    } else if !s.replay && (s.menu.practice || s.menu.slot.offline) {
         f.tile(a, prop::PILL, 240., 218., 115., 16.);
         f.text(
             if s.menu.practice {
@@ -194,7 +224,11 @@ fn room_strip(f: &mut Frame, a: &Art, g: &Game) {
         g.room.routes.iter().find(|r| {
             (r.entry.x..r.landing.x).contains(&g.player.x) && g.player.y > r.entry.y + 49.
         });
-    let name = high.map_or(g.room.name.as_str(), |r| &r.name);
+    let location = Location::at(g.room_index);
+    let name = high.map_or_else(
+        || location.label(),
+        |r| format!("{}·{}  {}", location.stage + 1, location.room + 1, r.name),
+    );
     let icon = if high.is_some() {
         prop::TRAIL
     } else {
@@ -202,7 +236,7 @@ fn room_strip(f: &mut Frame, a: &Art, g: &Game) {
     };
     f.tile(a, icon, 184., 253., 12., 12.);
     f.text(
-        format!("{:02}   {}", g.room_index + 1, name),
+        name,
         246.,
         253.6,
         if high.is_some() { 9. } else { 10.2 },

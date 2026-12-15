@@ -8,15 +8,23 @@ compiled into the game, so rebuild after editing it.
 
 ## Play the route
 
-Select **New game** or **Continue**. For a single room, use **Choose room**
-from the title or pause menu. [Practice and saves](saves.md) explains how
-to return to a campaign. [The opening scene](story.md) leads directly to
-the first jump. Hold D and jump with W to land on the stack of books.
+Select **New game** or **Continue**. [The opening scene](story.md) leads
+directly to the first jump. Hold D and jump with W to land on the stack
+of books. Follow the nuggets to find good jumping spots.
 
-Collect the three stars in each room, then walk through the glowing door on
-the right. Follow the nuggets to find good jumping spots. Only the leader
-collides with the world. Richie and Iulia share hearts and loot. Their spells
-recharge separately, including while the other hero leads.
+**After Dark** takes you through the Bedroom, Lounge, Kitchen, Bathroom
+and Balcony. **Lucid Dream** revisits those five rooms in the same order
+with new layouts. Collect three stars per visit and walk through the
+glowing door on the right. A full run takes ten doors and 30 stars.
+
+To practise a jump, open **Choose room** from the title or pause menu.
+Use **Switch** above the cards to change stages, then select a room. Try
+[Bedroom · Clockwork](rooms-dream.png). The strip at the top reads **2·1 Bedroom**.
+It keeps those numbers when a climb name replaces the room name.
+[Practice](saves.md#play-a-different-room) leaves your campaign alone.
+
+Only the leader collides with the world. Richie and Iulia share hearts and
+loot. Their spells recharge separately, including while the other hero leads.
 
 | Key | Action |
 | --- | --- |
@@ -32,6 +40,7 @@ recharge separately, including while the other hero leads.
 | **Q** | Switch the leader once per press, including mid-jump |
 | **M** or **N** | Toggle [music or effects](audio.md) independently |
 | **R** | Return to the last raised flag or the room entrance. After winning, use the title screen to start another run |
+| **F8** | Start the replay or take over in practice. Hold either **Shift** key during replay for 4× speed |
 
 The [controls panel](controls.png) shows the current bindings. Tap Q to
 [put Iulia in the lead](swap.png) and tap again to switch back. Holding Q
@@ -91,7 +100,9 @@ solid sides, one-way tops, hazards, enemies, pickups and the active spell.
 [Practice](saves.md) keeps your tuning experiments out of the campaign save.
 To change a default, set it in `Tuning::default` in
 [movement.rs](../game/src/movement.rs). **F8** starts a fresh replay with
-the default tuning. Press **F8** again to take over at the current location.
+the default tuning. **Shift** runs four ordinary ticks per replay step, with
+fresh input on each tick. While paused, **.** still advances a single tick.
+Press **F8** again to take over at the current location.
 
 The viewport covers 480 × 270 units. At 1920 × 1080, one game unit spans
 four display pixels. Resizing the window leaves jump distances unchanged.
@@ -202,19 +213,33 @@ There is a dry gap between them. The higher shelves can also take you over the w
 
 On the [Balcony](../game/levels/balcony.json), twelve planters sway under
 their fixed hooks. Land near the centre, let a basket carry you to the edge,
-then jump toward the next one. The last three stars open the door to the
-[stage ending](won.png). To revisit a jump, pick the room in the
-[room picker](saves.md#play-a-different-room).
+then jump toward the next one. The Balcony door leads straight to the
+Bedroom in Lucid Dream. Like any doorway, it restores your hearts. You
+keep the same leader, your nugs and Buddy if you woke him.
 
 | Room | Mac | WebGL |
 | --- | --- | --- |
 | Bathroom | [Folded towels](bathroom.png) | [Soap dishes](web-bathroom.png) |
 | Balcony | [First planter](balcony.png) | [Crossing the deck](web-balcony.png) |
 
-The [input checks](../game/tests/rooms.rs) visit every new reward position
-individually, including hearts that stay put at full health. The two normal
-routes provide starting points for short detours. Each attempt uses the
-same running clock, collisions and enemy movement.
+## Lucid Dream
+
+Compare the [two stages](dream.png). The clock faces, jellyfish and
+saucers all carry you. Watch them for a full swing before jumping.
+Gravity and the controls stay the same, even with water overhead.
+
+| Visit | What to try | Capture |
+| --- | --- | --- |
+| 2·1 Bedroom · [Clockwork](../game/levels/clockwork.json) | Ride the clock faces towards the second star. Duck under the spark after Cuckoo loft. | [Mac](clockwork.png) |
+| 2·2 Lounge · [Vinyl](../game/levels/vinyl.json) | Let the first mushroom bounce you towards Side B. Look for the first star just past its landing. | [WebGL](web-vinyl.png) |
+| 2·3 Kitchen · [Kettle](../game/levels/kettle.json) | Wait out the first tap. The two near the middle run on different cycles. Check the second before leaving the gap. | [WebGL](web-kettle.png) |
+| 2·4 Bathroom · [Lagoon](../game/levels/lagoon.json) | At the second star, jump from the marked ledge onto Inverted sea to pass over a tap. | [Mac](lagoon.png) |
+| 2·5 Balcony · [Orbit](../game/levels/orbit.json) | Duck under the spark, bounce towards the saucers and look for the last star beyond Spore shower. Walk out for the [ending](web-won.png). | [Mac](orbit.png) |
+
+From the Bathroom onwards, the [input checks](../game/tests/rooms.rs)
+visit each reward position, including hearts that stay put at full health.
+They try short detours from the low and high paths while the enemies
+keep moving.
 
 ## Take the high road
 
@@ -231,6 +256,11 @@ three stars. You can finish with either hero.
 | Kitchen | **Spice rack** takes eight handles to cross, with a heart on the highest one. | **Brass express** uses five handles and a magnet for a quick crossing. |
 | Bathroom | **Vanity lights** climbs past the taps to a heart. | **Linen ladder** leads to a magnet above the laundry. |
 | Balcony | **Washing line** rises above the planters to a magnet. | **The night garden** leads to a heart on a high bamboo shelf. |
+| Clockwork | **Minute hand** starts just after the first star. Take the magnet. | **Cuckoo loft** has a heart beside the flag at Y = 402. |
+| Vinyl | **Side B** leads to a heart above the cushions. | **Bass line** offers a magnet after the second star. |
+| Kettle | **Sugar spiral** takes you over the second tap to a magnet. | **Cloud nine** gives you a heart before the last tap. |
+| Lagoon | **Pearl diver** has a heart before the first star. | **Inverted sea** has a magnet on the highest flag ledge. |
+| Orbit | **The other moon** leads to a magnet above the saucers. | **Spore shower** gives you a heart before the last star. |
 
 ![Native and WebGL views of a takeoff, midair swap and descent in the Lounge](climb-small.png)
 
@@ -252,10 +282,10 @@ above Y = 166, looks down during a fall and stops at the room limits.
 
 ![Offline editor framing a climb and its three landmarks](paths-climb.png)
 
-- Choose a unique name up to 22 characters. Give `entry` and `landing`
-  supported positions on the main route. All three landmarks refer to
-  the centre of the player's feet. Leave room for a standing player along
-  the entire sweep of any nearby moving hazard.
+- Choose a unique name up to 22 characters. Put `entry` and `landing`
+  on fixed platforms on the main route. Avoid springs and moving rides.
+  All three landmarks refer to the centre of the player's feet. Leave room
+  for a standing player along the entire sweep of any nearby moving hazard.
 - Order the one-way `platforms` from left to right. Use a maximum gap of
   78, a rise of at most 65 and a drop of at most 90. The gap to the
   final landing can be up to 112. Leave at least 104 above `checkpoint`.
@@ -273,12 +303,13 @@ above Y = 166, looks down during a fall and stops at the room limits.
 
 ## Rearrange furniture and stars
 
-All five rooms span 4,800 logical units. The heights in order are
-518, 500, 530, 537 and 562 units. The camera shows 480 by 270,
-so a room covers ten screen widths. Five illustrated panels form the back wall.
-Level coordinates start at the bottom left. X increases rightwards and Y
-increases upwards. The spawn and exit sit on the floor at Y = 36. The
-[backdrop drawings](scenery.md) measure Y downwards instead.
+All ten layouts span 4,800 logical units. Check the level’s `height` before
+moving a high ledge. Ceilings range from 500 to 588. The camera shows
+480 by 270, so a room covers ten screen widths. Five illustrated panels
+form the back wall. Level coordinates start at the bottom left. X increases
+rightwards and Y increases upwards. The spawn at X = 65 and exit at
+X = 4744 sit on the floor at Y = 36. The [backdrop drawings](scenery.md)
+measure Y downwards instead.
 
 Each entry in `platforms` uses its bottom-left corner and size. For example, the
 bedroom bookshelf has a landing surface at Y = 116 + 10 = 126.
@@ -298,6 +329,9 @@ bedroom bookshelf has a landing surface at Y = 116 + 10 = 126.
   and allow at least three ticks per unit of swing. Use an offset smaller
   than the full cycle. Keep both turnarounds clear of walls, hazards and
   neighbouring landings. The [path editor](enemies.md) shows the full sweep.
+  The optional `rides` map in [stages.json](../game/stages.json) sets the
+  sprite for that level. The clock face, jellyfish and saucer all use the
+  same `planter` movement and collision rules.
 - Add a `spill`, `steam` or `arc` rectangle to `hazards` with the same four
   dimensions and omit `solid`. Leave 15 or 16 units of clearance under an arc.
   The standing player is 24 units tall and ducking reduces that to 13.
@@ -377,49 +411,69 @@ floor. While perched, Buddy shares its scroll correction in
 
 A new cast within 138 units horizontally and 104 vertically wakes Buddy.
 Edit `Game::can_wake_buddy` in `sim.rs` for the trigger and `Game::collect`
-in `loot.rs` for the one-heart bonus on stars. He stays through a retry or
-a doorway and leaves
-on a new run. The game can be completed without him. His visual position
-and reactions live in [animation.rs](../game/src/animation.rs). Test the
-rule with `make sim-test ARGS=buddy` and the visuals with `make test-native`.
+in `loot.rs` for the one-heart bonus on stars. He stays with you through
+retries and doors, including the one into Lucid Dream. Only the After Dark
+Lounge has his perch. A fresh practice run in Vinyl starts without Buddy.
+
+You can finish both stages without Buddy. His position and reactions live
+in [animation.rs](../game/src/animation.rs). Test the rule with
+`make sim-test ARGS=buddy` and the visuals with `make test-native`.
 Inspect `logs/native-sofa.png`, `logs/native-buddy.png` and
 `logs/native-kitchen.png`. The replay depends on a cast near his perch.
 
 ## Add a room
 
-1. Duplicate a JSON file in [game/levels](../game/levels) as `attic.json`. Set its
-   name to `Attic` and edit the layout. Start with the same dimensions so the
-   backdrop, walls and floor still line up.
-2. Append `'attic'` to `scenes` in [layout.mjs](../game/art/layout.mjs).
-   The panel names follow from the scene key. [build.rs](../game/build.rs)
-   pairs each level with its backdrops and generates `ROOMS` in order.
-   `ROOM_COUNT` and the win condition follow the list length. Use a matching
-   lowercase scene key and JSON filename. Add the new room to the practice
-   menu, visitors, encounters and dialogue. Use a fixture for the previous
-   victory so players who finished the old route can continue.
-3. Register five drawings in [rooms.mjs](../game/art/rooms.mjs) so
-   `room(name, panelSize)` recognises `attic` and `attic-2` through `attic-5`.
-   Each panel splits into [strips](scenery.md). Reuse existing drawing
-   functions while designing the map. Run `make art-rooms manifest`.
-   `Room::validate` checks bounds, patrols, doors, trails and star count.
-   Only playing the route can tell you whether the jumps work.
-4. Add its zero-based index to the match in [the replay](../game/tests/route/mod.rs).
-   The three lists hold jumps, cast positions and intervals for holding down.
-   A jump pair gives a surface height and a takeoff X. For example, `(82., 227.)`
-   jumps from the bedroom books as the player passes X = 227. The cast list
-   uses X alone. A down interval can slide, duck or slam depending on the leader
-   and whether they are airborne. Set `upcast` separately for Iulia.
-   The [playthrough test](../game/tests/playthrough.rs) checks a clean run,
-   a lead change, a fight and a hazard crossing in every room.
-   [Adventure tests](../game/tests/adventure.rs) cover star distribution,
-   trails, abilities and door animation triggers. Adjust the tests if the new
-   room deliberately changes the pattern, for example with a peaceful ending.
-5. Run `make sim-test`, then play through with `make run`. Add a frame check
-   in [smoke.py](../game/tools/smoke.py) and [check-frames.mjs](../game/art/check-frames.mjs),
-   and a marker and capture in [test-web.mjs](../game/art/test-web.mjs).
-   Check the time budgets for any longer replay. Run `make verify` to play
-   through the extra room. Keep names short for the HUD and use a safe
-   lowercase filename for capture labels.
+Start by changing one visit. To move a clock face in the dream Bedroom,
+edit [clockwork.json](../game/levels/clockwork.json) and keep its `name`
+as `Clockwork`. Use `make sim-test`, then `make run` and practise
+**Bedroom · Clockwork**. The first Bedroom still uses `bedroom.json`.
+
+[stages.json](../game/stages.json) sets the campaign order. Each stage
+has one visit per physical room in the same order. The first stage supplies
+the physical names. [Location](../game/src/level.rs) splits a zero-based
+save index into a stage and a room. For example, index 7 means the third
+room in the second stage, **Kitchen · Kettle**.
+
+To extend the campaign, append a complete stage. Inserting a room in the
+middle changes the meaning of existing saves.
+
+1. Give the stage a unique lowercase alphabetic `id`, a unique `name` up
+   to 16 characters and five new lowercase room keys. For each key create
+   a [level](../game/levels) with a unique `name` that lowercases to the
+   key. Keep the filename and scene key identical, apart from `.json`.
+2. Add each level name to [dialogue.json](../game/dialogue.json) and
+   [encounters.json](../game/encounters.json). In
+   [visitors.json](../game/visitors.json) add a roster under the stage ID
+   and a `rooms` entry for each visit. For example, the dream Kitchen
+   uses `stages.dream.rooms.Kettle`. Check [patrols](enemies.md) against
+   the new platforms and hazards.
+3. Draw five panels per key. [rooms.mjs](../game/art/rooms.mjs) delegates
+   the dream layouts to [dream.mjs](../game/art/dream.mjs). For `kettle`
+   the remaining panels are `kettle-2` through `kettle-5`. Both
+   [layout.mjs](../game/art/layout.mjs) and [build.rs](../game/build.rs)
+   read the stage list. Run `make art manifest` after changing scenes or
+   props. For the current two stages, `make preview-dream` compares the
+   first panels.
+4. Add the next zero-based indices to [the replay](../game/tests/route/mod.rs).
+   Its three lists specify jumps, casts and down presses. For example,
+   `(82., 227.)` requests a jump from the Bedroom books at X = 227.
+   Casts use X alone. Each down interval has a start and end X. The
+   planner also reads climb signs, checks for dry crossings and strikes
+   nearby enemies in Lucid Dream. Keep both the high and low paths open.
+5. Keep a [fixture](../game/tests/fixtures) of the previous victory. Teach
+   [the save reader](../game/src/save.rs) to cross that former final door
+   only after validating the entire file. A completed Kitchen from v0.1.16
+   resumes in the Bathroom. A completed Balcony from v0.1.17 resumes in
+   Clockwork. An unfinished run stays in its saved room.
+6. Run `make sim-test` and try the route. The [playthrough](../game/tests/playthrough.rs)
+   checks a clean run, a swap, a fight and a hazard crossing in every
+   room. Update the stage count and labels in the victory screen,
+   [editor tests](../game/art/test-routes.mjs) and preview scripts. Extend
+   the [desktop](../game/tools/smoke.py) and [browser](../game/art/test-web.mjs)
+   replays and [frame checks](../game/art/check-frames.mjs), then run
+   `make verify`. Compare captures such as `logs/native-clockwork.png`
+   and `logs/web-clockwork.png`. Use `make preview-stages` to refresh
+   the picker, dream rooms and ending after the two replays.
 
 ## Add an enemy
 
@@ -430,16 +484,18 @@ sweeps from X = 380 to X = 440 above the floor.
 { "kind": "moth", "x": 410, "y": 74, "range": 30 }
 ```
 
-`x` is the centre of the patrol. `range` is the distance travelled either way.
+For an unassigned enemy, `x` is the centre of the patrol. `range` is the
+distance travelled either way.
 `y` is the lowest point of the enemy's feet. A `bunny` pauses between hops.
 A `moth` flies continuously. A `wisp` follows a slower, taller arc so the
 player can slip underneath or use an upward missile. Keep patrols clear
 of solid objects and leave an escape route.
 
-For a longer route or a reaction, assign the spawn in
-[encounters.json](../game/encounters.json). Run `make paths` to preview
-the route. The [route guide](enemies.md) covers waits, responses, priorities,
-debug colours, movement limits and how to check an exported file.
+For a longer route or a reaction, assign the spawn under its level
+name in [encounters.json](../game/encounters.json). For the dream Lounge,
+choose `Vinyl`. Run `make paths` to preview the route. The
+[route guide](enemies.md) covers waits, responses, priorities, debug
+colours, movement limits and how to check an exported file.
 
 For a new species, add a variant to `EnemyKind` in `level.rs`. Add its motion in
 `Enemy::advance` and collision height in `EnemyKind::height` in `sim.rs`. The current

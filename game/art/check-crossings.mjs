@@ -35,11 +35,14 @@ function boundary(image,zone,name) {
   assert(match!==undefined, name+' has no F4 rectangle of '+w+' × '+h+' at world height '+y+' near x='+x);
   console.log(name+' passed all four edges at '+w*sx+' × '+h*sy+' px');
 }
+const clients = process.argv.slice(2);
+if (!clients.length) clients.push('native', 'web');
+assert(clients.every(name => ['native','web'].includes(name)), 'Expected native or web');
 for (const [id,type] of [['lounge','rail'],['kitchen','tap']]) {
   const room = JSON.parse(read('../levels/'+id+'.json'));
   const zone = room.hazards.find(h=>h.kind[type]);
   assert(zone,'Missing '+type+' in '+id);
-  for (const client of ['native','web']) {
+  for (const client of clients) {
     const name = client+'-'+type+'-bounds';
     boundary(PNG.sync.read(read('../../logs/'+name+'.png')),zone,name);
   }

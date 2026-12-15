@@ -2766,7 +2766,7 @@ dependencies = [
 
 [[package]]
 name = "flatspell"
-version = "0.1.17"
+version = "0.1.18"
 dependencies = [
  "bevy",
  "bevy-inspector-egui",

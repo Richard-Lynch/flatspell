@@ -101,12 +101,16 @@ See [gameplay](gameplay.md) to expose another value or change a default.
 | `make test-visitors` | Compare desktop and browser visitor reactions using [the pinned baseline](visitors.md#reproduce-the-comparison) |
 | `make test-gallery` | All exported animations and controls in offline Chrome |
 | `make preview` | Refresh the menu, gameplay, melee, opening and dialogue images from the desktop smoke runs |
+| `make test-validator-image` | Build the Docker image and migrate a previous Balcony victory with its bundled validator |
 | `make test-service` or `make test-container` | Play the game and open the book in a temporary host or Docker installation |
 | `make preview-service` | Copy the local game and art book images from a passing service test |
+| `make preview-dream` | Pair the five original landmarks with their dream counterparts |
+| `make preview-stages` | Save the stage picker, moving platforms and browser ending after both replays |
 | `make preview-web` | Copy the two WebGL strikes from the latest passing `make test-web` |
 
 The desktop test renders to a texture and advances four fixed ticks per
-frame. This lets it run without a visible window, so use `make run` for
+frame at normal speed. For the last seven rooms it holds Shift during the
+replay. Each extra step uses the same inputs and collision checks. This lets it run without a visible window, so use `make run` for
 real frame times and physical gamepad testing. The Rust input test sends a
 simulated Bevy controller through the same control system, including stick
 dead zone, jump, cast, swap, pause, D-pad and retry. The `--smoke --talk` run checks speaker changes and dismissal separately from the full replay. The `--smoke --opening`

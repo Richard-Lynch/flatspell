@@ -56,38 +56,56 @@ to start over still asks for confirmation before replacing a campaign.
 Turning off `skip_seen` lets a zero-tick Bedroom checkpoint play the opening
 on Continue. A game already in motion still resumes immediately. Retrying,
 practising, restoring an imported run and watching the automated route all
-bypass the scene. The [first jump](intro-play.png) is the handoff point for
-[the guided tutorial](https://github.com/Richard-Lynch/flatspell/issues/28).
+bypass the scene. The [first jump](intro-play.png) starts the first of ten
+[room visits](gameplay.md#play-the-route).
 
 ## Story arc
 
-The opening and the optional conversations are playable. The following beats
-outline where to take the rest of the story.
+The deal is simple. Iulia rolls the joint and Richie owes her pancakes.
+Then ash lands on a wishing die just as Iulia wishes they could get
+“a little closer”. Now they’re an inch tall and her mushroom lamp looks
+like a lighthouse. There’s another die in the Kitchen. Three stars open
+each door on the way there.
 
-- **Bedroom.** Richie owes Iulia pancakes. A fleck of ash falls on a wishing
-  die just as she asks to get a little closer. The first three stars unlock
-  the door. A blueberry big enough to cast shade hints at breakfast to come.
-- **Lounge.** The pair recognise a die lost under the sofa in March. Casting
-  near his perch wakes Brush Buddy. A trail of flour and one tiny paw print could
-  explain why he knows the way to the kitchen. The player can miss the trail
-  and still reach the exit. The conversation changes once Buddy joins.
-- **Kitchen.** One grain of rice looks like dinner for two. The second wishing
-  die sits just out of reach on a recipe book. The third star releases a
-  measuring spoon that tips the die into Iulia’s hands. She asks to be
-  exactly as tall as she was at breakfast.
-- **Bathroom.** Iulia asks about the bath duck. Richie explains how the duck
-  helps him debug his code. She has a suggestion for the next server problem.
-- **Balcony.** The city lights come on. Richie admires Iulia’s basil for once.
-  After the final door the pancake debt is still outstanding.
-- **Possible ending.** They’re back at the counter. Richie flips a pancake. It lands
-  on the ceiling. Buddy is hanging upside down beside it, perfectly content.
-  The apartment has a second set of rules.
-- **The next walk.** Follow the upside-down flour trail past the
-  [Bathroom and Balcony](https://github.com/Richard-Lynch/flatspell/issues/32).
-  In the [next stage](https://github.com/Richard-Lynch/flatspell/issues/33),
-  gravity follows the nearest lamp. The familiar five rooms need new routes.
+Press **T** or the left bumper to read what the pair make of each room.
+These [conversations](../game/dialogue.json) are optional. They pause
+the action and start again from the first line whenever you ask.
 
-Keep the [die rattle, star chime and Buddy cue](audio.md) tied to real
-gameplay actions. In later transitions, leave space at the end of the music
-phrase for a response. The text, silhouettes and changes of scale carry the
-story when both audio switches are off.
+### Stage 1 · After Dark
+
+- **Bedroom.** Richie still owes Iulia pancakes. She’s picked out a
+  blueberry big enough to have a shady side.
+- **Lounge.** Richie lost a twenty-sided die under the sofa in March.
+  Iulia suggests rolling it. If they roll a one, they’ll be walking home
+  on a smaller carpet. [Wake Brush Buddy](gameplay.md#wake-buddy) with
+  a spell and talk again to find out what blinked in Richie’s beard.
+- **Kitchen.** Richie has a grain of rice and plans to make risotto.
+  Iulia will need a rope to grate the cheese.
+- **Bathroom.** Richie talks through his coding problems with the bath
+  duck. Iulia volunteers the duck for the next one about servers.
+- **Balcony.** Richie sees the whole city. Iulia sees her basil. It’s
+  the first time in six months he’s called it basil.
+
+### Stage 2 · Lucid Dream
+
+The Balcony door opens straight into their Bedroom again. All
+[five rooms](gameplay.md#lucid-dream) have changed. Buddy comes
+along if he joined in the Lounge.
+
+- **Clockwork.** Richie recognises the alarm clock. Iulia hit snooze
+  for five rooms.
+- **Vinyl.** The turntable plays backwards. At last Iulia can dance
+  the second verse.
+- **Kettle.** A steamed dumpling is in orbit. To turn it over, Richie
+  suggests waiting half a revolution.
+- **Lagoon.** Richie thinks the duck is upside down. Iulia points out
+  that they’re on the ceiling. That explains his hair.
+- **Orbit.** A moon grows out of the flowerpot meant for basil. Iulia
+  wants to keep the seeds so they can do it all again.
+
+Walk through the last door for the [ending](web-won.png). Both stages are
+clear and Richie still owes Iulia pancakes.
+
+To revisit a conversation, open **Choose room**, switch stages above the
+cards and select the matching room. The automatic replay skips all the
+dialogue. Press **F8** to take over during the replay, then **T** to talk.

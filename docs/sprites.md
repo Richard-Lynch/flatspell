@@ -20,13 +20,16 @@ Open `#magic/roll` to inspect the tumbling die. Pause on a frame and switch
 on **1:1 pixels** to map each PNG pixel to one display pixel. The caption
 shows the PNG size, logical size and pixels per drawing unit. Switch to the
 light grid to see dark edges. Click a prop to preview it or its name to
-download it. Choose a room panel and scroll inside the full-resolution view.
+download it. Filter by stage, by room or both. Use **All stages** and
+**Bedroom** to see the original bedroom and Clockwork together. Pick a
+panel and scroll inside the full-resolution view.
 
 ## What to edit
 
 | Source | Purpose |
 | --- | --- |
-| [layout.mjs](../game/art/layout.mjs) | Characters, actions, frame holds, loops and room order |
+| [layout.mjs](../game/art/layout.mjs) | Characters, actions, frame holds, loops and sheet layout |
+| [stages.json](../game/stages.json) | Campaign order, theme names and moving platform art |
 | [quality.json](../game/art/quality.json) | Render target, profiles, cell sizes, page grids, anchors, portrait crop and padding |
 | [packing.mjs](../game/art/packing.mjs) | Edge padding and room panel slices |
 | [motion.mjs](../game/art/motion.mjs) | Joint tracks, easing between poses and facial expressions |
@@ -43,7 +46,7 @@ download it. Choose a room panel and scroll inside the full-resolution view.
 Each player has 157 drawings across 18 clips. The dust bunny and moth have
 eight drawings each, the wisp has ten and Buddy has 48. The other 367
 drawings cover magic, melee, treasure, fixtures and visitors. The whole book has
-755 animated frames in 81 clips, 48 static tiles and 25 background panels.
+755 animated frames in 81 clips, 51 static tiles and 50 background panels.
 Layout and timing come from the manifest and these counts can change.
 [The client](../game/src/atlas.rs) checks at compile time that all six hero
 swings and three effects play once and last exactly `SWING_TICKS`. Change

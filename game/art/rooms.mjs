@@ -1,3 +1,5 @@
+import { dreamRoom } from "./dream.mjs";
+
 // Scenery is drawn back to front in a 960×270 coordinate system, with y down.
 const ink = "#211937";
 const gold = "#f5ad69";
@@ -1402,6 +1404,7 @@ export function room(name,[width,height]) {
         "kitchen-4": bakehouse,
         "kitchen-5": conservatory,
     }[name];
+    if (!draw) return dreamRoom(name, [width,height]);
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 960 270"
         stroke-linejoin="round" stroke-linecap="round">
         <defs>${gradients}</defs>

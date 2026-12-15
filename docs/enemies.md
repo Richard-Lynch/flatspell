@@ -1,16 +1,17 @@
 # Enemy routes and reactions
 
-A gold **!** over a dust bunny gives you time to jump. The bunny aims at
-the spot where it first saw you. A mint **!** means a moth has spotted a
-spell. Aim again once it settles. A rose **!** means a wisp is about to
-close in. Break its line of sight behind solid furniture or leave its patch
-of the room.
+A gold **!** over a dust bunny gives you time to jump. A pouncer aims at
+the spot where it first saw you. A sentry can adjust its aim. A mint **!**
+means a moth has spotted a spell. Aim again once it settles. A rose **!**
+warns of a wisp’s next move. Break its line of sight behind solid furniture
+if it gives chase. The Kitchen wisp can also dodge a spell.
 
 | The Bedroom bunny loads a hop | A wisp follows the leader | A Kitchen moth banks away from a die |
 | --- | --- | --- |
 | ![Bunny crouching below a gold warning](enemy-warn.png) | ![Wisp chasing Iulia over the books](enemy-hunt.png) | ![Moth moving below the path of a die](enemy-dodge.png) |
 
-**F8** plays the route with normal inputs. Press it again to take over.
+**F8** plays both stages with normal inputs. Hold **Shift** for 4× speed,
+release it to watch an approach and press **F8** again to take over.
 **F3** shows the closest assigned enemy, its current state and target
 coordinates. **F4** shows each visible actor's state above it, mint squares
 at the authored stops, gold dots along its next leg and a red cross on the
@@ -21,9 +22,15 @@ goal. Pause with **P** and press **.** for one tick at a time.
 Run `make paths` and open `data/routes/index.html`. The file works
 offline. It contains its own sprites, level geometry and checked playback.
 
-The five rooms have 19 patrols and ten optional climbs. In the Balcony
-view the editor reserves the whole width of each moving planter’s swing.
-Keep a path clear of both endpoints.
+The room list groups 35 patrols and 20 optional climbs by stage.
+**After Dark** has 19 patrols. For **Lucid Dream**, select the second
+version of a room, such as **Bedroom · Clockwork**. Each visit has
+its own stops and hazards.
+
+The editor reserves the full swing of each moving platform, including the
+Balcony planters, Clockwork dials, Lagoon jellyfish and Orbit saucers.
+Leave the whole sweep clear. A bunny needs a fixed landing. Keep flights
+clear of water columns and spark tracks even when the way looks dry.
 
 Select a climb in the second toolbar and press **Fit climb** to see the
 whole detour. **Entry**, **Checkpoint** and **Landing** centre the
@@ -55,12 +62,37 @@ Reload the editor for the solid line showing the checked path. Use
 Run `make sim-test` and `make verify` before shipping. The editor runs
 locally and never writes a deployed game or a player's save.
 
+### Follow a dream moth
+
+Choose **Bedroom · Clockwork** and **dial-1**. The moth waits 12 ticks
+at (362, 219), flies right to (390, 209), then rises to (368, 238).
+Its fourth stop is (334, 224). Scrub past that point to see it retrace
+the path. Compare **Balcony · Orbit** and **moons-4**. That patrol
+loops directly back to its start.
+
+All 16 named dream patrols use the `silk` moth profile. In play, an
+incoming spell can interrupt the patrol. The moth gives 13 ticks of
+warning before trying to dodge. The editor shows the uninterrupted
+path. To see an interruption, practise a room and cast towards the moth.
+
+| Visit | Patrol names |
+| --- | --- |
+| Bedroom · Clockwork | `dial-1` to `dial-3` |
+| Lounge · Vinyl | `beat-1` to `beat-3` |
+| Kitchen · Kettle | `sugar-1` to `sugar-3` |
+| Bathroom · Lagoon | `tide-1` to `tide-3` |
+| Balcony · Orbit | `moons-1` to `moons-4` |
+
 ## Author a new patrol
 
 Place a [regular spawn](gameplay.md#add-an-enemy) in the room first. Leaving it
 unassigned keeps the original short patrol. Give a selected spawn a named
-path and a profile under its room in the encounter file. This excerpt
-describes the Lounge box.
+path and a profile under its level name in
+[encounters.json](../game/encounters.json). For example,
+`rooms.Clockwork.actors[0]` refers to the first moth in
+[clockwork.json](../game/levels/clockwork.json). The original Bedroom
+has its own `rooms.Bedroom` entry. This excerpt describes the After Dark
+Lounge box.
 
 ```json
 {
@@ -132,21 +164,25 @@ a closer stop or a more generous budget. A blocked actor waits and tries
 again. It never snaps to the goal. A swap keeps the same physical target.
 
 Saves from before the introduction of enemy reactions keep their original
-patrols until a fresh room entry. A flag retry preserves the current visit. New saves preserve the leg,
-progress, wait, action, target and recovery clocks. The same validation runs
-on desktop, WebAssembly and the optional local save service.
+patrols until a fresh room entry. A flag retry preserves the current visit.
+New saves preserve the leg, progress, wait, action, target and recovery
+clocks. The same validation runs on desktop, WebAssembly and the optional
+local save service.
 
 ## Reproduce the checks
 
 | Command | Result |
 | --- | --- |
-| `make test-paths` | Playwright checks the portable editor, a jump, edits, undo and import/export |
+| `make test-paths` | Playwright checks both stages, every patrol and climb, platform sweeps, edits, undo and import/export |
 | `make trace-enemies` | Print warning and damage ticks during the input-only playthrough |
 | `make time-enemies` | Measure 6,000 headless Kitchen steps after 600 warm-up ticks, including 32 extra actors |
-| `make test-native test-web` | Compare enemy state with the same headless playthrough at each warning and every 120 ticks. Check the three warning sounds in Chrome |
+| `make replay-alerts` | Write the ordered samples from the headless playthrough to `logs/encounter-replay.txt` |
+| `make test-native test-web` | Compare enemy state with that playthrough at each warning and every 120 ticks across all ten visits. Check the three warning sounds in Chrome |
 | `make preview-enemies` | Rebuild the four screenshots in this guide from the editor and the native game |
 
 The stress test measures simulation work only. The desktop smoke log
 reports offscreen render intervals. The browser log reports animation-frame
-intervals during the Kitchen replay. Those timings include the test machine,
-display scheduling and screenshot overhead.
+intervals during the Kitchen replay. Both smoke runs use normal speed
+through the Kitchen and hold Shift from the Bathroom onwards. Each tick
+still runs the same enemy decisions. Render timings include display
+scheduling and screenshot overhead.

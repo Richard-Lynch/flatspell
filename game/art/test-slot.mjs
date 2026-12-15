@@ -62,6 +62,7 @@ async function exercise(first) {
     await click(365,96,'menu=Files');
     await click(178,94,'choose=Server');
     await page.waitForFunction(()=>!document.querySelector('#server-store').disabled);
+    assert.match(await page.locator('#server-mine').textContent(), /^Stage 1 · Room 2\s+·/);
     assert(await page.locator('#server-load').isDisabled());
     assert(await page.locator('#server-restore').isDisabled());
     assert.equal(await readServer(),'');

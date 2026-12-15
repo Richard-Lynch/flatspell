@@ -9,7 +9,7 @@ use crate::{
     stage::Art,
 };
 use bevy::prelude::*;
-use flatspell::Status;
+use flatspell::{Location, STAGE_NAMES, Status};
 
 const INK: Color = Color::srgb(0.13, 0.074, 0.196);
 const PLUM: Color = Color::srgb(0.233, 0.136, 0.275);
@@ -51,7 +51,7 @@ pub fn paint(f: &mut Frame, art: &Art, s: &Session, page: Page) {
                     "SAVED"
                 };
                 f.text(
-                    format!("{}   /   {}", s.game.room.name, note),
+                    format!("{}   /   {}", Location::at(s.game.room_index).label(), note),
                     240.,
                     194.,
                     9.6,
@@ -63,10 +63,10 @@ pub fn paint(f: &mut Frame, art: &Art, s: &Session, page: Page) {
                 panel(
                     f,
                     art,
-                    if won {
-                        "Stage 1 complete!"
-                    } else {
-                        "Out of hearts"
+                    match (won, m.practice) {
+                        (false, _) => "Out of hearts",
+                        (true, true) => "Last door clear!",
+                        (true, false) => "Both stages clear!",
                     },
                     209.,
                     262.,
@@ -75,13 +75,13 @@ pub fn paint(f: &mut Frame, art: &Art, s: &Session, page: Page) {
                 let line = if won {
                     format!(
                         "{}   /   {}",
-                        s.game.room.name,
+                        Location::at(s.game.room_index).label(),
                         count(s.game.nugs as usize, "nug")
                     )
                 } else {
                     format!(
                         "{}   /   {} found",
-                        s.game.room.name,
+                        Location::at(s.game.room_index).label(),
                         count(s.game.stars, "star")
                     )
                 };
@@ -101,14 +101,8 @@ pub fn paint(f: &mut Frame, art: &Art, s: &Session, page: Page) {
                 );
             }
             Page::Rooms => {
-                f.text("Choose a room", 240., 244., 21., CREAM);
-                f.text(
-                    "Stage 1   /   Practise any room without changing your save.",
-                    240.,
-                    220.,
-                    10.,
-                    MINT,
-                );
+                f.text("Choose a room", 240., 253., 18.5, CREAM);
+                f.text("Practice without changing your save", 240., 236., 8.7, MINT);
             }
             Page::Controls => controls(f, art, s),
             Page::Files => {
@@ -307,7 +301,16 @@ fn selected(f: &mut Frame, a: &Art, at: Vec2, w: f32, h: f32) {
 fn button(f: &mut Frame, a: &Art, s: &Session, b: &Button, active: bool, t: f32) {
     let Vec2 { x, y } = b.centre;
     let Vec2 { x: w, y: h } = b.size;
-    let label = match b.action {
+    let stage;
+    let label: &str = match b.action {
+        Action::Stage => {
+            stage = format!(
+                "Stage {}   ·   {}     /     Switch",
+                s.menu.stage + 1,
+                STAGE_NAMES[s.menu.stage]
+            );
+            &stage
+        }
         Action::IntroPause => match (s.using_pad, s.menu.intro.paused) {
             (true, false) => "Start   Pause",
             (true, true) => "Start   Resume",
@@ -455,13 +458,31 @@ fn card(f: &mut Frame, art: &Art, b: &Button, index: usize, active: bool, tick: 
     let inset = size.x * 0.5 - 11.;
     let top = at.y + size.y * 0.5 - 11.;
     f.tile(art, prop::PORTRAIT, x - inset, top, 21., 21.);
-    f.text(format!("{:02}", index + 1), x - inset, top, 9.5, tint);
+    f.text(
+        format!("{:02}", Location::at(index).room + 1),
+        x - inset,
+        top,
+        9.5,
+        tint,
+    );
     let label = y - 22.;
+    let location = Location::at(index);
     if active {
         selected(f, art, vec2(x, label), size.x, 16.);
         f.tile(art, loot::STAR.frame(tick), x + inset, top, 17., 17.);
     }
-    f.text(name, x, label + 0.5, 11.5, if active { INK } else { CREAM });
+    let colour = if active { INK } else { CREAM };
+    if name == location.physical() {
+        f.text(name, x, label + 0.5, 11.5, colour);
+    } else {
+        f.text(
+            format!("{} · {}", location.physical(), name),
+            x,
+            label + 0.5,
+            9.2,
+            colour,
+        );
+    }
 }
 
 fn title(f: &mut Frame, a: &Art, s: &Session, t: f32) {

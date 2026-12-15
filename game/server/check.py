@@ -19,6 +19,24 @@ from deploy import (DATA, HOST, PORT, TYPES, current, git, require, version_dir,
                     write_atomic)
 
 
+def validator_image():
+    """Exercise the actual Docker build context and final binary before the long browser run."""
+    with TemporaryDirectory() as tmp:
+        path = Path(tmp) / "image"
+        subprocess.run(["docker", "build", "--iidfile", str(path),
+                        "-f", "game/server/Dockerfile", "game"], check=True)
+        image = path.read_text().strip()
+    command = ["docker", "run", "--rm", "--network=none", "--read-only", "--cap-drop=ALL",
+               "-i", image, "/usr/local/bin/validate_save"]
+    old = Path("game/tests/fixtures/balcony-0.1.17.json").read_bytes()
+    result = subprocess.run(command, input=old, check=True, stdout=subprocess.PIPE)
+    save = json.loads(result.stdout)["state"]
+    require((save["room"], save["status"], save["active"], save["buddy"], save["nugs"])
+            == (5, "playing", 1, True, 799), "The image did not restore Iulia and Buddy in Clockwork")
+    require(subprocess.run(command, input=b"{}").returncode == 2, "Invalid save accepted")
+    print("Docker validator opened Clockwork from a Balcony victory and rejected an empty save.")
+
+
 @contextmanager
 def host(live, private):
     # The test server never installs over a running host's validator.
@@ -205,7 +223,9 @@ def test(start):
 
 
 if __name__ == "__main__":
-    if sys.argv[1] == "probe":
+    if sys.argv[1] == "validator":
+        validator_image()
+    elif sys.argv[1] == "probe":
         probe(PORT, current(DATA / "live")[0])
     else:
         test({"host": host, "container": container}[sys.argv[1]])

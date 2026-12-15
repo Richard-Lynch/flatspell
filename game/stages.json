@@ -1,0 +1,31 @@
+{
+  "stages": [
+    {
+      "id": "midnight",
+      "name": "After Dark",
+      "rooms": [
+        "bedroom",
+        "lounge",
+        "kitchen",
+        "bathroom",
+        "balcony"
+      ]
+    },
+    {
+      "id": "dream",
+      "name": "Lucid Dream",
+      "rooms": [
+        "clockwork",
+        "vinyl",
+        "kettle",
+        "lagoon",
+        "orbit"
+      ],
+      "rides": {
+        "clockwork": "clock-disc",
+        "lagoon": "jelly-bell",
+        "orbit": "saucer"
+      }
+    }
+  ]
+}

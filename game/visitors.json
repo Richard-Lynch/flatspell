@@ -1,5 +1,4 @@
 {
-  "stage": "midnight",
   "stages": {
     "midnight": {
       "roster": {
@@ -64,6 +63,64 @@
           { "kind": "sprig", "x": 3397, "support": "terracotta" },
           { "kind": "firefly", "x": 3991, "altitude": 190, "start": 359 },
           { "kind": "leaf", "x": 4592, "altitude": 191, "count": 1, "start": 98 }
+        ]
+      }
+    },
+    "dream": {
+      "roster": {
+        "page": { "size": 18, "count": 1, "spacing": 21, "stagger": 18 },
+        "duck": { "size": 19, "count": 1, "spacing": 22, "stagger": 24 },
+        "sprout": { "size": 16, "count": 2, "spacing": 18, "stagger": 26 },
+        "sprig": { "size": 20, "count": 1, "spacing": 21, "stagger": 36 },
+        "firefly": { "size": 15, "count": 2, "spacing": 32, "stagger": 61, "period": 450, "visible": 257 },
+        "leaf": { "size": 16, "count": 1, "spacing": 43, "stagger": 57, "period": 548, "visible": 350 }
+      },
+      "rooms": {
+        "Clockwork": [
+          { "kind": "page", "x": 103 },
+          { "kind": "firefly", "x": 591, "altitude": 195, "start": 87, "count": 2 },
+          { "kind": "leaf", "x": 1103, "altitude": 183, "start": 124, "count": 1 },
+          { "kind": "firefly", "x": 1714, "altitude": 169, "start": 161, "count": 1 },
+          { "kind": "firefly", "x": 2525, "altitude": 178, "start": 198, "count": 3 },
+          { "kind": "leaf", "x": 3428, "altitude": 155, "start": 235, "count": 1 },
+          { "kind": "leaf", "x": 4150, "altitude": 166, "start": 272, "count": 2 }
+        ],
+        "Vinyl": [
+          { "kind": "page", "x": 97, "count": 1 },
+          { "kind": "firefly", "x": 779, "altitude": 196, "start": 87, "count": 2 },
+          { "kind": "sprig", "x": 1144, "count": 1, "support": "cushion" },
+          { "kind": "firefly", "x": 1903, "altitude": 139, "start": 161, "count": 1 },
+          { "kind": "leaf", "x": 2849, "altitude": 202, "start": 198, "count": 2 },
+          { "kind": "firefly", "x": 3378, "altitude": 157, "start": 235, "count": 2 },
+          { "kind": "firefly", "x": 4299, "altitude": 205, "start": 272, "count": 1 }
+        ],
+        "Kettle": [
+          { "kind": "duck", "x": 109 },
+          { "kind": "leaf", "x": 640, "altitude": 160, "start": 87, "count": 1 },
+          { "kind": "leaf", "x": 1268, "altitude": 178, "start": 124, "count": 2 },
+          { "kind": "firefly", "x": 1827, "altitude": 177, "start": 161, "count": 1 },
+          { "kind": "leaf", "x": 2498, "altitude": 178, "start": 198, "count": 3 },
+          { "kind": "leaf", "x": 3257, "altitude": 198, "start": 235, "count": 2 },
+          { "kind": "firefly", "x": 3814, "altitude": 170, "start": 272, "count": 1 },
+          { "kind": "firefly", "x": 4371, "altitude": 196, "start": 309, "count": 2 }
+        ],
+        "Lagoon": [
+          { "kind": "duck", "x": 98 },
+          { "kind": "firefly", "x": 679, "altitude": 198, "start": 87, "count": 1 },
+          { "kind": "firefly", "x": 1434, "altitude": 205, "start": 124, "count": 3 },
+          { "kind": "firefly", "x": 2141, "altitude": 169, "start": 161, "count": 1 },
+          { "kind": "firefly", "x": 3182, "altitude": 147, "start": 198, "count": 2 },
+          { "kind": "firefly", "x": 4121, "altitude": 151, "start": 235, "count": 1 }
+        ],
+        "Orbit": [
+          { "kind": "sprout", "x": 101, "count": 1 },
+          { "kind": "leaf", "x": 647, "altitude": 183, "start": 87, "count": 2 },
+          { "kind": "firefly", "x": 1383, "altitude": 186, "start": 124, "count": 1 },
+          { "kind": "sprig", "x": 1870, "count": 1, "support": "terracotta" },
+          { "kind": "firefly", "x": 2624, "altitude": 138, "start": 198, "count": 3 },
+          { "kind": "leaf", "x": 3561, "altitude": 183, "start": 235, "count": 1 },
+          { "kind": "firefly", "x": 4175, "altitude": 186, "start": 272, "count": 2 },
+          { "kind": "sprout", "x": 4712, "count": 1 }
         ]
       }
     }

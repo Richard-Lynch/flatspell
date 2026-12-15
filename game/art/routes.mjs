@@ -20,23 +20,36 @@ if (preview) {
   }
 }
 const atlas = json('../assets/atlas.json');
-// Use the game's stage order, including when the final room sorts first.
+// Preserve the level key for edits, even when two layouts share a room.
+const {stages} = json('../stages.json');
+assert.deepEqual(stages.flatMap(stage=>stage.rooms),atlas.scenes,'Check the atlas stage order');
 const levels = atlas.scenes.map(id => json('../levels/' + id + '.json'));
-const floors = {Bathroom:'mosaic',Balcony:'deck'};
+const floors = {};
+const rides = {};
+const groups = stages.map(({name,rooms,rides:skins={}},index) => ({
+  title:'Stage '+(index+1)+' · '+name,
+  options:rooms.map((id,i)=>{
+    const key = levels[atlas.scenes.indexOf(id)].name;
+    const place = levels[i].name; // Stage one names the physical rooms.
+    rides[key] = skins[id] ?? 'planter';
+    floors[key] = {Bathroom:'mosaic',Balcony:'deck'}[place] ?? 'floor';
+    return {key,label:place === key ? place : place+' · '+key};
+  }),
+}));
 const clips = Object.fromEntries(atlas.actors.filter(a => a.role === 'enemy').map(a =>
   [a.id, {name:a.name, ...a.clips[0]}]));
 const wanted = new Set(['star',
   'loot-chest-1','loot-nug-1','loot-star-1','loot-heart-1','loot-magnet-1',
   ...Object.values(clips).flatMap(c => c.frames)]);
 for (const {name,platforms,routes=[],hazards} of levels) {
-  wanted.add(floors[name] ?? 'floor');
+  wanted.add(floors[name]);
   if (routes.length) {
     wanted.add('trail');
     wanted.add('checkpoint');
   }
   for (const {kind} of [...platforms,...routes.flatMap(r=>r.platforms)]) {
     assert(typeof kind === 'string' || kind?.planter,'Unknown platform in the route preview');
-    wanted.add(kind.planter ? 'planter' : kind === 'spring' ? 'fixtures-cap-1' : kind);
+    wanted.add(kind.planter ? rides[name] : kind === 'spring' ? 'fixtures-cap-1' : kind);
   }
   // A still frame is enough to identify a timed hazard.
   for (const {kind} of hazards) {
@@ -64,7 +77,7 @@ for (const sheet of atlas.sheets) {
 }
 assert.equal(wanted.size,0,'Missing sprite ' + [...wanted].join(', '));
 const template = withFavicon(readFileSync(url('routes.html'),'utf8'));
-const data = JSON.stringify({levels,floors,encounters,clips,images,preview}).replaceAll('<','\\u003c');
+const data = JSON.stringify({levels,groups,floors,rides,encounters,clips,images,preview}).replaceAll('<','\\u003c');
 const marker = '<!--ROUTE_DATA-->';
 assert.equal(template.split(marker).length,2);
 const dir = url('../../data/routes/');

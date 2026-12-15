@@ -1,19 +1,29 @@
 <!-- Seeded by template-core: this file is yours. -->
 # Flatspell
 
-Two friends with benefits share a joint. Now they’re tiny, and the kitchen
-is a very long walk away. Climb a
-stack of books, dodge the glowing spills and cast a spell at the dust bunnies.
+Two friends share a joint. Now they’re tiny, and the kitchen is a very long
+walk away. Climb a stack of books, dodge the glowing spills and cast a spell
+at the dust bunnies.
 Collect three stars in each room to unlock the next door.
 
 ![The bedroom with mushroom lamp, two tiny friends and a stack of books](docs/bedroom.png)
 
 A small, single-player 2.5D platformer built with Rust and Bevy. Switch the lead
 at any time. The other character follows your path and you share five hearts.
-Stage 1 runs from Bedroom to Lounge, Kitchen, Bathroom and Balcony.
-Dodge five streams of water on the way to the orchids, then ride the hanging
-planters above the city. [Choose a room](docs/saves.md#play-a-different-room)
-to practise either challenge without changing your campaign.
+
+**Stage 1 · After Dark** runs from Bedroom to Lounge, Kitchen, Bathroom and
+Balcony. Dodge five streams of water on the way to the orchids, then ride
+the hanging planters above the city.
+
+**Stage 2 · Lucid Dream** starts on the other side of the Balcony. Return
+to the same five rooms with new routes, patrols and treasure. Catch a ride
+on a melting clock, cross a bath full of jellyfish and hop between flying
+saucers to reach the last door.
+
+![Five rooms by night and the same five in a dream](docs/dream.png)
+
+[Choose a stage and room](docs/saves.md#play-a-different-room) to practise
+any of the ten routes without changing your campaign.
 The rooms span ten screens each. Follow the teal signs for [optional climbs](docs/gameplay.md#take-the-high-road)
 or stick to the lower route. Cast near the lounge sofa to wake Brush Buddy.
 Once he joins, each star can restore one lost heart.
@@ -71,7 +81,8 @@ goes straight back into the game.
 and browser. On this computer, **Save files → Local server** lets you
 [share a run between browsers](docs/saves.md#optional-local-server-save).
 Browser autosaves stay in the current profile. Press **F8**
-to watch a full run, then again to take over. Both modes leave your save alone.
+to watch a full run, then again to take over. Hold **Shift** to watch at 4×.
+Both modes leave your save alone.
 
 | Action | Keyboard | Gamepad |
 | --- | --- | --- |

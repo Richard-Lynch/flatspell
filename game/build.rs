@@ -40,7 +40,89 @@ fn embed(file: &str) -> String {
     format!(r#"include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/assets/{file}"))"#)
 }
 
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Campaign {
+    stages: Vec<Stage>,
+}
+
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Stage {
+    id: String,
+    name: String,
+    rooms: Vec<String>,
+    #[serde(default)]
+    rides: std::collections::BTreeMap<String, String>,
+}
+
+// The stage list supplies both the physical room order and the immutable
+// indices used in saves. Repaints can keep the same level and room key.
+fn campaign(atlas: &Atlas, names: &[String], out: &mut String) -> String {
+    let scenes = &atlas.scenes;
+    let config: Campaign =
+        serde_json::from_str(include_str!("stages.json")).expect("Invalid stages.json");
+    let stages = config.stages;
+    let count = stages.first().expect("Missing stage").rooms.len();
+    assert!(count > 0);
+    for (i, stage) in stages.iter().enumerate() {
+        assert_eq!(
+            stage.rooms.len(),
+            count,
+            "Every stage must revisit all rooms"
+        );
+        for (room, ride) in &stage.rides {
+            assert!(stage.rooms.contains(room), "Ride outside stage: {room}");
+            assert!(
+                atlas.props.contains(ride),
+                "Unknown platform for {room}: {ride}"
+            );
+        }
+        assert!(!stage.id.is_empty() && stage.id.bytes().all(|c| c.is_ascii_lowercase()));
+        assert!(!stage.name.trim().is_empty() && stage.name.chars().count() <= 16);
+        assert!(
+            !stages[..i]
+                .iter()
+                .any(|s| s.id == stage.id || s.name == stage.name)
+        );
+    }
+    assert!(
+        stages.iter().flat_map(|s| &s.rooms).eq(scenes),
+        "Stage and scenery order disagree. Run make art"
+    );
+    for (i, name) in names.iter().enumerate() {
+        assert_eq!(name.to_lowercase(), scenes[i], "Level key must match scene");
+        assert!(!names[..i].contains(name), "Duplicate level key {name}");
+    }
+    // A ride is a cosmetic override. Its position and riding rules stay
+    // entirely in the platform simulation shared with the route editor.
+    let rides = stages
+        .iter()
+        .flat_map(|stage| {
+            stage.rooms.iter().map(|room| match stage.rides.get(room) {
+                Some(key) => format!("Some(prop::{})", name(key)),
+                None => "None".to_owned(),
+            })
+        })
+        .collect::<Vec<_>>()
+        .join(",");
+    writeln!(
+        out,
+        "pub const RIDES: [Option<Region>;flatspell::ROOM_COUNT] = [{rides}];"
+    )
+    .unwrap();
+    let stage_names = stages.iter().map(|s| &s.name).collect::<Vec<_>>();
+    let ids = stages.iter().map(|s| &s.id).collect::<Vec<_>>();
+    format!(
+        "pub const ROOMS_PER_STAGE: usize = {count};\n\
+        pub const STAGE_NAMES: &[&str] = &{stage_names:?};\n\
+        pub(crate) const STAGE_IDS: &[&str] = &{ids:?};\n\
+        pub const ROOM_KEYS: &[&str] = &{names:?};\n"
+    )
+}
+
 fn main() {
+    println!("cargo:rerun-if-changed=stages.json");
     println!("cargo:rerun-if-changed=releases.json");
     releases::catalogue();
     println!("cargo:rerun-if-changed=dialogue.json");
@@ -227,6 +309,7 @@ fn main() {
     }
     let path = env::var_os("OUT_DIR").unwrap();
     let dest = Path::new(&path);
+    let stages = campaign(&atlas, &rooms, &mut out);
     fs::write(dest.join("atlas.rs"), out).unwrap();
 
     // Generate the headless room list separately so the simulation never
@@ -241,7 +324,7 @@ fn main() {
         .join(",");
     fs::write(
         dest.join("levels.rs"),
-        format!("const ROOMS: &[&str] = &[{levels}];"),
+        format!("const ROOMS: &[&str] = &[{levels}];\n{}", stages),
     )
     .unwrap();
 }

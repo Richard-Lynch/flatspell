@@ -60,7 +60,6 @@ struct Stage {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Catalogue {
-    stage: String,
     stages: BTreeMap<String, Stage>,
 }
 
@@ -187,7 +186,11 @@ pub struct Visitors {
 impl Visitors {
     pub fn in_room(room: &Room) -> Self {
         let data = catalogue();
-        let stage = data.stages.get(&data.stage).expect("Unknown visitor stage");
+        let index = crate::ROOM_KEYS
+            .iter()
+            .position(|key| *key == room.name)
+            .expect("Room absent from stages.json");
+        let stage = &data.stages[crate::level::STAGE_IDS[crate::Location::at(index).stage]];
         stage
             .arrange(room)
             .unwrap_or_else(|e| panic!("visitors.json ({}): {e}", room.name))
@@ -286,20 +289,21 @@ impl Stage {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{PickupKind, ROOM_COUNT};
+    use crate::{PickupKind, ROOMS_PER_STAGE};
     use std::collections::BTreeSet;
 
     #[test]
     fn all_stage_rosters_have_staggered_arrivals_and_clear_surfaces() {
         let data = catalogue();
-        assert!(data.stages.contains_key(&data.stage));
-        for stage in data.stages.values() {
+        assert_eq!(data.stages.len(), crate::level::STAGE_IDS.len());
+        for (s, id) in crate::level::STAGE_IDS.iter().enumerate() {
+            let stage = &data.stages[*id];
             let mut sizes = BTreeSet::new();
             let mut used = BTreeSet::new();
             let mut combinations = BTreeSet::new();
-            assert_eq!(stage.rooms.len(), ROOM_COUNT);
-            for i in 0..ROOM_COUNT {
-                let room = Room::load(i);
+            assert_eq!(stage.rooms.len(), ROOMS_PER_STAGE);
+            for i in 0..ROOMS_PER_STAGE {
+                let room = Room::load(s * ROOMS_PER_STAGE + i);
                 let batch = stage.arrange(&room).unwrap();
                 assert_eq!(batch, stage.arrange(&room).unwrap());
                 let mut mix = BTreeSet::new();
@@ -389,7 +393,7 @@ mod tests {
             }
             assert_eq!(used, stage.roster.keys().copied().collect());
             assert_eq!(sizes, [1, 2, 3].into());
-            assert_eq!(combinations.len(), ROOM_COUNT);
+            assert_eq!(combinations.len(), ROOMS_PER_STAGE);
         }
     }
 
@@ -400,7 +404,7 @@ mod tests {
             serde_json::from_str::<Catalogue>(&raw.replacen("stagger", "staggger", 1)).is_err()
         );
         let mut data: Catalogue = serde_json::from_str(raw).unwrap();
-        let stage = data.stages.get_mut(&data.stage).unwrap();
+        let stage = data.stages.get_mut(crate::level::STAGE_IDS[0]).unwrap();
         let room = Room::load(0);
         let group = stage.rooms.get_mut(&room.name).unwrap();
         group.truncate(1);

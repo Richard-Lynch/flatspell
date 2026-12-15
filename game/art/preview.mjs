@@ -20,6 +20,8 @@ function preview(name) {
   console.log('Verified lossless preview,', name, output.length, 'bytes');
 }
 
-const captures = rooms ? ['rooms', 'bathroom', 'balcony', 'won', 'web-bathroom', 'web-balcony']
+const captures = process.argv.includes('--stages')
+  ? ['rooms-dream','clockwork','lagoon','orbit','web-vinyl','web-kettle','web-won']
+  : rooms ? ['rooms', 'bathroom', 'balcony', 'won', 'web-bathroom', 'web-balcony']
   : process.argv.includes('--enemies') ? ['paths', 'enemy-warn', 'enemy-hunt', 'enemy-dodge'] : slot ? ['web-local-slot'] : service ? ['service-title', 'service-book'] : web ? ['web-strike', 'web-strike-up'] : ['bedroom', 'title', 'notes', 'rooms', 'controls', 'swap', 'tap-warning', 'tap-flow', 'tap-safe', 'tap-bounds', 'rail', 'rail-bounds', 'talk', 'talk-next', 'intro', 'intro-small', 'intro-stars', 'intro-play', 'strike', 'strike-up', 'strike-down'];
 for (const name of captures) preview(name);

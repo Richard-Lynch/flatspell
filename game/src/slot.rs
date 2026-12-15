@@ -68,7 +68,10 @@ impl Slot {
             format!("Cleared   /   {nugs}")
         } else {
             let stars = count(game.stars, "star");
-            format!("{}   /   {stars}   /   {nugs}", game.room.name)
+            format!(
+                "{}   /   {stars}   /   {nugs}",
+                flatspell::Location::at(game.room_index).label()
+            )
         }
     }
 
@@ -247,10 +250,16 @@ mod tests {
         let mut game = Game::new();
         game.nugs = 1;
         game.stars = 1;
-        assert_eq!(Slot::describe(&game), "Bedroom   /   1 star   /   1 nug");
+        assert_eq!(
+            Slot::describe(&game),
+            "1·1  Bedroom   /   1 star   /   1 nug"
+        );
         game.nugs = 0;
         game.stars = 2;
-        assert_eq!(Slot::describe(&game), "Bedroom   /   2 stars   /   0 nugs");
+        assert_eq!(
+            Slot::describe(&game),
+            "1·1  Bedroom   /   2 stars   /   0 nugs"
+        );
     }
 
     #[test]

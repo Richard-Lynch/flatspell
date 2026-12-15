@@ -514,7 +514,9 @@ pub fn paint(
             commands.spawn((Picture, sprite, transform, RenderLayers::layer(1)));
         }
     }
-    for (_, _, mut visibility) in pool {
+    for (mut image, _, mut visibility) in pool {
+        // Hidden cards must release old scenery on a stage change.
+        image.image = Handle::default();
         *visibility = Visibility::Hidden;
     }
 
