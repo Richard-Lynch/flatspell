@@ -118,6 +118,74 @@
       #scenes article {padding:8px}
       h1 {font-size:1.4rem}
     }
+
+  #studies .heading {justify-content:flex-start}
+  #studies .heading a {margin-left:auto;font-size:.9rem}
+  #studies .study-tools,#studies .study-playback {display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+  #studies .study-tools {padding:14px 16px;background:#30203e;border-bottom:1px solid var(--line)}
+  #studies [data-setting] {display:flex;gap:2px;border-radius:13px;padding:3px;background:#1b1229}
+  #studies button {font-size:.87rem;border-radius:10px;padding:6px 10px;min-height:34px}
+  #studies button[aria-pressed=false] {background:transparent;border-color:transparent;color:#dbcee6}
+  #studies button:hover {border-color:var(--mint)}
+  #studies button:focus-visible {position:relative;z-index:1}
+  #studies .study-playback {margin-left:auto;gap:6px}
+  #studies .study-playback button {min-width:36px;background:#412d54}
+  #studies .study-playback svg {vertical-align:middle;fill:currentColor}
+  #studies #study-play {min-width:74px;background:var(--mint);border-color:var(--mint);color:#181025}
+  #studies #study-play:hover {background:var(--ink);border-color:var(--ink)}
+  #study-frame {min-width:68px;text-align:center;color:var(--mint);font-size:.88rem;font-variant-numeric:tabular-nums}
+  #study-lineup {display:grid;grid-template-columns:repeat(5,minmax(194px,1fr));
+    overflow-x:auto;overscroll-behavior-inline:contain;scroll-snap-type:x proximity;
+    scrollbar-color:var(--gold) #181025;outline-offset:-4px}
+  #study-lineup article {scroll-snap-align:start;min-width:0;display:grid;grid-row:span 3;grid-template-rows:subgrid;
+    border-left:1px solid transparent}
+  #study-lineup article+article {border-color:var(--line)}
+  #study-lineup .study-set {height:166px;position:relative;isolation:isolate;overflow:hidden;container-type:inline-size;
+    background:radial-gradient(ellipse at 50% 120%,#7a4e76 0%,#453057 40%,#281c3a 84%)}
+  #study-lineup .study-set::before {content:"";position:absolute;inset:0;z-index:-1;
+    background:linear-gradient(#f4dcff0a 1px,transparent 1px),linear-gradient(90deg,#f4dcff0a 1px,transparent 1px);
+    background-size:20px 20px;background-position:center bottom 19px}
+  #studies[data-set="bedroom"] .study-set::before {
+    background:linear-gradient(#25183566,#25183522 65%,#1a112877),url('bedroom.png') 26% center/cover}
+  #study-lineup .study-set::after {content:"";position:absolute;inset:auto 0 0;z-index:-1;height:18px;
+    border-top:1px solid #ffda9f;background:repeating-linear-gradient(90deg,#f7c68788 0 1px,transparent 1px 10px)
+    center top/100% 4px no-repeat,#21162f}
+  #study-lineup h3 {width:max-content;margin:12px auto;padding:4px 11px;border:1px solid #f4bd724d;
+    background:#21142ee6;color:var(--gold);border-radius:15px;font-size:.71rem;font-variant-numeric:tabular-nums}
+  #study-lineup img {--lead:min(44cqw,109px);--cell:var(--lead);--offset:0;
+    position:absolute;left:calc(50% + var(--lead) * var(--offset));transform:translateX(-50%);
+    width:var(--cell);height:var(--cell);bottom:calc(19px - var(--cell) / 24);
+    object-fit:cover;object-position:var(--study-position,0%) center;filter:drop-shadow(0 2px 1px #160d28aa)}
+  #study-lineup img[data-cast="richie"] {--offset:-.66}
+  #study-lineup img[data-cast="iulia"] {--offset:.66}
+  #study-lineup img[data-cast="buddy"] {--cell:calc(var(--lead) * .52)}
+  #studies[data-size="game"] img {--lead:42px}
+  #studies[data-size="game"] img[data-cast="buddy"] {--cell:39px}
+  #studies[data-size="game"] img[data-cast="richie"] {--offset:-.91}
+  #studies[data-size="game"] img[data-cast="iulia"] {--offset:.91}
+  #studies[data-view="shape"] .study-set img {filter:brightness(0) invert(1)}
+  #study-lineup .study-note {padding:14px 15px 16px;border-top:1px solid var(--line);overflow-wrap:anywhere}
+  #study-lineup .study-note[data-picked] {background:linear-gradient(130deg,#96f3d019,transparent);
+    box-shadow:inset 0 2px var(--mint)}
+  #study-lineup .study-by {display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap;
+    font-size:.78rem;font-weight:700;letter-spacing:.04em;color:#ffb99e}
+  #study-lineup [data-lead="iulia"] .study-by {color:#ffe297}
+  #study-lineup .study-by span {color:var(--mint);font-size:.72rem;letter-spacing:0}
+  #study-lineup strong {display:block;margin:5px 0 3px;line-height:1.25;letter-spacing:-.01em}
+  #study-lineup p {font-size:.875rem;line-height:1.45}
+  #study-scroll {display:none}
+  @media(max-width:1020px) {
+    #study-scroll {display:block;font-size:.83rem;margin:0 16px 10px}
+    #studies .study-tools {background:none;border:0}
+    #study-lineup {grid-template-columns:repeat(5,clamp(215px,40vw,264px))}
+    #study-lineup .study-set {height:179px}
+    #studies .study-playback {margin-left:0}
+  }
+  @media(max-width:560px) {
+    #studies .heading p {order:1;width:100%}
+    #studies .study-tools {padding:12px 10px;gap:8px 6px}
+    #studies button {padding:6px 8px}
+  }
   </style>
 </head>
 <body>
@@ -128,6 +196,7 @@
       <a href="/" id="returnToGame" hidden>Play game</a>
       <a href="#sprites" id="castJump">Characters</a>
       <a href="#sprites" id="effectJump">Effects</a>
+      <a href="#studies">Studies</a>
       <a href="#props">Props</a>
       <a href="#scenes">Rooms</a>
     </nav>
@@ -168,6 +237,156 @@
       </div>
     </div>
   </section>
+
+<section id="studies" aria-labelledby="study-heading">
+  <div class="heading">
+    <h2 id="study-heading">Character studies</h2>
+    <p>Step through Richie’s frames on the left. Iulia and Brush Buddy move at their own pace.</p>
+    <a href="#jump">↑ Art book</a>
+  </div>
+  <div class="card">
+    <div class="study-tools">
+      <div role="group" aria-label="Movement" data-setting="clip">
+        <button value="idle">Idle</button><button value="run">Run</button>
+      </div>
+      <div role="group" aria-label="Character scale" data-setting="size">
+        <button value="large">Enlarged</button><button value="game">42 px</button>
+      </div>
+      <div role="group" aria-label="Rendering" data-setting="view">
+        <button value="paint">Colour</button><button value="shape">Silhouette</button>
+      </div>
+      <div role="group" aria-label="Background" data-setting="set">
+        <button value="dark">Dark</button><button value="bedroom">Bedroom</button>
+      </div>
+      <div class="study-playback" role="group" aria-label="Study playback">
+        <button id="study-back" aria-label="Previous study frame">
+          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M1 2h2v10H1zM12 2v10L4 7z"/></svg>
+        </button>
+        <button id="study-play">Play</button>
+        <button id="study-next" aria-label="Next study frame">
+          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M11 2h2v10h-2zM2 2v10l8-5z"/></svg>
+        </button>
+        <output id="study-frame" aria-live="off" aria-label="Study frame"></output>
+      </div>
+    </div>
+    <p id="study-scroll">Scroll across or focus the row and use the arrow keys.</p>
+    <div id="study-lineup" role="group" aria-label="Five design pairs" tabindex="0"></div>
+  </div>
+</section>
+<script>
+(() => {
+  const studies=/*STUDY_DATA*/;
+  const root = document.getElementById('studies');
+  const find = selector => root.querySelector(selector);
+  const row = find('#study-lineup');
+  const play = find('#study-play');
+  const counter = find('#study-frame');
+  const names = {richie:'Richie',iulia:'Iulia',buddy:'Buddy'};
+  function add(parent, tag, text = '', style = '') {
+    const item = document.createElement(tag);
+    item.textContent = text;
+    item.className = style;
+    parent.append(item);
+    return item;
+  }
+  for (const [i,richie] of studies.richie.entries()) {
+    const pair = {richie, iulia:studies.iulia[i], buddy:studies.buddy};
+    const article = add(row,'article');
+    const set = add(article,'div','','study-set');
+    const number = add(set,'h3','Pair ' + String(i+1).padStart(2,'0'));
+    number.id = 'study-pair-' + (i+1);
+    article.setAttribute('aria-labelledby',number.id);
+    for (const who of ['richie','buddy','iulia']) {
+      const {sheet,name,summary,chosen} = pair[who];
+      const image = add(set,'img');
+      image.dataset.cast = who;
+      image.style.setProperty('--study-position','var(--study-'+who+')');
+      image.alt = name ? names[who] + ' · ' + name : names[who];
+      image.src = sheet;
+      if (who === 'buddy') continue;
+      const note = add(article,'div','','study-note');
+      note.dataset.lead = who;
+      const by = add(note,'div',names[who],'study-by');
+      if (chosen) {
+        note.dataset.picked = '';
+        add(by,'span','✦ Chosen');
+      }
+      add(note,'strong',name);
+      add(note,'p',summary);
+    }
+  }
+
+  // The step buttons follow Richie's keys. Each actor samples its own
+  // holds on that same 60 Hz clock, so Buddy can lap the runners twice.
+  const tracks = {};
+  for (const [id, clips] of Object.entries(studies.ticks)) {
+    const track = tracks[id] = {cells:0};
+    for (const action of ['idle','run']) {
+      let ticks = 0;
+      const ends = clips[action].map(hold => ticks += hold);
+      track[action] = {ends,ticks,offset:track.cells};
+      track.cells += ends.length;
+    }
+  }
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  let playing = !motion.matches, visible = false, frame = 0, time = 0, timer;
+  function sync() {
+    clearTimeout(timer);
+    const action = root.dataset.clip;
+    const start = performance.now(), base = time;
+    play.textContent = playing ? 'Pause' : 'Play';
+    counter.setAttribute('aria-live',playing ? 'off' : 'polite');
+    function show(now = performance.now()) {
+      time = base + (now-start)*60/1000;
+      let remaining = Infinity;
+      for (const [id, track] of Object.entries(tracks)) {
+        const {ends,ticks,offset} = track[action];
+        const at = time % ticks;
+        const cell = ends.findIndex(end => end > at);
+        row.style.setProperty('--study-'+id,100*(offset+cell)/(track.cells-1) + '%');
+        remaining = Math.min(remaining,ends[cell]-at);
+        if (id === 'richie') {
+          frame = cell;
+          counter.textContent = (cell+1) + ' / ' + ends.length;
+        }
+      }
+      if (playing && visible && !document.hidden) {
+        timer = setTimeout(show, Math.ceil(remaining*1000/60));
+      }
+    }
+    show(start);
+  }
+  for (const group of root.querySelectorAll('[data-setting]')) {
+    const key = group.dataset.setting;
+    const choose = button => {
+      root.dataset[key] = button.value;
+      for (const b of group.children) b.setAttribute('aria-pressed', b === button);
+    };
+    choose(group.firstElementChild);
+    for (const b of group.children) b.onclick = () => {
+      choose(b);
+      if (key === 'clip') { time = 0; sync(); }
+    };
+  }
+  function step(by) {
+    playing = false;
+    const {ends} = tracks.richie[root.dataset.clip];
+    frame = (frame + ends.length + by) % ends.length;
+    time = frame ? ends[frame-1] : 0;
+    sync();
+  }
+  find('#study-back').onclick = () => step(-1);
+  find('#study-next').onclick = () => step(1);
+  play.onclick = () => { playing = !playing; sync(); };
+  motion.addEventListener('change', () => { if (motion.matches) { playing = false; sync(); } });
+  document.addEventListener('visibilitychange',sync);
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    sync();
+  }).observe(row);
+  sync();
+})();
+</script>
   <div class="heading" id="props"><h2>Props &amp; HUD</h2><nav aria-label="Prop files"><a href="props.png">Prop sheet</a><a href="props.svg">SVG</a></nav></div>
   <section class="card prop-work" aria-label="Prop preview">
     <div class="stage" id="propStage">

@@ -182,8 +182,11 @@ def activate(data, applications, mac, release, verify=signature):
     require(web_files(folder) == release["web"], "Damaged Web deployment")
     if "art" in release:
         artbook.publish(data / "art", folder, release, previous)
-    from bundle import web_archive
+    from bundle import verify_icon, web_archive
     icon = bundle(data, mac) / "Contents/Resources/Star.icns" if mac else None
+    if "art" in release:
+        book = artbook.path_for(folder, release)
+        verify_icon(artbook.regular(book, "index.html").read_bytes(), icon)
     archive = data / "dist/Flatspell-web.zip"
     with web_archive(folder, archive, release["web"], icon):
         if mac:
@@ -352,7 +355,19 @@ def test():
             site.mkdir()
             for name in TYPES:
                 (site / name).write_bytes(b"\0asm\x01\0\0\0" if name.endswith(".wasm") else name.encode())
-            (site / "index.html").write_bytes(b'<link href="data:image/png;base64,cG5n">')
+            from bundle import verify_icon
+            tab = b'<link rel="icon" href="data:image/png;base64,cG5n">'
+            study = b'<img src="data:image/png;base64,cG5n">'
+            icon = resources / "Star.icns" if mac else None
+            verify_icon(tab + study + study, icon)
+            for broken in (study, tab + tab, tab + b'<link rel="icon">'):
+                with check.assertRaises(ValueError):
+                    verify_icon(broken, icon)
+            if mac:
+                # A study matching the real star cannot hide a different tab icon.
+                with check.assertRaises(ValueError):
+                    verify_icon(tab.replace(b"cG5n", b"YWJj") + study, icon)
+            (site / "index.html").write_bytes(tab)
             (site / "extra.txt").write_text("private")
             signatures = []
             verify = signatures.append  # The fixtures are inert text, never launched or signed.
@@ -409,7 +424,7 @@ def test():
             drawings = data / "art"
             drawings.mkdir()
             meta = '{"sheets":[],"panels":[["sample"]]}'
-            (drawings / "index.html").write_text(f"<script>{meta}</script>")
+            (drawings / "index.html").write_bytes(tab + study + f"<script>{meta}</script>".encode())
             (drawings / "atlas.json").write_text(meta)
             (drawings / "sample.png").write_bytes(b"test frame")
             (drawings / "sample.svg").write_bytes(b"<svg/>")

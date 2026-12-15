@@ -7,6 +7,8 @@ import { fileURLToPath } from 'node:url';
 import { Resvg } from '@resvg/resvg-js';
 import { PNG } from 'pngjs';
 import { actors } from './actors.mjs';
+import { studyData } from './studies.mjs';
+import { features } from './faces.mjs';
 import { checkSneak } from './sneak-contact.mjs';
 import { outline } from './outline.mjs';
 import { withFavicon } from './star-icon.mjs';
@@ -79,7 +81,53 @@ function retired(dir, book = false) {
   }
 }
 
+// Both lifted and resting tips should sink into the beard without hiding the lips.
+function checkWhiskers() {
+  const mask = shape => new Resvg(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="168" viewBox="-10 -2 20 14">'+shape+'</svg>',
+    {font:{loadSystemFonts:false}}
+  ).render().pixels;
+  for (const mood of ['smile','talk','laugh','bright','side','ouch','focus','wink','blink','fall']) {
+    const layers=features(mood);
+    const jaw=mask(layers.beard),hair=mask(layers.hair),lips=mask(layers.lips);
+    let left=0, right=0, area=0, visible=0;
+    for (let i=3;i<hair.length;i+=4) {
+      const covered=hair[i]>192;
+      if (covered && jaw[i]>192) {
+        if ((i>>2)%240<144) left++;
+        else right++;
+      }
+      if (lips[i]>192) {
+        area++;
+        if (!covered) visible++;
+      }
+    }
+    // At 12 samples per design unit, require a solid square unit on each side.
+    assert(left>=144 && right>=144, mood+' breaks the moustache contour');
+    assert(area>0 && visible/area>.7, mood+' hides the expression');
+  }
+}
+// The status badge and dialogue share the same crop. Check the entire
+// crown and cheek area after applying the rim, including every speaking pose.
+function checkPortrait(name, tile) {
+  if (!/^(richie|iulia)-(idle|speak)-/.test(name)) return;
+  const {width:w,height:h,data}=tile;
+  const [x,y,width,height]=atlas.portrait.map(q=>q*w/48);
+  const opaque=(i,j)=>data[(j*w+i)*4+3]>32;
+  for (let j=0;j<h*20/48;j++) for (let i=0;i<w;i++) {
+    if (opaque(i,j)) assert(i+.5>=x && i+.5<x+width && j+.5>=y && j+.5<y+height,
+      name+' clips the face in the portrait');
+  }
+  const sole=Math.floor(h*45.5/48);
+  for (const start of [0,w/2]) {
+    let planted=0;
+    for (let i=start;i<start+w/2;i++) if (opaque(i,sole)) planted++;
+    assert(planted>=w/12,name+' loses foot contact in a standing pose');
+  }
+}
+
 function inspectFrames(dir, write) {
+  checkWhiskers();
   const unique = new Set();
   const clipped=[];
   for (const [sheet, {file,frames}] of Object.entries(sprites)) {
@@ -93,6 +141,7 @@ function inspectFrames(dir, write) {
       const tile = new PNG({width:w,height:h});
       PNG.bitblt(image,tile,x,y,w,h,0,0);
       checkSneak(name,tile);
+      checkPortrait(name,tile);
       let opaque=0;
       for (let i=3; i<tile.data.length; i+=4) if(tile.data[i]>0) opaque++;
       assert(opaque>100,name+' is empty');
@@ -199,6 +248,7 @@ function gallery() {
   const layout=readFileSync(new URL('./gallery.html',import.meta.url),'utf8');
   // Keep the embedded atlas identical to atlas.json for the server's inventory check.
   const book = layout.replace('/*MANIFEST*/',()=>manifestText().trimEnd())
+    .replace('/*STUDY_DATA*/',()=>JSON.stringify(studyData()).replaceAll('<','\\u003c'))
     .replace('/*STAGES*/',()=>JSON.stringify(stages).replaceAll('<','\\u003c'));
   writeFileSync(join(exportDir,'index.html'),withFavicon(book));
   for (const file of obsolete) rmSync(join(exportDir,file),{force:true});

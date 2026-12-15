@@ -1,5 +1,6 @@
 // Test the same art book offline and on an isolated loopback release.
 import assert from 'node:assert/strict';
+import { checkStudies } from './test-studies.mjs';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { checkFavicon } from './check-favicon.mjs';
@@ -141,6 +142,7 @@ try {
   assert.equal(await advanceBy(4),'richie-cast-1');
   assert.match(await clock.locator('#length').textContent(),/0.80 s preview/);
   await clock.close();
+  await checkStudies(page);
   const effects = atlas.actors.filter(a => a.role === 'effect');
   assert.equal(await page.locator('#actor option').count(),atlas.actors.length);
   assert.equal(await page.locator('#actor optgroup[label="Effects"] option').count(),effects.length);

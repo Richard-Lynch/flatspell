@@ -244,6 +244,7 @@ impl Session {
         self.single_step = false;
         self.game.player.cancel_buffered_jump();
         self.menu.talk_line = 0;
+        self.menu.line_started = self.menu.clock;
         self.menu.open(Page::Talk);
         self.report_line();
     }
@@ -253,6 +254,7 @@ impl Session {
             self.end_talk();
         } else {
             self.menu.talk_line += 1;
+            self.menu.line_started = self.menu.clock;
             self.report_line();
         }
     }
@@ -430,7 +432,7 @@ impl Session {
                 Color::srgb_u8(119, 255, 231),
             );
         }
-        self.buddy.tick(&self.game, star);
+        self.buddy.tick(&self.game, star, action.switch);
         let walking_low = self.animation[0].sneaking();
         self.animation[0].tick(p, self.game.active, true, star, action.switch);
         if walking_low != self.animation[0].sneaking() {
@@ -1716,13 +1718,21 @@ mod tests {
             let mut app = talk_app(s);
             talk_press(&mut app, &[KeyT], &[]);
             for line in 0..lines {
-                for _ in 0..30 {
+                let menu = &app.world().resource::<Session>().menu;
+                assert_eq!(menu.clock.wrapping_sub(menu.line_started), 1);
+                let duration = crate::atlas::actor::SPEAK
+                    .iter()
+                    .map(|clip| clip.duration)
+                    .max()
+                    .unwrap();
+                for _ in 0..duration {
                     app.update();
                 }
                 let s = app.world().resource::<Session>();
                 assert_eq!(s.menu.page, Some(Page::Talk));
                 assert!(!s.menu.title_scene() && s.events.is_empty());
                 assert_eq!(s.menu.talk_line, line);
+                assert_eq!(s.menu.clock.wrapping_sub(s.menu.line_started), duration + 1);
                 assert_eq!(s.game.save_json().unwrap(), frozen);
                 if line + 1 < lines {
                     talk_press(&mut app, &[Enter], &[]);

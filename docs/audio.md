@@ -122,8 +122,10 @@ browser context are discarded so they cannot pile up on the next click.
   clock, preference recovery, keyboard actions, retry, three star pickups
   and one unlock per room. It also loads a one-heart run a single step
   from defeat at a reduced frame rate and checks the no-audio fallback.
-  The [test meter](../game/art/check-audio.mjs) taps the final hit on the
-  browser's audio thread. This keeps the measurement independent of slow
-  canvas updates. The [visitor comparison](visitors.md#reproduce-the-comparison)
+  The [test meter](../game/art/check-audio.mjs) taps the final hit, danger
+  warnings and Buddy’s single joining chirp on the browser’s audio thread.
+  That lets the test detect the 330 ms chirp even if a Lounge screenshot
+  blocks the main thread for longer than the analyser’s sample history.
+  The [visitor comparison](visitors.md#reproduce-the-comparison)
   uses the same meter for a duck squeak and paper flutter. Each tap observes
   a single connected gain and has no speaker output.

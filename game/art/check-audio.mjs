@@ -81,7 +81,7 @@ export async function observeAudio(page, log) {
         const shot = { id, cue: names[id], startedAt, duration: this.buffer.duration,
           ended: false, rms: 0 };
         effects.push(shot);
-        if (armed && analyser && ['Hurt', 'Flutter', 'Squeak',
+        if (armed && analyser && ['Buddy', 'Hurt', 'Flutter', 'Squeak',
           'BunnyAlert', 'MothAlert', 'WispAlert', 'Drip', 'Pour'].includes(shot.cue)) {
           const tap = new AudioWorkletNode(this.context, 'cue-monitor', {numberOfOutputs:0});
           tap.port.onmessage = ({data}) => {

@@ -145,6 +145,13 @@ smoke-web: ## exercise the current static site without rebuilding
 	cd game && cargo run --locked --no-default-features --target-dir ../data/sim --example exchange -- verify
 verify: check test-deploy test-native test-gallery test-web test-remote ## all checks including both GPU runs
 	$(MAKE) check-climbs
+HOST_TARGETS += preview-cast cast-bounds
+.PHONY: preview-cast cast-bounds
+cast-bounds: ## report per-pose ink, anchors, collision, clearance and reach
+	cd game && cargo run --locked --no-default-features --target-dir ../data/sim --quiet --example cast_geometry | node art/cast-bounds.mjs
+preview-cast: cast-bounds ## draw the two sets of proportions and animate the packed run cycles
+	cd game/art && node preview-cast.mjs
+
 HOST_TARGETS += preview-intro
 .PHONY: preview-intro
 preview-intro: build ## replay the opening alone and assemble its storyboard in logs/intro-board.png
