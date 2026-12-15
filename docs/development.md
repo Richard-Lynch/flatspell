@@ -101,6 +101,7 @@ See [gameplay](gameplay.md) to expose another value or change a default.
 | `make test-visitors` | Compare desktop and browser visitor reactions using [the pinned baseline](visitors.md#reproduce-the-comparison) |
 | `make test-gallery` | All exported animations and controls in offline Chrome |
 | `make preview` | Refresh the menu, gameplay, melee, opening and dialogue images from the desktop smoke runs |
+| `make test-validator-image` | Build the Docker image and migrate a previous Balcony victory with its bundled validator |
 | `make test-service` or `make test-container` | Play the game and open the book in a temporary host or Docker installation |
 | `make preview-service` | Copy the local game and art book images from a passing service test |
 | `make preview-dream` | Pair the five original landmarks with their dream counterparts |

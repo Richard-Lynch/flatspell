@@ -1,5 +1,5 @@
-HOST_TARGETS += preview-service service-setup service-lock live local-up local-down probe-service test-service test-container
-.PHONY: preview-service service-setup service-lock live local-up local-down probe-service test-service test-container
+HOST_TARGETS += preview-service service-setup service-lock live local-up local-down probe-service test-service test-container test-validator-image
+.PHONY: preview-service service-setup service-lock live local-up local-down probe-service test-service test-container test-validator-image
 SERVICE = data/service/bin/python
 LOCAL_COMPOSE = FLATSPELL_UID=$${FLATSPELL_UID:-$$(id -u)} FLATSPELL_GID=$${FLATSPELL_GID:-$$(id -g)} docker compose --project-name flatspell-local -f game/server/compose.yml
 
@@ -23,6 +23,8 @@ probe-service: probe-live ## verify both routes against the installed release
 	PYTHONPATH=game/tools python3 -B game/server/check.py probe
 test-service: service-setup art-export web ## exercise a private loopback FastAPI deployment and both browser clients
 	PYTHONPATH=game/tools $(SERVICE) -B game/server/check.py host
+test-validator-image: ## check the shipped Docker save validator against a real Balcony victory
+	PYTHONPATH=game/tools python3 -B game/server/check.py validator
 test-container: art-export web ## test the Docker service on an ephemeral loopback port
 	PYTHONPATH=game/tools python3 -B game/server/check.py container
 

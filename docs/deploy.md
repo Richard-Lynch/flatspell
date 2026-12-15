@@ -124,6 +124,12 @@ same clean, tested main revision. The installer can stage a replacement
 book alongside a damaged one without rewriting any running game files.
 Confirm the repair with `make probe-service`.
 
+Run `make test-validator-image` to catch a missing stage or level file early.
+The native CI job uses the same Dockerfile and restricted build context as
+Compose. It feeds a Balcony victory to the final image without a network or
+mounted player data. The validator must open Clockwork with Iulia, Buddy
+and 799 nugs and reject an empty save.
+
 For development use `make test-service` or `make test-container`. Each
 starts an isolated copy on an unused loopback port, validates every served
 file, checks private paths and replays the game and art book in Chrome. The
