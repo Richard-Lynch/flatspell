@@ -6,52 +6,101 @@
   },
   "beats": [
     {
-      "id": "deal",
+      "id": "bedside",
       "line": {
         "speaker": "Iulia",
         "text": [
-          "Friends with benefits, rule number one.",
-          "I roll the joint. You make pancakes."
+          "Did you just put the moon on snooze?"
         ]
       },
       "shot": "bedside",
       "poses": [
         "idle",
-        "wave"
+        "look"
       ],
-      "ticks": 36,
+      "ticks": 48,
       "stage": {
         "zoom": 1.05,
         "pan": 0,
-        "size": 142,
+        "size": 132,
         "centres": [
-          183,
-          347
+          175,
+          345
         ]
       }
     },
     {
-      "id": "ash",
+      "id": "snooze",
       "line": {
         "speaker": "Richie",
         "text": [
-          "Rule two. Keep the ash off my wishing die.",
-          "It takes things literally."
+          "Five more minutes.",
+          "You’re warm."
+        ]
+      },
+      "shot": "snooze",
+      "poses": [
+        "wave",
+        "idle"
+      ],
+      "ticks": 65,
+      "stage": {
+        "zoom": 1.05,
+        "pan": 0,
+        "size": 132,
+        "centres": [
+          198,
+          327
+        ]
+      }
+    },
+    {
+      "id": "melt",
+      "line": {
+        "speaker": "Iulia",
+        "text": [
+          "The clock’s melting.",
+          "And that mushroom’s nicked our duvet."
+        ]
+      },
+      "shot": "melt",
+      "poses": [
+        "look",
+        "wave"
+      ],
+      "ticks": 78,
+      "stage": {
+        "zoom": 1.05,
+        "pan": 0,
+        "size": 131,
+        "centres": [
+          188,
+          333
+        ]
+      }
+    },
+    {
+      "id": "roll",
+      "line": {
+        "speaker": "Richie",
+        "text": [
+          "You said that was just weed.",
+          "Is that ash on my wishing die?"
         ]
       },
       "shot": "roll",
       "poses": [
         "look",
-        "idle"
+        "look"
       ],
-      "ticks": 36,
+      "ticks": 74,
       "stage": {
-        "zoom": 1.13,
+        "zoom": 1.12,
         "pan": 0,
-        "size": 130,
+        "size": 126,
         "centres": [
-          179,
-          350
+          168,
+          357
         ]
       }
     },
@@ -60,48 +109,97 @@
       "line": {
         "speaker": "Iulia",
         "text": [
-          "Oops. I just wished we could get",
-          "a little closer."
+          "I only wished you were a little closer.",
+          "You missed a spot on my neck."
         ]
       },
       "shot": "wish",
       "poses": [
-        "look",
-        "look"
+        "idle",
+        "wave"
       ],
-      "ticks": 42,
+      "ticks": 60,
       "stage": {
-        "zoom": 1.16,
+        "zoom": 1.15,
         "pan": 0,
-        "size": 126,
+        "size": 120,
         "centres": [
-          192,
-          338
+          203,
+          319
         ]
       }
     },
     {
-      "id": "lamp",
+      "id": "tiny",
       "line": {
         "speaker": "Richie",
         "text": [
-          "Your mushroom lamp’s a lighthouse.",
-          "We’re an inch tall."
+          "We’re an inch tall.",
+          "That’s a two-day hike to your neck."
         ]
       },
       "shot": "tiny",
       "poses": [
         "look",
-        "idle"
+        "look"
       ],
-      "ticks": 42,
+      "ticks": 62,
       "stage": {
-        "zoom": 1.59,
+        "zoom": 1.61,
         "pan": 0,
-        "size": 50,
+        "size": 65,
         "centres": [
-          198,
-          247
+          177,
+          239
+        ]
+      }
+    },
+    {
+      "id": "duck",
+      "line": {
+        "speaker": "Iulia",
+        "text": [
+          "Be honest. How high are we?"
+        ]
+      },
+      "shot": "duck",
+      "poses": [
+        "look",
+        "look"
+      ],
+      "ticks": 78,
+      "stage": {
+        "zoom": 1.68,
+        "pan": 22,
+        "size": 70,
+        "centres": [
+          163,
+          224
+        ]
+      }
+    },
+    {
+      "id": "ceiling",
+      "line": {
+        "speaker": "Richie",
+        "text": [
+          "I was going to say very.",
+          "Then the duck overtook us."
+        ]
+      },
+      "shot": "ceiling",
+      "poses": [
+        "wave",
+        "cheer"
+      ],
+      "ticks": 84,
+      "stage": {
+        "zoom": 1.52,
+        "pan": 38,
+        "size": 84,
+        "centres": [
+          124,
+          199
         ]
       }
     },
@@ -110,8 +208,8 @@
       "line": {
         "speaker": "Iulia",
         "text": [
-          "The other die’s in the kitchen.",
-          "We can wish ourselves big again."
+          "Your spare die’s in the kitchen.",
+          "Can we stay tiny till after pancakes?"
         ]
       },
       "shot": "kitchen",
@@ -119,24 +217,24 @@
         "idle",
         "look"
       ],
-      "ticks": 36,
+      "ticks": 54,
       "stage": {
         "zoom": 1.27,
         "pan": 0,
-        "size": 77,
+        "size": 90,
         "centres": [
-          93,
-          180
+          87,
+          176
         ]
       }
     },
     {
-      "id": "way_out",
+      "id": "stars",
       "line": {
         "speaker": "Richie",
         "text": [
-          "Three stars open each door.",
-          "Race you to the kitchen."
+          "Three stars open that door.",
+          "I’ll make you a pancake you can live in."
         ]
       },
       "shot": "stars",
@@ -144,7 +242,7 @@
         "cheer",
         "wave"
       ],
-      "ticks": 42,
+      "ticks": 66,
       "stage": {
         "zoom": 1.07,
         "pan": 0,

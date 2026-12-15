@@ -18,6 +18,7 @@
     "loot": { "cell": 160, "columns": 6, "rows": 5 },
     "fixtures": { "cell": 216, "columns": 5, "rows": 4 },
     "ambient": { "cell": 144, "columns": 6, "rows": 5 },
+    "bedtime": { "cell": 232, "columns": 4, "rows": 3 },
     "props": { "cell": 256, "columns": 8 }
   }
 }

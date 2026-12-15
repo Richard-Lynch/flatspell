@@ -284,6 +284,32 @@ impl Frame {
         sprite.flip_x = e.facing < 0.;
     }
 
+    // Pull the caption panel colours off the screen in two short arcs.
+    // The centre stays visible and the HUD always paints above the wipe.
+    fn open_curtain(&mut self, art: &Art, left: f32) {
+        let height = 99. * left * left;
+        for (edge, sign) in [(0., 1.), (270., -1.)] {
+            let lip = edge + height * sign;
+            self.rect(
+                vec2(0., lip.min(edge)),
+                vec2(480., height),
+                Color::srgba(0.13, 0.074, 0.196, left),
+            );
+            self.rect(vec2(0., lip), vec2(480., left * 2.), MINT.with_alpha(left));
+            for i in 0..7 {
+                let x = 24. + 72. * i as f32;
+                let size = (9. + 5. * (i % 2) as f32) * left;
+                self.turned(
+                    art,
+                    prop::SPARK,
+                    vec2(x, lip),
+                    Vec2::splat(size),
+                    sign * left * 1.5,
+                );
+            }
+        }
+    }
+
     fn room(&mut self, art: &Art, s: &Session) {
         let g = &s.game;
         let room = &g.room;
@@ -494,6 +520,10 @@ pub fn paint(
     frame.display_scale = windows.single().ok().map(Window::scale_factor);
     if !session.menu.title_scene() {
         frame.room(&art, &session);
+        let curtain = session.menu.intro.curtain();
+        if curtain > 0. {
+            frame.open_curtain(&art, curtain);
+        }
         if !session.paused() || session.inspecting {
             hud::draw(&mut frame, &art, &session, &stats);
         }

@@ -206,5 +206,14 @@
       "Spot stars and nugs even with Art book selected.",
       "Save warnings have their own space too."
     ]
+  },
+  {
+    "version": "0.1.20",
+    "title": "Five more minutes",
+    "lines": [
+      "Try the new opening from Watch intro.",
+      "Keep an eye on the moon, the clock and the duck.",
+      "Pause the scene or switch to still shots any time."
+    ]
   }
 ]
