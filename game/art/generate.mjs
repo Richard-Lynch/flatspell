@@ -94,6 +94,18 @@ function inspectFrames(dir, write) {
       let opaque=0;
       for (let i=3; i<tile.data.length; i+=4) if(tile.data[i]>0) opaque++;
       assert(opaque>100,name+' is empty');
+      // Grounded visitors share the y=60 contact line in 64-unit art.
+      // Check actual opaque feet on every frame, even after sheet repacking.
+      if (/^ambient-(page|duck|sprout|sprig)-/.test(name)) {
+        const floor = h * 60 / 64;
+        assert(Number.isInteger(floor));
+        const alpha = x => tile.data[((floor - 1) * w + x) * 4 + 3];
+        let footprint = 0;
+        for (let x = 0; x < w; x++) if (alpha(x) >= 128) footprint++;
+        assert(footprint >= w/10, name+' floats above the surface');
+        for (let i = floor * w * 4 + 3; i < tile.data.length; i += 4)
+          assert.equal(tile.data[i], 0, name+' crosses the surface');
+      }
       if (sheet !== 'props') {
         assert(opaque<w*h*.8,name+' has no usable transparency');
         const border = [];

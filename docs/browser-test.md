@@ -46,6 +46,9 @@ The gameplay checks start at 1200 × 675 and the compact menu checks use
    Check for the lounge, Buddy joining, kitchen and victory
    in order. Each room must have at least 100 distinct sampled colours after
    quantisation, and more than 10% of samples must change substantially between rooms.
+   Then continue a one-heart save on a spill. The last damage cue must start
+   once, produce a signal at its own gain and finish even if the game reaches
+   the defeat menu in one displayed frame.
 5. Reload at 480 × 270 with the saved campaign and backup. Open Release notes,
    check the compact frame and return to the title. With browser audio disabled
    and reduced motion requested, choose Watch intro, check the still default,
@@ -68,8 +71,9 @@ Read `logs/web-test.log` for the console transcript and the last expected
 event. Check `logs/web-failure.png` if Chrome was able to capture a frame.
 Successful checkpoints write `logs/web-bedroom.png`, `logs/web-paused.png`,
 `logs/web-lounge.png`, `logs/web-kitchen.png` and `logs/web-won.png`.
-The test allows six minutes for startup, controls and replay, plus
-90 seconds for the HiDPI check.
+Startup and controls have a six-minute budget. F8 gets its own six minutes
+so a slow software renderer can still run the whole route after the menu
+checks. The HiDPI check has a separate 90 seconds.
 
 The marker checks use console messages containing `FLATSPELL`. Update the
 matching expectations in the test when renaming these events or rooms.

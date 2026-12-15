@@ -11,8 +11,8 @@ use bevy::{
 };
 use flatspell::{PlatformKind, Room};
 mod textures;
-pub use textures::stream;
-use textures::{Detail, Scenery};
+use textures::Scenery;
+pub use textures::{Detail, stream};
 
 use crate::{
     HEIGHT, Session, WIDTH,

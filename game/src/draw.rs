@@ -68,6 +68,14 @@ impl Frame {
         ));
     }
 
+    pub fn scrap(&mut self, at: Vec2, size: Vec2, angle: f32, colour: Color) {
+        self.pictures.push((
+            Sprite::from_color(colour, size),
+            Transform::from_translation(at.extend(self.depth()))
+                .with_rotation(Quat::from_rotation_z(angle)),
+        ));
+    }
+
     fn image(&mut self, art: &Art, tile: Region, at: Vec2, size: Vec2) -> &mut Sprite {
         self.pictures.push((
             Sprite {
@@ -191,7 +199,6 @@ impl Frame {
         }
         self.person(art, s, s.leader_for_display(), true);
         self.spells(art, s);
-        self.foreground(art, s);
 
         for b in &s.bursts {
             let u = f32::from(b.age) / 26.;
@@ -390,6 +397,58 @@ fn labels_keep_logical_size_and_bound_the_glyph_cache_across_scales() {
             let label = frame.labels.pop().unwrap();
             assert!((label.font_px * scale.unwrap_or(1.) - physical).abs() < 0.001);
             assert!((label.font_px * label.transform.scale.y - size).abs() < 0.001);
+        }
+    }
+}
+
+#[test]
+fn every_ground_clip_projects_onto_its_support_in_full_and_lite() {
+    use crate::{
+        atlas::{SHEETS, ambient},
+        stage::Detail,
+    };
+    use flatspell::visitors::Kind;
+
+    for detail in [Detail::Full, Detail::Lite] {
+        let art = Art {
+            detail,
+            font: default(),
+            sheets: vec![default(); SHEETS.len()],
+            previews: vec![],
+        };
+        let mut s = Session::default();
+        for room in 0..flatspell::ROOM_COUNT {
+            s.game = flatspell::Game::practice(room).unwrap();
+            s.reset_view();
+            let batch = std::mem::take(&mut s.visitors);
+            for v in batch.actors {
+                let clip = match v.kind {
+                    Kind::Page => ambient::PAGE,
+                    Kind::Sprout => ambient::SPROUT,
+                    Kind::Sprig => ambient::SPRIG,
+                    Kind::Duck => ambient::DUCK,
+                    _ => continue,
+                };
+                s.visitors.actors.clear();
+                s.visitors.actors.push(v);
+                for age in 0..clip.duration {
+                    s.game.tick = 1200 + age;
+                    s.scroll = (v.x - 85.75 - age as f32 * 0.25)
+                        .clamp(0., s.game.room.width - crate::WIDTH);
+                    let mut frame = Frame::default();
+                    frame.visitors(&art, &s);
+                    let region = clip.frame(v.at(s.game.tick).unwrap().clock);
+                    let (sprite, pose) = &frame.pictures[1]; // shadow first
+                    let crop = sprite.rect.unwrap();
+                    assert_eq!(crop, region.crop(detail.scale()));
+                    let y = (region.rect[1] as f32 + region.rect[3] as f32 * 60. / 64.)
+                        * detail.scale();
+                    let offset = (y - crop.center().y) / crop.height();
+                    let contact = pose.translation.y - offset * sprite.custom_size.unwrap().y;
+                    assert!((contact - v.base).abs() < 0.001, "{detail:?} {v:?} {age}");
+                    assert!((pose.translation.x + s.scroll - v.x).abs() < 0.001);
+                }
+            }
         }
     }
 }

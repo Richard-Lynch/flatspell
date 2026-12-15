@@ -211,52 +211,68 @@ function leaf(a) {
     line('M-2 -9L3 -12',cream,2),26*sin(a),.82+.17*cos(a),.87);
 }
 
+// A four-unit outline on the flat edge at y=58 puts all four bases at y=60.
+// Only the parts above the contact edge move.
 function duck(a) {
-  const bird = path('M-21 1Q-17 7 -8 4Q-17 -12 -3 -19Q10 -25 16 -12Q19 -5 13 2Q24 9 12 17Q4 21 -10 18Q-24 15 -21 1Z','#ffce41',3.1) +
-    path('M-18 3C-9 13 7 0 7 9C5 17 -18 18 -18 3Z','#eca239',1.9,'#bd5b39') +
-    line('M-6 -11Q-5 -16 2 -16',cream,3.8) +
-    path(`M13 -7Q19 ${-5+sin(a)} 24 -7Q23 1 14 0Q10 -1 13 -7Z`,'#ff6f30',2.3) +
-    oval(7,-10,2.6,cos(a)<-.95 ? .7 : 3.5,ink) +
-    oval(2,-4,3.8,1.95,'#ff9364');
-  return at(32,32+2*sin(a),bird,6*sin(a)) +
-    line(`M${8+3*cos(a)} 52Q17 55 24 53T43 53T${56-3*cos(a)} 51`,mint,2.8) +
-    line(`M${19+4*sin(a)} 58H${40+5*sin(a)}`,'#5aacc8',2);
+  const turn = 1.25*sin(a);
+  const eye = cos(a) < -.95
+    ? line('M-3 1Q0 -2 3 1',ink,2.4)
+    : oval(0,0,3.6,4.25,ink) + oval(1,-1.4,1.25,1.35,'white');
+  const bill = path('M0 -3Q5 -1 11 -3Q12 6 2 7Q-6 6 0 -3Z','#ff762b',2.8) +
+    path('M0 -1Q5 1 9 -1Q8 3 0 3Z','#ffb538') + line('M0 3Q6 4 9 1','#a63b31',1.6);
+  const wing = path('M0 -2C-6 -6 -9 2 -19 -4C-18 7 -9 12 -1 8Q5 4 0 -2Z','#ffae25',2.4,'#bd582d') +
+    path('M0 0C-7 -4 -9 3 -16 -1Q-10 7 -1 4Q2 2 0 0Z','#ffdc39') +
+    line('M-11 2L-6 1',cream,2);
+  return path('M22 58Q5 57 6 30Q13 36 24 32C12 15 31 1 44 10Q56 18 46 34C57 42 52 58 39 58Z','#ffda32',4) +
+    path('M9 39Q14 54 34 52Q46 51 49 43Q49 56 38 56H22Q12 55 9 39Z','#f99420') +
+    line('M26 20Q27 13 35 13M39 13L40 14','#fffbc0',3.5) +
+    oval(34+turn,29,4,2.5,'#ff9755') + at(40+turn,21,eye) +
+    at(47+.6*turn,28,bill,4*cos(a)) + at(31,41,wing,11*sin(a-.7));
 }
 
 function page(a) {
-  // The creases and writing follow the bend of the airborne sheet.
-  const fold = 5*cos(a);
-  const script = repeat(3,i => {
-    const y = -6+i*6;
-    return line(`M-12 ${y}Q-3 ${y+fold} ${i === 2 ? 4 : 10} ${y-1}`,'#a9666a',1.65);
-  });
-  return at(32,32,
-    path(`M-19 -15Q-5 ${-15+fold} 11 -17L19 -10Q16 2 18 15Q0 ${14+fold} -20 17Q-16 4 -19 -15Z`,'#fff3bf',2.65) +
-    path('M11 -17L11 -9L19 -10Z','#ffc67b',1.6) + script +
-    path('M8 6L13 8L9 12L5 9Z','#f05955'),
-    18*sin(a),1,.77+.18*cos(a));
+  // A loose corner flexes above a crease. The folded foot and wax seal stay put.
+  const y = 12+3*sin(a), x = 54+2*cos(a);
+  const tip = `${x} ${y+10}`;
+  return path(`M18 58Q10 58 6 47Q15 33 12 15Q26 17 40 ${y}L${tip}
+    Q51 34 50 44Q52 52 58 55Q54 58 43 58Z`,cream,4) +
+    path('M10 46Q26 47 48 42Q50 49 55 54Q41 57 18 56Q12 55 10 46Z','#ffc477') +
+    line('M8 47Q27 50 50 44','#864459',2.5) + line('M15 51L27 52',cream,2) +
+    path(`M40 ${y}Q42 ${y+6} 37 ${y+13}Q48 ${y+9} ${tip}Z`,'#f4ab66',2.4) +
+    line(`M18 22Q23 24 32 ${20+sin(a)}M18 30Q23 26 25 30T34 29L42 28
+      M17 38L22 35Q25 41 32 35`,'#82435c',2.8) +
+    oval(41,44,8.8,8.6,'#b72e48',2.5) + oval(41,42,7,6.1,'#fa4d4e') +
+    path('M37 42L41 38L45 42L41 46Z',honey);
 }
 
 function sprout(a) {
-  const nod = 2*sin(a);
-  const top = path('M-20 2Q-16 -18 -3 -19Q14 -21 20 2Q17 11 0 11Q-18 10 -20 2Z','#fc6954',3.3) +
-    oval(0,3,18,6,'#9e3754',1.8) + line('M-15 0Q1 -6 16 0','#ffcf99',2.6) +
-    oval(-7,-10,4.3,3.9,cream) + oval(6,-7,3,2.2,cream);
-  return at(32,27+nod,top,-5*cos(a)) +
-    path(`M23 ${29+nod}Q28 39 19 52Q18 58 32 58Q47 58 45 52Q36 41 41 ${29+nod}Q32 ${25+nod} 23 ${29+nod}Z`,'#ffc780',3) +
-    oval(29,44+nod,1.5,cos(a)<-.95 ? .5 : 2.5,ink) +
-    oval(37,44+nod,1.5,cos(a)<-.95 ? .5 : 2.5,ink) +
-    line('M32 48Q33 50 35 48',ink,1.5);
+  const sway = 2.5*sin(a);
+  const cap = path('M-23 1C-21 -12 -12 -22 1 -22C13 -22 22 -8 23 1Q24 7 16 7Q0 2 -16 7Q-24 7 -23 1Z','#fa6250',4) +
+    path('M-20 1Q5 -5 19 -1Q14 -14 6 -18Q17 -14 21 1Q21 6 15 5Q1 0 -15 5Q-21 6 -20 1Z','#bf334e') +
+    line('M-18 2Q0 -3 18 2','#ffbc6e',2.6) +
+    oval(-9,-10,5,4.6,cream) + oval(5,-14,3.4,3,cream) + oval(13,-6,2.6,2.4,cream);
+  const face = oval(-9,2,3,2,'#ff997e') + oval(9,2,3,2,'#ff997e') +
+    repeat(2,k => oval(k*11-5.5,-1,2.1,cos(a)<-.95 ? .8 : 3.1,ink)) +
+    line('M-2 3Q0 6 2 3',ink,1.8);
+  return path(`M24 58Q14 58 19 47L${23+sway} 30H${41+sway}L45 47Q50 58 40 58Z`,'#ffe4a6',4) +
+    path('M20 46Q28 52 42 43Q46 54 40 56H24Q17 55 20 46Z','#ffc67d') +
+    at(32+sway,31+cos(a),cap,5*sin(a+.6)) +
+    at(32+sway*.54,45+.6*cos(a),face,2*sin(a));
 }
 
 function sprig(a) {
-  const blade = (x,y,angle,length,colour) =>
-    at(x,y,path('M-2 0Q-15 -23 1 -45Q11 -25 2 0Z',colour,2.8) +
-      line('M0 -4L-2 -25','#beee80',1.9),angle,length);
-  return blade(31,57,5+7*sin(a),1.11,'#4fc190') +
-    blade(31,57,-45+6*cos(a),.71,'#348d80') +
-    blade(34,57,35+6*sin(a+.9),.8,'#6fd983') +
-    blade(31,58,-15+5*sin(a+.3),.57,'#93e581');
+  const blade = (angle,size,green,light) =>
+    at(32,40,path('M0 0C-12 -9 -11 -22 0 -33C12 -25 12 -8 0 0Z',green,3.6) +
+      path('M-2 -6Q-13 -18 0 -30Q-4 -20 -2 -6Z',light) +
+      line('M0 -3Q-2 -11 1 -23M-1 -12L5 -17',light,2.1),angle,size);
+  return blade(5+7*sin(a),1,'#259479','#86ed96') +
+    blade(-51+6*sin(a-.8),.9,'#32b993','#b9f27c') +
+    blade(53+5*sin(a+.7),.9,'#62cf73','#dcfc8d') +
+    blade(-16+8*sin(a+.2),.59,'#83d65f','#e0ff89') +
+    path('M16 41H48L44 55Q43 58 40 58H24Q21 58 20 55Z','#ca5d45',4) +
+    path('M20 44H38L35 56H24Q22 56 22 53Z','#ff955b') +
+    line('M24 48L25 52','#ffda82',2.7) +
+    box(13,36,38,9,3,'#f67d4d',3.2) + line('M18 39H39','#ffce77',2.8);
 }
 
 // a traverses a cycle without repeating its first frame. t includes both

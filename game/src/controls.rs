@@ -54,6 +54,7 @@ pub struct Burst {
 #[derive(Resource)]
 pub struct Session {
     pub game: Game,
+    pub visitors: flatspell::visitors::Visitors,
     pub menu: Menu,
     pub audio: crate::audio::Preferences,
     /// All fixed ticks since the last render, cleared once in PreUpdate.
@@ -82,6 +83,7 @@ impl Default for Session {
         let game = Game::new();
         let mut session = Self {
             companion: game.player,
+            visitors: default(),
             animation: default(),
             buddy: default(),
             game,
@@ -142,6 +144,7 @@ impl Session {
         self.animation = default();
         self.door_seen = None;
         self.buddy = Buddy::at_spawn(&self.game);
+        self.visitors = flatspell::visitors::Visitors::in_room(&self.game.room);
         self.trail.clear();
         self.bursts.clear();
         self.companion = self.game.player;
@@ -293,6 +296,16 @@ impl Session {
             });
             self.replay = false;
         }
+        let g = &self.game;
+        self.visitors.advance(g, |event| {
+            let action = match event {
+                flatspell::GameEvent::Flutter => "page event=scatter",
+                flatspell::GameEvent::Squeak => "duck event=bob",
+                _ => unreachable!("Only visitors emit these cues"),
+            };
+            info!("FLATSPELL visitor={action} tick={}", g.tick);
+            self.events.push(event);
+        });
         let p = self.game.player;
         if action.switch || p.slamming || p.slammed {
             self.new_swing = None;
@@ -1155,6 +1168,37 @@ mod tests {
         s.step();
         assert_eq!(s.game.active, 1);
         assert!(!s.buttons.take().jump);
+    }
+
+    #[test]
+    fn visitor_pause_preserves_scatter_without_repeating_sound_and_retry_restores_paper() {
+        use flatspell::{GameEvent::Flutter, visitors::Pose};
+        let mut s = Session::default();
+        s.buttons.swings.push_back(Direction::Forward);
+        for _ in 0..8 {
+            s.step();
+        }
+        let frame = s.visitors.actors[0].at(s.game.tick).unwrap();
+        assert_eq!(frame.pose, Pose::Scatter { age: 7 });
+        assert_eq!(s.events.iter().filter(|&&e| e == Flutter).count(), 1);
+        s.begin_frame();
+        s.pause();
+        for _ in 0..160 {
+            s.step();
+        }
+        assert_eq!(s.visitors.actors[0].at(s.game.tick), Some(frame));
+        assert!(s.events.is_empty());
+        s.pause();
+        for _ in 0..60 {
+            s.step();
+        }
+        assert!(s.visitors.actors[0].at(s.game.tick).is_none());
+        assert!(!s.events.contains(&Flutter));
+        s.retry();
+        assert_eq!(
+            s.visitors.actors[0].at(s.game.tick).unwrap().pose,
+            Pose::Rest
+        );
     }
 
     #[test]

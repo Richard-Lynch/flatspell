@@ -24,6 +24,8 @@ pub enum Cue {
     Strike,
     DieReady,
     MissileReady,
+    Squeak,
+    Flutter,
 }
 
 impl From<GameEvent> for Cue {
@@ -48,12 +50,14 @@ impl From<GameEvent> for Cue {
             E::Strike => Self::Strike,
             E::Ready(0) => Self::DieReady,
             E::Ready(_) => Self::MissileReady,
+            E::Squeak => Self::Squeak,
+            E::Flutter => Self::Flutter,
         }
     }
 }
 
 impl Cue {
-    pub const ALL: [Self; 18] = [
+    pub const ALL: [Self; 20] = [
         Self::Jump,
         Self::Die,
         Self::Missile,
@@ -72,6 +76,8 @@ impl Cue {
         Self::Strike,
         Self::DieReady,
         Self::MissileReady,
+        Self::Squeak,
+        Self::Flutter,
     ];
 
     pub fn samples(self) -> Vec<f32> {
@@ -201,6 +207,21 @@ impl Cue {
                 clip.add(Glass, 39, 105, 1109., 1109., 1.);
                 0.107
             }
+            Self::Squeak => {
+                // A puff of air opens the rubber duck's little reed.
+                clip.add(Air, 0, 72, 2160., 740., 0.48);
+                clip.add(Reed, 5, 148, 1010., 586., 1.);
+                0.12
+            }
+            Self::Flutter => {
+                // A soft snap at the fold, then smaller flaps as the paper scatters.
+                clip.add(Wood, 0, 54, 348., 152., 0.23);
+                clip.add(Air, 0, 62, 2870., 690., 1.);
+                clip.add(Air, 43, 53, 3240., 950., 0.76);
+                clip.add(Air, 78, 66, 1950., 720., 0.66);
+                clip.add(Air, 127, 74, 2610., 425., 0.41);
+                0.132
+            }
         };
         let gain = peak / clip.0.iter().copied().map(f32::abs).fold(0., f32::max);
         for x in &mut clip.0 {
@@ -216,6 +237,7 @@ enum Timbre {
     Wood,
     Air,
     Elastic,
+    Reed,
     Buzz,
 }
 
@@ -245,6 +267,10 @@ impl Clip {
             let hz = from + (to - from) * f;
             let hz = match voice {
                 Timbre::Elastic => hz * (1. + 0.18 * (TAU * 15. * t).sin() * (1. - f)),
+                Timbre::Reed => {
+                    let bend = 0.44 * (-140. * t).exp();
+                    hz * (1. - bend + 0.022 * (TAU * 23. * t).sin())
+                }
                 _ => hz,
             };
             phase += hz * TAU / RATE as f32;
@@ -258,6 +284,7 @@ impl Clip {
                     filtered += (noise - filtered) * (TAU * hz / RATE as f32);
                     filtered
                 }
+                Timbre::Reed => fundamental + 0.58 * (2. * phase).sin() + 0.23 * (3. * phase).sin(),
                 Timbre::Buzz => (2.5 * (fundamental + 0.4 * (3. * phase).sin())).tanh(),
                 Timbre::Glass => fundamental + 0.31 * (2.006 * phase).sin() * (1. - f),
                 Timbre::Wood => (fundamental + 0.54 * (2.77 * phase).sin()) * (-5. * f).exp(),
@@ -285,6 +312,20 @@ mod tests {
         ] {
             assert_eq!(Cue::from(event), cue);
             assert!(cue.samples().len() < RATE as usize / 5);
+        }
+    }
+
+    #[test]
+    fn visitor_cues_are_brief_and_quiet() {
+        for (event, cue, id) in [
+            (GameEvent::Squeak, Cue::Squeak, 18),
+            (GameEvent::Flutter, Cue::Flutter, 19),
+        ] {
+            assert_eq!(Cue::from(event), cue);
+            assert_eq!(cue as u8, id);
+            let samples = cue.samples();
+            assert!(samples.len() < RATE as usize / 4);
+            assert!(samples.iter().all(|x| x.abs() < 0.15));
         }
     }
 

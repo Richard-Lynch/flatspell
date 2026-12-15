@@ -3,6 +3,7 @@ include game/tools/repo.mk
 include game/tools/deploy.mk
 include game/tools/share.mk
 ifneq ($(IN_DEVCONTAINER),1)
+include game/tools/visitors.mk
 ifneq ($(wildcard /opt/homebrew/bin/python3),)
 export PATH := /opt/homebrew/bin:$(PATH)
 endif

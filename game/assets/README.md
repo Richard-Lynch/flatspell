@@ -18,4 +18,4 @@ font used in the game. The included typeface is distributed under the
 
 ## Audio
 
-*Half past midnight* is an original Flatspell score. Its [notes and instruments](../src/music.rs) were written for this game and use no third-party recordings or samples. The [18 effect recipes](../src/sound.rs) are original Flatspell synthesis code. Each sound is generated from these recipes without external samples. No separate licence is specified for the score, effects or their renders. [Playback and reproduction](../../docs/audio.md) cover both builds.
+*Half past midnight* is an original Flatspell score. Its [notes and instruments](../src/music.rs) were written for this game and use no third-party recordings or samples. The [20 effect recipes](../src/sound.rs) are original Flatspell synthesis code. Each sound is generated from these recipes without external samples. No separate licence is specified for the score, effects or their renders. [Playback and reproduction](../../docs/audio.md) cover both builds.

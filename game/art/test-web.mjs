@@ -95,7 +95,9 @@ async function checkTextWidths(page, history, dialogue, beats) {
 }
 
 async function exercise(page, log, hiDpi) {
-  const deadline = Date.now() + (hiDpi ? 90_000 : 360_000);
+  // Mesa can take over a minute per room after the menus and audio
+  // checks. Give each real-time replay its own budget below.
+  let deadline = Date.now() + (hiDpi ? 90_000 : 360_000);
   const { sound, readMusic, readEffects } = hiDpi ? {} : await observeAudio(page, log);
   const markers = [];
   let error;
@@ -572,6 +574,7 @@ async function exercise(page, log, hiDpi) {
   await press('KeyP', 'paused=true');
   await press('KeyP', 'paused=false');
   const baseline = (await readEffects()).length;
+  deadline = Date.now() + 360_000;
   const replay = await press('F8', 'replay');
   await sound('playing');
   const checkpoint = await current();
@@ -614,12 +617,13 @@ async function exercise(page, log, hiDpi) {
   await expect('ready', restoredAt, Date.now() + 40_000);
   await canvas.focus();
   await page.keyboard.press('Shift');
+  await page.evaluate(() => window.armShortCues());
   await press('Enter', 'dead');
-  await page.waitForFunction(() => window.readEffects().some(e => e.cue === 'Hurt' && e.ended),
+  await page.waitForFunction(() => window.readEffects().some(e => e.cue === 'Hurt' && e.ended && e.renderRms > .0001),
     null, {timeout: 10_000});
   const lastHit = (await readEffects()).filter(e => e.cue === 'Hurt');
   assert.equal(lastHit.length, 1);
-  assert(lastHit[0].rms > .0001, 'Last hit was silent');
+  assert(lastHit[0].renderRms > .0001, 'Last hit was silent');
   log('Final hit after Continue ' + JSON.stringify(lastHit[0]));
   await page.evaluate(raw => localStorage.setItem('flatspell.save', raw), checkpoint);
   // A fresh, compact title has Continue and both recovery slots occupied.

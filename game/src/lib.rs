@@ -14,6 +14,7 @@ pub mod music;
 mod save;
 mod sim;
 pub mod sound;
+pub mod visitors;
 pub use save::MAX_SAVE_BYTES;
 
 pub use level::{
