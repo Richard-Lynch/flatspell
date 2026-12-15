@@ -1,7 +1,10 @@
 """Loopback game and art book. No user-controlled filesystem paths."""
 from hashlib import file_digest, sha256
 import os
-from contextlib import closing
+from contextlib import asynccontextmanager, closing
+import logging
+import sqlite3
+import subprocess
 from pathlib import Path
 import re
 from time import sleep
@@ -12,10 +15,26 @@ from starlette.background import BackgroundTask
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 import artbook
+import slots
 from deploy import DATA, TYPES, current, regular
 
+
+@asynccontextmanager
+async def startup(app):
+    app.state.live = LIVE
+    try:
+        app.state.storage = slots.ready()
+    except (ValueError, OSError, RuntimeError, sqlite3.Error, subprocess.SubprocessError) as exc:
+        logging.getLogger("uvicorn.error").warning(
+            "Local slot unavailable (%s). Game and art book are active. Check docs/saves.md.",
+            type(exc).__name__)
+        app.state.storage = False
+    yield
+
+
 LIVE = Path(os.environ.get("FLATSPELL_LIVE", DATA / "live"))
-app = FastAPI(title="Flatspell", docs_url=None, redoc_url=None, openapi_url=None)
+app = FastAPI(lifespan=startup, title="Flatspell", docs_url=None, redoc_url=None, openapi_url=None)
+app.include_router(slots.router)
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"], www_redirect=False)
 
 
@@ -60,7 +79,7 @@ def health():
                 raise ValueError()
     except (OSError, ValueError, TypeError, KeyError):
         raise HTTPException(503, "Release is incomplete") from None
-    return {"commit": info["commit"], "art_files": len(info["art"])}
+    return {"commit": info["commit"], "art_files": len(info["art"]), "storage": slots.available(app, info)}
 
 
 @app.api_route("/art", methods=["GET", "HEAD"])
@@ -95,7 +114,7 @@ def content(request: Request, path: str):
     }
     if name == "index.html":
         # The same launcher is in the static ZIP. Only this server has both links.
-        headers["Server-Timing"] = "flatspell-art"
+        headers["Server-Timing"] = "flatspell-art" if is_book else "flatspell-art, flatspell-save"
     try:
         file = (artbook.regular(artbook.path_for(folder, info), name) if is_book
                 else regular(folder / name))

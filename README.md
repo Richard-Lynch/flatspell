@@ -60,7 +60,9 @@ goes straight back into the game.
 **Controls** has separate music and effects switches. In a browser, press a key or click the game to enable audio. Hear [the original theme and all 20 effects](docs/audio.md) with `make soundtrack`.
 
 **Save files** lets you back up, restore or transfer a run between the app
-and browser. See [saving and switching rooms](docs/saves.md). Press **F8**
+and browser. On this computer, **Save files → Local server** lets you
+[share a run between browsers](docs/saves.md#optional-local-server-save).
+Browser autosaves stay in the current profile. Press **F8**
 to watch a full run, then again to take over. Both modes leave your save alone.
 
 | Action | Keyboard | Gamepad |

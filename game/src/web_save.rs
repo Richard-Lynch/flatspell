@@ -30,6 +30,15 @@ extern "C" {
 
     #[wasm_bindgen(catch, js_namespace = flatspellSave)]
     fn take() -> Result<Option<String>, JsValue>;
+
+    #[wasm_bindgen(js_namespace = flatspellSave, js_name = hasServer)]
+    pub fn has_server() -> bool;
+
+    #[wasm_bindgen(js_namespace = flatspellSave, js_name = serverOpen)]
+    pub fn server_open() -> bool;
+
+    #[wasm_bindgen(catch, js_namespace = flatspellSave, js_name = serverSlot)]
+    pub fn server_slot(json: Option<String>, limit: usize) -> Result<(), JsValue>;
 }
 
 pub fn read_audio() -> Option<String> {

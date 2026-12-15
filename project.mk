@@ -100,7 +100,7 @@ manifest: ## compile and test the atlas manifest against every source image
 lock: ## resolve manifest edits without updating unrelated Rust packages
 	cd game && cargo check --all-features
 syntax-web: ## check the Chrome smoke test syntax
-	cd game/art && node --check test-web.mjs
+	cd game/art && node --check test-web.mjs && node --check test-slot.mjs
 lint-sim: ## check simulation lints without compiling the client
 	cd game && cargo clippy --target-dir ../data/sim --locked --all-targets --no-default-features -- -D warnings
 sim-test: ## fast headless simulation tests, no Bevy build

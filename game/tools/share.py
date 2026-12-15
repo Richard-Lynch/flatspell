@@ -275,7 +275,8 @@ def probe():
             print(f"{name} verified ({kind})", flush=True)
         finally:
             client.close()
-    for path in ("/art/", "/api/health", "/data/", "/save.json", "/.git/HEAD"):
+    for path in ("/art/", "/api/health", "/api/save", "/api/save/backup", "/starter.sqlite3",
+                 "/data/private/flatspell.sqlite3", "/data/", "/save.json", "/.git/HEAD"):
         client = HTTPSConnection(host, timeout=15)
         try:
             client.request("GET", path)

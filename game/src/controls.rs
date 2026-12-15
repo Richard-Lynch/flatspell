@@ -450,6 +450,10 @@ pub fn sample(
         // Entering a menu with the stick held must leave its first action focused.
         session.menu.tilted = pad.is_some_and(|p| p.left_stick().abs().max_element() > 0.28);
     }
+    #[cfg(target_arch = "wasm32")]
+    if session.menu.page == Some(Page::Files) && crate::web_save::server_open() {
+        return;
+    }
     if keys.get_just_pressed().next().is_some() {
         session.using_pad = false;
     } else if pad.is_some_and(|p| {

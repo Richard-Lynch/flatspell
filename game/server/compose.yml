@@ -17,6 +17,11 @@ services:
         read_only: true
         bind:
           create_host_path: false
+      - type: bind
+        source: ${FLATSPELL_PRIVATE:-../../data/private}
+        target: /app/data/private
+        bind:
+          create_host_path: false
 networks:
   default:
     ipam:

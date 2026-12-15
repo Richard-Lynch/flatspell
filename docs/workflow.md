@@ -57,9 +57,9 @@ Back in the **primary checkout**, run `make sync`. After the main checks pass,
 use `make adopt-tested NAME=audio` to copy the tested packages and receipts.
 This verifies the source tree and every package file before import. It leaves
 the running site and installed Mac app untouched. Run `make deploy-tested`
-and `make probe-service` to [update and verify](deploy.md). Restart the
-service with `make local-up` before probing if its code changed. For the
-host version, relaunch `make live` instead. If the merge changed
+and then `make local-up` on each release to refresh the server’s matching
+save validator. For the host version, relaunch `make live` instead. Check
+`make probe-service` to [verify the installation](deploy.md). If the merge changed
 the tree or any package differs, use `make deploy` instead. Post the results
 on the PR and check the issue state. Subsequent releases keep the original
 `stable` tag.

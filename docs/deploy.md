@@ -14,8 +14,8 @@ different port with `make serve PORT=8080` if you need both builds running.
    Both replays must succeed. The installer checks the revision again before
    changing the live build.
 3. Start the [local service](#local-game-and-art-book) with `make local-up` or
-   `make live`. Both use [the local game](http://127.0.0.1:8040/). On updates,
-   reload the tab and choose **Continue** to return to your save.
+   `make live`. Both use [the local game](http://127.0.0.1:8040/). After each update, restart the host server or rerun
+   `make local-up` to load the matching checker. Reload the tab and choose **Continue** to return to your save.
 4. In another terminal, run `make probe-service`. It checks the installed native
    files, Git revision, response types, cache settings and SHA-256 hashes of
    the game and every art file against the tested build. A stale development
@@ -69,17 +69,20 @@ serves the browser game and the art book on the same loopback port.
 | [Play](http://127.0.0.1:8040/) | The tested WebAssembly client, launcher, JavaScript and font licence |
 | [Art book](http://127.0.0.1:8040/art/) | Sprite frames, timing controls, PNG and SVG sheets and scenery |
 | [Buddy](http://127.0.0.1:8040/art/#brush-buddy/cheer) | A deep link into the viewer |
-| [Health](http://127.0.0.1:8040/api/health) | The current commit and number of art files |
+| [Health](http://127.0.0.1:8040/api/health) | The current commit, number of art files and local save readiness |
 
 Use **one** of these commands in the primary checkout after installing a release.
 
 - `make local-up` runs FastAPI in Docker Compose in the background.
-  The process uses your numeric user and group IDs for read access.
+  The process uses your numeric user and group IDs for read-only releases
+  and a separate writable private directory. If a rootless Docker daemon maps
+  your user to UID 0 in the container, pass `FLATSPELL_UID=0 FLATSPELL_GID=0`
+  to `make local-up` and `make test-container` to match that mapping.
   It publishes only `127.0.0.1:8040`. Stop it with `make local-down`.
   If an existing Docker network overlaps the small private subnets, use
   `FLATSPELL_SUBNET` for the service or `FLATSPELL_TEST_SUBNET` for its test
   to choose unused CIDR ranges. The defaults are `10.253.253.0/28` and `10.253.253.16/28`.
-  Rerun `make local-up` after changes to the service code or dependencies.
+  Rerun `make local-up` after every install to refresh the validator.
 - `make live` starts FastAPI directly on the host with the same URLs. Leave
   the terminal open. Ctrl+C stops it. The first launch installs the pinned
   wheels in `data/service/`. For a game-only fallback use `make live-basic`.
@@ -112,7 +115,8 @@ No directory listing or source checkout is exposed.
 
 Run `make probe-service` after each deployment. Both local server options
 read the same pointer. Reload the game or viewer to see the latest release.
-Ordinary game or art updates leave the container and temporary link running.
+The temporary link stays up through local service restarts. Rebuild the container
+after each installation so its optional save validator matches the game.
 The browser keeps its current game in memory until you reload it. Pause first.
 
 If an art file fails verification, rerun `make deploy-tested` from the
@@ -125,8 +129,25 @@ starts an isolated copy on an unused loopback port, validates every served
 file, checks private paths and replays the game and art book in Chrome. The
 tests use temporary directories, separate Compose projects and fresh browser
 profiles. After either test passes, `make preview-service` refreshes the two
-screenshots in this guide. Use `make service-lock` with uv to update server dependencies
+screenshots in this guide and `make preview-slot` updates the save guide.
+Use `make service-lock` with uv to update server dependencies
 deliberately. Review the hashes and repeat both tests before committing.
+
+## Browser saves on this computer
+
+The [local server slot](saves.md#optional-local-server-save) and its backup
+survive releases in `data/private/`. Both launch methods use the same SQLite
+file. Only the game and artwork live under the read-only site mount. The
+container runs as the host user's numeric identity, without capabilities.
+`make live` builds a headless Rust save checker. Docker builds it in a separate
+stage. Each validator checks the game version. Rebuild with `make local-up` or
+restart `make live` after every installation. During a mismatch the optional slot
+is unavailable. This prevents the previous validator from processing a new run.
+
+Check `storage` at [the health endpoint](http://127.0.0.1:8040/api/health).
+If it is false, the game and viewer remain available. Check the database
+version, file access and the validator before retrying. Do not overwrite the
+working database to recover the service.
 
 ## Sharing the game temporarily
 

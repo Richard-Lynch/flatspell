@@ -284,6 +284,7 @@ def main(args):
     require(sys.platform in {"darwin", "linux"}, "Expected macOS or Linux")
     require(len(args) == 1 or args[1] == commit, "Main changed during verification")
     release = candidate(DATA, MAC, commit, git("rev-parse", "HEAD^{tree}"))
+    release["version"] = json.loads((ROOT / "game/releases.json").read_text())[-1]["version"]
     release["art"] = artbook.inventory(DATA / "art")
     require(regular(DATA / "art/atlas.json").read_bytes() == regular(ROOT / "game/assets/atlas.json").read_bytes(),
             "Stale atlas. Run make art")

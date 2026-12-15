@@ -75,3 +75,83 @@ The browser rolls back a failed second write synchronously. `FLATSPELL_SAVE_DIR`
 an absolute test directory. `make test-app` uses an isolated folder,
 relaunches the actual package and checks the saved tick. `make test-web`
 uses a clean Chrome profile and verifies [both transfer directions](browser-test.md).
+
+## Optional local server save
+
+Open [the installed game](http://127.0.0.1:8040/) and choose **Save files →
+Local server**. The slot belongs to this computer. People with access to
+its local server can read it and replace it. Only use it on a trusted machine.
+
+- **Save to server** copies your current browser campaign to the empty slot.
+  To replace an existing run, review its details and confirm. The previous
+  server save becomes the server backup. An identical upload preserves both.
+- **Load save** or **Load backup** brings up the usual import confirmation.
+  Check the room and progress, then choose **Import** or **Cancel**.
+  Loading leaves the two server copies alone. A fresh browser on the same
+  computer can use these buttons without starting a new run.
+- Browser autosaves stay in the current profile. Saving to the server
+  is always explicit. A network error or a second browser saving first
+  leaves your browser run intact. Reopen the panel to see the latest copy.
+  The standalone ZIP and temporary link do not offer the server slot.
+- For a Mac app save, use the regular file export and import actions to
+  transfer it to the browser, then choose **Save to server**.
+
+![Choosing a local save or its backup](web-local-slot.png)
+
+### Local API
+
+Both container and host serve this API on loopback. The default origin
+is `http://127.0.0.1:8040`. Each request needs `X-Flatspell-Request: local`.
+Use same-origin requests with no cross-origin permissions. PUT also requires
+the exact page origin and `Content-Type: application/json`. The API sends
+`Cache-Control: no-store`. These checks limit browser access. They do not
+authenticate local users.
+
+| Request | Response |
+| --- | --- |
+| `GET /api/save` | Raw save JSON and a quoted ETag, or 204 when empty |
+| `GET /api/save/backup` | The preceding distinct snapshot with its own ETag, or 204 |
+| `PUT /api/save` | Supply the UTF-8 save as the body and receive 204 and its ETag |
+
+For the first write, send `If-None-Match: *`. For a replacement, send the
+current quoted revision in `If-Match`. Missing preconditions return 428.
+A stale revision returns 412. Fetch the current version and have the player
+review it again. SQLite checks the revision and rotates both saves together
+inside a single write transaction.
+
+The server accepts at most 65,536 bytes. It rejects oversized requests
+with 413, non-JSON media types with 415, and damaged or incompatible runs
+with 422. It uses the same [Rust save reader](../game/src/save.rs) as
+both games through a [small validator](../game/examples/validate_save.rs).
+Send the exported bytes directly. Re-encoding numbers can change a save.
+An unreadable current copy blocks rotation with 409 to protect its backup.
+Each copy remains independently loadable if the other is damaged. The
+local browser can still export a recovered snapshot. An unavailable
+database or a mismatched validator gives 503. Browser autosaves still work.
+
+### Creating, preserving and updating the database
+
+[The schema](../game/server/schema.sql) and [starter database](../game/server/starter.sqlite3)
+belong in Git. The starter contains the schema revision and a slot label.
+Run `make db-seed test-seed` to reproduce and check it after editing the schema.
+The checks compare the schema and rows across SQLite versions, verify an empty
+save table and compare every byte except SQLite’s own build number in the header.
+
+On first start the server copies this empty starter to
+`data/private/flatspell.sqlite3`. Docker mounts that same private directory.
+This directory sits outside the served release. It survives redeploys,
+container replacement and normal server restarts. Keep the database and any
+journal files together. Never commit a working copy or add it to an export.
+
+Before changing the schema, export the runs you want to keep and stop the
+local server. Back up the **whole** private directory. Introduce an explicit
+migration and tests for the prior revision before deploying a schema change.
+Unknown versions and corrupt files are preserved. The server leaves the slot
+offline and continues serving the game and art book. To start fresh deliberately,
+move the existing private folder to a safe location while the server is stopped,
+then restart and import your exported progress. Keep the old copy until verified.
+
+`make test-service` and `make test-container` use isolated copies. They check
+the API, conflict handling, interrupted writes, restarts, partial recovery,
+version mismatches, browser confirmation and the original
+starter file without touching the installed slot.

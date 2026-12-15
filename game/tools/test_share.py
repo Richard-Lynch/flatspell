@@ -167,7 +167,8 @@ class ShareTests(TestCase):
                 self.assertEqual(self.get(f"/{name}?verify=1"), (folder / name).read_bytes())
             self.assertEqual(self.get("/", method="HEAD"), b"")
             (folder / "save.json").write_text("confidential")
-            for path in ("/save.json", "/art/", "/api/health", "/.git/HEAD", "/data/", "/logs/",
+            for path in ("/save.json", "/art/", "/api/health", "/api/save", "/api/save/backup",
+                         "/starter.sqlite3", "/data/private/flatspell.sqlite3", "/.git/HEAD", "/data/", "/logs/",
                          "/../current.json", "/%2e%2e/current.json", "/current.json"):
                 self.assertNotIn(b"confidential", self.get(path, 404))
             self.get("/", 501, "POST")
