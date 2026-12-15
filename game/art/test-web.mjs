@@ -263,6 +263,9 @@ async function exercise(page, log, hiDpi) {
   assert.equal((await readEffects()).length, 0, 'Muted gameplay emitted effects');
   await press('KeyR','room=Kitchen');
   await press('KeyN', 'audio music=false effects=true');
+  // Let the game consume held inputs and render the new page before inspecting it.
+  const frames = () => page.evaluate(() => new Promise(resolve =>
+    requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(resolve)))));
   async function checkEffect(cue, action, heldKey) {
     const before = (await readEffects()).length;
     try {
@@ -272,6 +275,9 @@ async function exercise(page, log, hiDpi) {
         window.readEffects().slice(before).some(e => e.cue === cue && e.rms > .0001),
         { cue, before }, { timeout: 12_000 });
       if (heldKey === 'KeyW') await delay(350);
+    } catch (error) {
+      log('Waiting for '+cue+', observed '+JSON.stringify((await readEffects()).slice(before)));
+      throw error;
     } finally {
       if (heldKey) await page.keyboard.up(heldKey);
     }
@@ -279,84 +285,58 @@ async function exercise(page, log, hiDpi) {
     assert.equal(events.length, 1, 'Expected one ' + cue + ' cue');
     log('Effect ' + JSON.stringify(events[0]));
   }
-  // The full swing can finish before a screenshot request reaches Chrome.
-  // Read frames as the game canvas presents them. The browser clock, real
-  // controls and the WebGL context are left alone.
+  // Check sound at normal speed. For the screenshot, hold the browser's
+  // monotonic clock, queue a second key press and advance exactly three
+  // fixed ticks. This catches a 200 ms swing even on software WebGL. The
+  // controls, WebGL renderer and hit tests are the same as in free play.
   async function strike(key, marker, cue, name, up) {
+    await checkEffect(cue, () => press(key, marker));
+    await delay(450);
+    await frames();
     const {spawn, floor} = JSON.parse(await readFile(new URL('../levels/kitchen.json', import.meta.url)));
-    await canvas.evaluate(async (game, {spawn, floor, up}) => {
-      const [track] = game.captureStream().getVideoTracks();
-      const reader = new MediaStreamTrackProcessor({track}).readable.getReader();
-      const image = document.createElement('canvas');
-      image.width = game.width;
-      image.height = game.height;
-      const ctx = image.getContext('2d', {willReadFrequently:true});
-      const unit = image.width / 480;
-      const x = Math.floor((spawn + (up ? -14 : 18))*unit);
-      const y = Math.floor(image.height - (floor + (up ? 53 : 26))*unit);
-      const w = Math.ceil((up ? 28 : 20)*unit);
-      const h = Math.ceil((up ? 17 : 26)*unit);
-      const frame = async () => {
-        const {value} = await reader.read();
-        if (!value) return;
-        try { ctx.drawImage(value, 0, 0); }
-        finally { value.close(); }
-        return ctx.getImageData(x,y,w,h).data;
+    const box = await canvas.boundingBox();
+    const idle = PNG.sync.read(await page.screenshot({clip: box}));
+    const since = markers.length;
+    let png;
+    const clock = await page.evaluateHandle(() => {
+      const original = performance.now;
+      let now = performance.now();
+      performance.now = () => now;
+      return {
+        advance() { now += 50; },
+        restore() { performance.now = original; },
       };
-      let idle, timer;
-      try {
-        const timeout = new Promise((_, reject) => {
-          timer = setTimeout(() => reject(new Error('No idle frame on the WebGL canvas')), 10_000);
-        });
-        idle = await Promise.race([frame(), timeout]);
-        if (!idle) throw new Error('Closed canvas stream');
-      } catch (err) {
-        track.stop();
-        await reader.cancel();
-        throw err;
-      } finally {
-        clearTimeout(timer);
-      }
-      const result = {count:0, minimum:12*unit*unit};
-      const recording = (async () => {
-        while (true) {
-          const active = await frame();
-          if (!active) return;
-          let count = 0;
-          for (let i = 0; i < active.length; i += 4) {
-            const [r,g,b] = [active[i],active[i+1],active[i+2]];
-            const arc = up ? g>180 && b>105 && r<g-55 : r>215 && r>g+22 && b<125;
-            if (arc && Math.abs(r-idle[i])+Math.abs(g-idle[i+1])+Math.abs(b-idle[i+2])>70) count++;
-          }
-          if (count > result.count) {
-            result.count = count;
-            result.png = image.toDataURL().split(',')[1];
-          }
-        }
-      })();
-      window.strikeFrame = async stop => {
-        if (!stop) return result.count > result.minimum;
-        track.stop();
-        await reader.cancel();
-        await recording;
-        delete window.strikeFrame;
-        return result;
-      };
-    }, {spawn, floor, up});
-    let result;
+    });
     try {
-      await checkEffect(cue, () => press(key, marker));
-      for (let i=0; i<4; i++) {
-        await delay(550);
-        if (await page.evaluate(() => window.strikeFrame(false))) break;
-        if (i < 3) await press(key, marker);
-      }
+      await frames();
+      await page.keyboard.press(key);
+      await frames();
+      await clock.evaluate(c => c.advance());
+      await expect(marker, since, Date.now() + 12_000);
+      await frames();
+      png = await page.screenshot({clip:box, timeout:10_000});
     } finally {
-      result = await page.evaluate(() => window.strikeFrame(true));
+      await delay(50); // Restoring the real clock must never move time backwards.
+      await clock.evaluate(c => c.restore());
+      await clock.dispose();
     }
-    assert(result.count > result.minimum, 'Missing arc for '+marker+' ('+result.count+' matching pixels)');
-    await writeFile(join(logs,'web-'+name+'.png'), Buffer.from(result.png,'base64'));
-    log(name+' painted '+result.count+' matching pixels');
+    const {width, height, data} = PNG.sync.read(png);
+    const unit = width / 480;
+    let count = 0;
+    for (let y = 0; y < height; y++) {
+      const dy = (height-y)/unit - floor;
+      if (up ? dy < 36 || dy > 53 : dy < 0 || dy > 26) continue;
+      for (let x = Math.floor((spawn+(up?-14:18))*unit); x < (spawn+(up?14:38))*unit; x++) {
+        const i = (y*width+x)*4;
+        const r = data[i], g = data[i+1], b = data[i+2];
+        if (up ? g > 180 && b > 105 && r < g-55 : r > 215 && r > g+22 && b < 125) {
+          if (Math.abs(r-idle.data[i])+Math.abs(g-idle.data[i+1])+Math.abs(b-idle.data[i+2]) > 70) count++;
+        }
+      }
+    }
+    assert(count > 12*unit*unit, 'Missing arc for '+marker+' ('+count+' matching pixels)');
+    await writeFile(join(logs,'web-'+name+'.png'), png);
+    log(name+' painted '+count+' matching pixels');
   }
 
   await checkEffect('Jump', null, 'KeyW');
@@ -397,9 +377,6 @@ async function exercise(page, log, hiDpi) {
   const talkStart = markers.length;
   const effectStart = (await readEffects()).length;
   const spoken = () => markers.slice(talkStart).filter(m => m.includes('FLATSPELL talk='));
-  // Let the game consume held inputs and render the new page before inspecting it.
-  const frames = () => page.evaluate(() => new Promise(resolve =>
-    requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(resolve)))));
   async function holdSpace(marker, check) {
     const since = markers.length;
     await page.keyboard.down('Space');

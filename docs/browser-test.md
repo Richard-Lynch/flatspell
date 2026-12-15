@@ -30,9 +30,12 @@ The gameplay checks start at 1200 × 675 and the compact menu checks use
    and `logs/web-bedroom.png` and confirm a live WebGL 2 context.
 2. In the Kitchen, verify both recharge sounds from the output of the mixer.
    Tap J for [Richie's strike](web-strike.png) and I for [Iulia's rising
-   arc](web-strike-up.png). Check the orange and mint pixels against an
-   idle frame near the spawn. Run `make preview-web` after a passing test
-   to refresh the lossless captures.
+   arc](web-strike-up.png). Measure each sound on a normal press. On a
+   second press, hold the test page's clock and advance 50 ms (three ticks)
+   so even a slow software renderer can capture the active swing. Compare
+   orange and mint pixels against the idle frame at the spawn. Restore the
+   clock before continuing, including on capture failure. Run
+   `make preview-web` after a passing test to refresh the lossless captures.
    Send D, W, S, Space, Q, E and P to move, jump, duck, cast, switch to Iulia, aim up and pause.
    Each key waits for a fresh acknowledgement in the game console. Hold Q through the swap and check that only one change of leader occurs.
 3. Reload the campaign, cancel New game, make a backup, export a JSON file and
