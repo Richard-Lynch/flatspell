@@ -640,10 +640,20 @@ async function exercise(page, log, hiDpi) {
   await expect('obstacle=tap-warning', kitchenStart);
   await capture('tap-warning');
   await expect('obstacle=tap-flow', kitchenStart);
-  await capture('tap-flow');
-  await press('F4','boxes=true');
-  await capture('tap-bounds');
-  await press('F4','boxes=false');
+  // Two GPU readbacks can outlast the full column. Compare the water and
+  // its F4 outline on one fixed tick. F4 is sampled on every display frame.
+  const water = await freezeTime();
+  try {
+    await frames();
+    await capture('tap-flow');
+    await press('F4','boxes=true');
+    await frames();
+    await capture('tap-bounds');
+    await press('F4','boxes=false');
+  } finally {
+    await water.evaluate(c => c.restore());
+    await water.dispose();
+  }
   await expect('obstacle=tap-safe', kitchenStart);
   await capture('tap-safe');
   await expect('won', kitchenStart);
