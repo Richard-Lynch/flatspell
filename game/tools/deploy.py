@@ -13,6 +13,8 @@ import subprocess
 import sys
 import tempfile
 
+import artbook
+
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "data"
@@ -168,8 +170,7 @@ def activate(data, applications, mac, release, verify=signature):
     live.mkdir(exist_ok=True)
     folder = version_dir(live, release)
     pointer = live / "current.json"
-    if pointer.is_symlink() or pointer.exists():
-        current(live)
+    previous = current(live) if pointer.is_symlink() or pointer.exists() else None
     if not folder.exists():
         with tempfile.TemporaryDirectory(dir=live) as scratch:
             staging = Path(scratch) / "site"
@@ -179,6 +180,8 @@ def activate(data, applications, mac, release, verify=signature):
             require(web_files(staging) == release["web"], "Web build changed while copying")
             staging.rename(folder)
     require(web_files(folder) == release["web"], "Damaged Web deployment")
+    if "art" in release:
+        artbook.publish(data / "art", folder, release, previous)
     from bundle import web_archive
     icon = bundle(data, mac) / "Contents/Resources/Star.icns" if mac else None
     archive = data / "dist/Flatspell-web.zip"
@@ -243,7 +246,11 @@ def serve():
 
 
 def probe(release):
-    info, _ = current(DATA / "live")
+    info, folder = current(DATA / "live")
+    if "art_folder" in info:
+        release["art_folder"] = info["art_folder"]
+    require(artbook.inventory(artbook.path_for(folder, info)) == release["art"],
+            "Installed art differs from the generated book")
     require(info == release, "Live release differs from the tested candidate")
     if MAC:
         app = Path.home() / "Applications/Flatspell.app"
@@ -277,6 +284,9 @@ def main(args):
     require(sys.platform in {"darwin", "linux"}, "Expected macOS or Linux")
     require(len(args) == 1 or args[1] == commit, "Main changed during verification")
     release = candidate(DATA, MAC, commit, git("rev-parse", "HEAD^{tree}"))
+    release["art"] = artbook.inventory(DATA / "art")
+    require(regular(DATA / "art/atlas.json").read_bytes() == regular(ROOT / "game/assets/atlas.json").read_bytes(),
+            "Stale atlas. Run make art")
     if task == "deploy":
         require(not MAC or os.geteuid() != 0, "Run deployment as your login user")
         activate(DATA, Path.home() / "Applications", MAC, release)
@@ -394,6 +404,27 @@ def test():
                 candidate(data, mac, first, tree, verify)
             exe.write_bytes(b"fixture two")
             updated = dict(release, commit=second, native=native_files(app, mac, verify), web=web_files(site))
+            # A broken art export must leave the complete previous release active.
+            drawings = data / "art"
+            drawings.mkdir()
+            meta = '{"sheets":[],"panels":[["sample"]]}'
+            (drawings / "index.html").write_text(f"<script>{meta}</script>")
+            (drawings / "atlas.json").write_text(meta)
+            (drawings / "sample.png").write_bytes(b"test frame")
+            (drawings / "sample.svg").write_bytes(b"<svg/>")
+            (drawings / "notes.txt").write_text("not published")
+            updated["art"] = artbook.inventory(drawings)
+            (drawings / "sample.svg").write_text("edited")
+            with check.assertRaises(ValueError):
+                activate(data, apps, mac, updated, verify)
+            check.assertEqual(current(live), (release, folder))
+            check.assertEqual(archive.read_bytes(), first_zip)
+            (drawings / "sample.svg").unlink()
+            (drawings / "sample.svg").symlink_to(drawings / "sample.png")
+            with check.assertRaises(ValueError):
+                artbook.inventory(drawings)
+            (drawings / "sample.svg").unlink()
+            (drawings / "sample.svg").write_bytes(b"<svg/>")
             with patch(__name__ + ".write_atomic", side_effect=OSError), check.assertRaises(OSError):
                 activate(data, apps, mac, updated, verify)
             check.assertEqual(current(live), (release, folder))
@@ -403,6 +434,35 @@ def test():
             activate(data, apps, mac, updated, verify)
             check.assertEqual(current(live)[0], updated)
             check.assertNotEqual(archive.read_bytes(), first_zip)
+            served = current(live)[1] / "art"
+            check.assertEqual(artbook.inventory(served), updated["art"])
+            check.assertFalse((served / "notes.txt").exists())
+            request("/art/index.html", 404)
+            # The WebAssembly listener must find the same game after an
+            # art-only refresh, a failed publication or a repair.
+            before = current(live)
+            (drawings / "sample.png").write_bytes(b"revised frame")
+            fresh = dict(updated, art=artbook.inventory(drawings))
+            with patch(__name__ + ".write_atomic", side_effect=OSError), check.assertRaises(OSError):
+                activate(data, apps, mac, fresh, verify)
+            check.assertEqual(current(live), before)
+            check.assertEqual(artbook.inventory(served), updated["art"])
+            activate(data, apps, mac, fresh, verify)
+            info, same = current(live)
+            check.assertEqual(same, before[1])
+            refreshed = artbook.path_for(same, info)
+            check.assertNotEqual(refreshed, served)
+            check.assertEqual(artbook.inventory(refreshed), fresh["art"])
+            (refreshed / "sample.png").write_bytes(b"damaged")
+            activate(data, apps, mac, fresh, verify)
+            info, same = current(live)
+            repaired = artbook.path_for(same, info)
+            check.assertNotEqual(refreshed, repaired)
+            check.assertEqual(artbook.inventory(repaired), fresh["art"])
+            activate(data, apps, mac, fresh, verify)
+            check.assertEqual(artbook.path_for(same, current(live)[0]), repaired)
+            with check.assertRaises(ValueError):
+                artbook.path_for(same, {"art_folder": "../private"})
             request("/flatspell_bg.wasm", commit=second)
             if mac:
                 check.assertEqual(native_files(target, True, verify), updated["native"])

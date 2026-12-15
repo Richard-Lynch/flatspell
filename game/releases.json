@@ -117,5 +117,15 @@
       "Try nudging a duck or striking a loose page.",
       "Retry the room to bring them back."
     ]
+  },
+  {
+    "version": "0.1.11",
+    "title": "The art book is next door",
+    "lines": [
+      "Open the art book from the local web game.",
+      "Step through poses and play each animation.",
+      "The gallery updates with each installation.",
+      "Temporary links still open just the game."
+    ]
   }
 ]

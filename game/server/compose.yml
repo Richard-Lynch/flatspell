@@ -1,0 +1,24 @@
+services:
+  site:
+    build:
+      context: ..
+      dockerfile: server/Dockerfile
+    image: flatspell-local:${FLATSPELL_IMAGE:-current}
+    user: "${FLATSPELL_UID:-10001}:${FLATSPELL_GID:-10001}"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    ports:
+      - "127.0.0.1:${FLATSPELL_PORT:-8040}:8040"
+    volumes:
+      - type: bind
+        source: ${FLATSPELL_LIVE:-../../data/live}
+        target: /app/data/live
+        read_only: true
+        bind:
+          create_host_path: false
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: "${FLATSPELL_SUBNET:-10.253.253.0/28}"

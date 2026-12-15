@@ -1,12 +1,15 @@
-// Use file:// so this exercises exactly the offline export that artists open.
+// Test the same art book offline and on an isolated loopback release.
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { checkFavicon } from './check-favicon.mjs';
 import { chromium } from 'playwright-core';
 
-const url = new URL('../../data/art/index.html', import.meta.url);
-const atlas = JSON.parse(await readFile(new URL('atlas.json',url)));
+const origin = process.env.FLATSPELL_TEST_ORIGIN;
+if (origin) assert.match(origin, /^http:\/\/127\.0\.0\.1:\d+$/);
+const url = origin ? new URL('/art/', origin) : new URL('../../data/art/index.html', import.meta.url);
+const manifest = new URL('atlas.json',url);
+const atlas = origin ? await (await fetch(manifest, {redirect:'error'})).json() : JSON.parse(await readFile(manifest));
 // Match the decoded crop and its physical display size, including on HiDPI monitors.
 async function checkPixels(section, [w,h], [u,v]) {
   const displayed = await section.locator('.window img').evaluate(async image => {
@@ -27,12 +30,47 @@ const browser = await chromium.launch({
   headless:true,
 });
 try {
-  const page = await browser.newPage({viewport:{width:1120,height:790}, reducedMotion:'reduce',offline:true});
   const errors = [];
-  page.on('pageerror', err => errors.push(err.message));
-  page.on('requestfailed', req => errors.push(req.url()));
-  await page.goto(url.href);
+  async function openPage(options) {
+    const tab = await browser.newPage({...options, offline:!origin, serviceWorkers:'block'});
+    tab.on('pageerror', err => errors.push(err.message));
+    tab.on('requestfailed', req => {
+      // Scrubbing the animation can cancel an in-flight frame.
+      if (req.failure()?.errorText !== 'net::ERR_ABORTED') errors.push(req.url());
+    });
+    tab.on('response', res => { if (!res.ok()) errors.push(res.url()); });
+    if (origin) await tab.route('**/*', route => {
+      const target = new URL(route.request().url());
+      if (target.origin === origin) return route.continue();
+      errors.push('Outside the local service ' + target.origin);
+      return route.abort('blockedbyclient');
+    });
+    return tab;
+  }
+  const page = await openPage({viewport:{width:1120,height:790}, reducedMotion:'reduce'});
+  const loaded = await page.goto(url.href);
+  if (origin) {
+    assert.equal(page.url(),url.href);
+    assert.match(process.env.FLATSPELL_TEST_COMMIT ?? '', /^[0-9a-f]{40}$/);
+    assert.equal(await loaded.headerValue('x-flatspell-commit'), process.env.FLATSPELL_TEST_COMMIT);
+  }
   await checkFavicon(page);
+  assert.equal(await page.locator('#returnToGame').isVisible(),!!origin);
+  const pathFor = async (selector, key) => {
+    const href = await page.locator(selector).evaluate(a=>a.href);
+    assert.equal(href, new URL(key, url).href);
+  };
+  const first = atlas.sheets.find(s=>s.frames.some(f=>f.name==='richie-run-1')).file;
+  await pathFor('#sheet', first);
+  await pathFor('#vector', first.replace(/\.png$/,'.svg'));
+  await pathFor('#frame', 'actors/richie-run-1.png');
+  await pathFor('a[href="atlas.json"]', 'atlas.json');
+  if (origin) {
+    const [frame] = await Promise.all([page.waitForEvent('download'),page.locator('#frame').click()]);
+    assert.equal(frame.suggestedFilename(),'richie-run-1.png');
+    const reference = await readFile(new URL('../../data/art/actors/richie-run-1.png',import.meta.url));
+    assert((await readFile(await frame.path())).equals(reference), 'Downloaded frame differs from export');
+  }
   const pose = page.locator('#pose');
   const name = () => pose.getAttribute('alt');
   assert.equal(await name(), 'richie-run-1');
@@ -54,7 +92,7 @@ try {
   await page.locator('#play').click();
   // The same page can run in slow motion or at full game speed. Supply a
   // controlled display clock so variable CI framerates cannot mask drift.
-  const clock = await browser.newPage({reducedMotion:'no-preference',offline:true});
+  const clock = await openPage({reducedMotion:'no-preference'});
   await clock.addInitScript(() => {
     let render, count=0, now=0;
     performance.now = () => now;
@@ -159,8 +197,8 @@ try {
   await page.selectOption('#actor','fixtures');
   assert.equal(await name(),atlas.actors.find(a=>a.id==='fixtures').clips[0].frames[0]);
   assert(await page.evaluate(() => document.body.scrollWidth <= window.innerWidth), 'Mobile overflow');
-  const retina = await browser.newPage({viewport:{width:375,height:812},deviceScaleFactor:2,
-    reducedMotion:'reduce',offline:true});
+  const retina = await openPage({viewport:{width:375,height:812},deviceScaleFactor:2,
+    reducedMotion:'reduce'});
   await retina.goto(url.href+'#magic/roll');
   const die = retina.locator('#stage');
   await die.locator('.pixels').click();
@@ -175,7 +213,7 @@ try {
   assert(await retina.evaluate(() => document.body.scrollWidth <= window.innerWidth),'HiDPI overflow');
   await retina.close();
   assert.deepEqual(errors,[]);
-  console.log(`Offline viewer passed ${sets.length} animations, controls, ${atlas.panels.flat().length} room panels and ${atlas.props.length} props.`);
+  console.log(`${origin ? 'Local HTTP' : 'Offline'} viewer passed ${sets.length} animations, controls, ${atlas.panels.flat().length} room panels and ${atlas.props.length} props.`);
 } finally {
   await browser.close();
 }

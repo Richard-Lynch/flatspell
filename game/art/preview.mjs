@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { PNG } from 'pngjs';
 
-const web = process.argv.includes('--web');
+const service = process.argv.includes('--service');
+const web = service || process.argv.includes('--web');
 function preview(name) {
   const source = new URL(`../../logs/${web ? '' : 'native-'}${name}.png`, import.meta.url);
   const frame = PNG.sync.read(readFileSync(source));
@@ -17,5 +18,5 @@ function preview(name) {
   console.log('Verified lossless preview,', name, output.length, 'bytes');
 }
 
-const captures = web ? ['web-strike', 'web-strike-up'] : ['bedroom', 'title', 'notes', 'rooms', 'controls', 'swap', 'talk', 'talk-next', 'intro', 'intro-small', 'intro-stars', 'intro-play', 'strike', 'strike-up', 'strike-down'];
+const captures = service ? ['service-title', 'service-book'] : web ? ['web-strike', 'web-strike-up'] : ['bedroom', 'title', 'notes', 'rooms', 'controls', 'swap', 'talk', 'talk-next', 'intro', 'intro-small', 'intro-stars', 'intro-play', 'strike', 'strike-up', 'strike-down'];
 for (const name of captures) preview(name);

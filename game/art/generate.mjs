@@ -1,6 +1,6 @@
 // Generate from code. No photo library, web calls, system fonts or random seeds.
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { linkSync, lstatSync, symlinkSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -120,9 +120,46 @@ function inspectFrames(dir, write) {
   return unique.size;
 }
 
+// Check every exported path before writing anything. A stale symlink or
+// hard link in the offline book must never redirect a write into a release.
+function checkDestination(root) {
+  const directory = path => {
+    const info = lstatSync(path, {throwIfNoEntry:false});
+    assert(!info || info.isDirectory(), 'Unsafe art directory ' + path);
+  };
+  const file = path => {
+    const info = lstatSync(path, {throwIfNoEntry:false});
+    assert(!info || (info.isFile() && info.nlink === 1), 'Unsafe art file ' + path);
+  };
+  directory(join(root,'..'));
+  directory(root);
+  for (const name of ['index.html','atlas.json']) file(join(root,name));
+  for (const name of names) {
+    for (const ext of ['.svg','.png']) file(join(root,name+ext));
+  }
+  for (const [name,sheet] of Object.entries(sprites)) {
+    const sub = join(root,name === 'props' ? 'props' : 'actors');
+    directory(sub);
+    for (const frame of sheet.frames) file(join(sub,frame.name+'.png'));
+  }
+}
+
+function testDestination(tmp) {
+  const book = join(tmp,'book'), other = join(tmp,'sentinel');
+  mkdirSync(book);
+  writeFileSync(other,'private');
+  checkDestination(book);
+  symlinkSync(tmp,join(book,'actors'),'dir');
+  assert.throws(() => checkDestination(book),/Unsafe art directory/);
+  linkSync(other,join(book,'index.html'));
+  assert.throws(() => checkDestination(book),/Unsafe art file/);
+  assert.equal(readFileSync(other,'utf8'),'private');
+}
+
 function check() {
   const scratch = mkdtempSync(join(tmpdir(),'flatspell-art-'));
   try {
+    testDestination(scratch);
     const first=join(scratch,'one'), second=join(scratch,'two');
     generate(first,names);
     generate(second,names);
@@ -153,6 +190,7 @@ function check() {
 }
 
 function gallery() {
+  checkDestination(exportDir);
   const obsolete = retired(exportDir, true);
   generate(exportDir,names);
   inspectFrames(exportDir,true);

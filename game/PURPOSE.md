@@ -3,7 +3,7 @@ name: game
 purpose: Rust simulation, Bevy client, apartment content and game tests.
 owner: project
 committed: true
-contents: [src, tests, examples, levels, assets, art, tools, web, build.rs, Cargo.toml, Cargo.lock, releases.json, dialogue.json, opening.json, visitors.json]
+contents: [src, tests, examples, levels, assets, art, tools, web, server, build.rs, Cargo.toml, Cargo.lock, releases.json, dialogue.json, opening.json, visitors.json]
 ---
 
 # Game
@@ -22,6 +22,7 @@ setup, release packaging, template updates and testing.
   [characters](src/draw.rs), [effects](src/effects.rs) and [HUD](src/hud.rs) and records [stats](src/debug.rs).
 - [Drawing scripts](art) emit [assets](assets) and an [atlas manifest](assets/atlas.json).
   [build.rs](build.rs) validates it and generates the room list and Rust tables.
+- [Local server](server) delivers the installed game and regenerated [art book](tools/artbook.py).
 - [Menu screens](src/menu_view.rs) and [navigation](src/menu.rs) share selectable actions.
   The [release catalogue](releases.json) is [checked during compilation](src/releases.rs).
   [Campaign files](src/save.rs) preserve a simulation tick. [Save slots](src/slot.rs)
