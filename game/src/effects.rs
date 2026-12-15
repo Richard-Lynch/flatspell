@@ -329,7 +329,11 @@ impl Frame {
                 Effect::Strike => (melee::HIT, GOLD),
                 Effect::Pickup | Effect::Treasure | Effect::Spring => (magic::SHIMMER, GOLD),
             };
-            let age = u64::from(impact.age);
+            let age = if impact.kind == Effect::Strike {
+                s.flash_age(impact.age)
+            } else {
+                u64::from(impact.age)
+            };
             let width = impact.radius * 2.38;
             let slam = impact.kind == Effect::Slam;
             let height = if slam { width * 0.72 } else { width };

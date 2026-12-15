@@ -189,7 +189,7 @@ impl Frame {
                 62.,
             );
         }
-        self.person(art, s, g.player, true);
+        self.person(art, s, s.leader_for_display(), true);
         self.spells(art, s);
         self.foreground(art, s);
 

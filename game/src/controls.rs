@@ -9,7 +9,7 @@ use crate::{
     route,
 };
 use bevy::prelude::*;
-use flatspell::{Direction, Game, Input, Player, Status};
+use flatspell::{Direction, Game, Input, Player, Status, Swing};
 
 #[derive(Default)]
 struct Buttons {
@@ -58,6 +58,8 @@ pub struct Session {
     pub audio: crate::audio::Preferences,
     /// All fixed ticks since the last render, cleared once in PreUpdate.
     pub events: Vec<flatspell::GameEvent>,
+    new_swing: Option<Swing>,
+    frame_start: u64,
     pub replay: bool,
     pub inspecting: bool,
     pub boxes: bool,
@@ -86,6 +88,8 @@ impl Default for Session {
             menu: default(),
             audio: default(),
             events: default(),
+            new_swing: None,
+            frame_start: 0,
             replay: false,
             inspecting: false,
             boxes: false,
@@ -104,7 +108,36 @@ impl Default for Session {
 }
 
 impl Session {
+    fn begin_frame(&mut self) {
+        self.events.clear();
+        self.new_swing = None;
+        self.frame_start = self.game.tick;
+    }
+
+    /// On slow displays a whole swing can start and finish between two
+    /// pictures. Show the extended arm once, without extending contact.
+    pub(crate) fn leader_for_display(&self) -> Player {
+        let mut p = self.game.player;
+        if let Some(s) = self.new_swing
+            && p.swing.is_none_or(|s| s.age >= flatspell::STRIKE_TICKS)
+        {
+            p.swing = Some(Swing { age: 3, ..s });
+        }
+        p
+    }
+
+    pub(crate) fn flash_age(&self, age: u16) -> u64 {
+        let age = u64::from(age);
+        if age < self.game.tick.saturating_sub(self.frame_start) {
+            age.min(3)
+        } else {
+            age
+        }
+    }
+
     pub(crate) fn reset_view(&mut self) {
+        self.frame_start = self.game.tick;
+        self.new_swing = None;
         self.scroll = (self.game.player.x - 180.).clamp(0., self.game.room.width - WIDTH);
         self.animation = default();
         self.door_seen = None;
@@ -261,7 +294,11 @@ impl Session {
             self.replay = false;
         }
         let p = self.game.player;
+        if action.switch || p.slamming || p.slammed {
+            self.new_swing = None;
+        }
         if let Some(swing) = p.swing.filter(|s| s.age == 0) {
+            self.new_swing = Some(swing);
             info!(
                 "FLATSPELL melee={} direction={:?} recharge={} reserve={} tick={}",
                 NAMES[self.game.active],
@@ -391,7 +428,7 @@ pub fn sample(
 ) {
     use GamepadButton as Pad;
     use KeyCode::*;
-    session.events.clear();
+    session.begin_frame();
     let pad = pads.iter().next();
     let held = |b| pad.is_some_and(|p| p.pressed(b));
     let tap = |b| pad.is_some_and(|p| p.just_pressed(b));
@@ -878,6 +915,27 @@ mod tests {
         let tap = s.buttons.take();
         assert!(tap.crouch && tap.upcast);
         assert!(!s.buttons.take().crouch && !s.buttons.take().upcast);
+    }
+
+    #[test]
+    fn slow_frames_show_each_strike_once_without_extending_its_hit_window() {
+        for ticks in [1, 4, 6, 12, 15] {
+            let mut s = Session::default();
+            s.begin_frame();
+            s.buttons.swings.push_back(Direction::Up);
+            for _ in 0..ticks {
+                s.step();
+            }
+            let visible = s.leader_for_display().swing.unwrap();
+            assert_eq!(visible.direction, Direction::Up);
+            assert!(visible.age < flatspell::STRIKE_TICKS);
+            assert_eq!(s.game.player.strike_bounds().is_some(), ticks <= 5);
+            assert_eq!(s.game.player.swing.is_some(), ticks <= 12);
+            assert!(s.flash_age(ticks - 1) <= 3);
+            s.begin_frame();
+            assert_eq!(s.leader_for_display().swing, s.game.player.swing);
+            assert_eq!(s.flash_age(ticks - 1), u64::from(ticks - 1));
+        }
     }
 
     #[test]

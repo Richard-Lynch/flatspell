@@ -279,52 +279,86 @@ async function exercise(page, log, hiDpi) {
     assert.equal(events.length, 1, 'Expected one ' + cue + ' cue');
     log('Effect ' + JSON.stringify(events[0]));
   }
-  // The two arcs last just 200 ms. Tap while Chrome composites, then
-  // require fresh orange or mint pixels in the actual strike region. Read
-  // the spawn from the level so moving the entrance preserves the check.
+  // The full swing can finish before a screenshot request reaches Chrome.
+  // Read frames as the game canvas presents them. The browser clock, real
+  // controls and the WebGL context are left alone.
   async function strike(key, marker, cue, name, up) {
     const {spawn, floor} = JSON.parse(await readFile(new URL('../levels/kitchen.json', import.meta.url)));
-    const box = await canvas.boundingBox();
-    const idle = PNG.sync.read(await page.screenshot({ clip: box }));
-    await checkEffect(cue, () => press(key, marker));
-    for (let attempt = 0; attempt < 8; attempt++) {
-      await press(key, marker);
-      let capturing = true;
-      const tapping = (async () => {
-        while (capturing) {
-          await page.keyboard.press(key);
-          await delay(55);
-        }
-      })();
-      let png;
+    await canvas.evaluate(async (game, {spawn, floor, up}) => {
+      const [track] = game.captureStream().getVideoTracks();
+      const reader = new MediaStreamTrackProcessor({track}).readable.getReader();
+      const image = document.createElement('canvas');
+      image.width = game.width;
+      image.height = game.height;
+      const ctx = image.getContext('2d', {willReadFrequently:true});
+      const unit = image.width / 480;
+      const x = Math.floor((spawn + (up ? -14 : 18))*unit);
+      const y = Math.floor(image.height - (floor + (up ? 53 : 26))*unit);
+      const w = Math.ceil((up ? 28 : 20)*unit);
+      const h = Math.ceil((up ? 17 : 26)*unit);
+      const frame = async () => {
+        const {value} = await reader.read();
+        if (!value) return;
+        try { ctx.drawImage(value, 0, 0); }
+        finally { value.close(); }
+        return ctx.getImageData(x,y,w,h).data;
+      };
+      let idle, timer;
       try {
-        png = await page.screenshot({ clip: box, timeout: 10_000 });
+        const timeout = new Promise((_, reject) => {
+          timer = setTimeout(() => reject(new Error('No idle frame on the WebGL canvas')), 10_000);
+        });
+        idle = await Promise.race([frame(), timeout]);
+        if (!idle) throw new Error('Closed canvas stream');
+      } catch (err) {
+        track.stop();
+        await reader.cancel();
+        throw err;
       } finally {
-        capturing = false;
-        await tapping;
+        clearTimeout(timer);
       }
-      const {width, height, data} = PNG.sync.read(png);
-      const unit = width / 480;
-      let count = 0;
-      for (let y = 0; y < height; y++) {
-        const dy = (height-y)/unit - floor;
-        if (up ? dy < 36 || dy > 53 : dy < 0 || dy > 26) continue;
-        for (let x = Math.floor((spawn+(up?-14:18))*unit); x < (spawn+(up?14:38))*unit; x++) {
-          const i = (y*width+x)*4;
-          const r = data[i], g = data[i+1], b = data[i+2];
-          if (up ? g > 180 && b > 105 && r < g-55 : r > 215 && r > g+22 && b < 125) {
-            if (Math.abs(r-idle.data[i])+Math.abs(g-idle.data[i+1])+Math.abs(b-idle.data[i+2]) > 70) count++;
+      const result = {count:0, minimum:12*unit*unit};
+      const recording = (async () => {
+        while (true) {
+          const active = await frame();
+          if (!active) return;
+          let count = 0;
+          for (let i = 0; i < active.length; i += 4) {
+            const [r,g,b] = [active[i],active[i+1],active[i+2]];
+            const arc = up ? g>180 && b>105 && r<g-55 : r>215 && r>g+22 && b<125;
+            if (arc && Math.abs(r-idle[i])+Math.abs(g-idle[i+1])+Math.abs(b-idle[i+2])>70) count++;
+          }
+          if (count > result.count) {
+            result.count = count;
+            result.png = image.toDataURL().split(',')[1];
           }
         }
+      })();
+      window.strikeFrame = async stop => {
+        if (!stop) return result.count > result.minimum;
+        track.stop();
+        await reader.cancel();
+        await recording;
+        delete window.strikeFrame;
+        return result;
+      };
+    }, {spawn, floor, up});
+    let result;
+    try {
+      await checkEffect(cue, () => press(key, marker));
+      for (let i=0; i<4; i++) {
+        await delay(550);
+        if (await page.evaluate(() => window.strikeFrame(false))) break;
+        if (i < 3) await press(key, marker);
       }
-      if (count > 12*unit*unit) {
-        await writeFile(join(logs, 'web-'+name+'.png'), png);
-        log(name+' strike painted '+count+' matching pixels');
-        return;
-      }
+    } finally {
+      result = await page.evaluate(() => window.strikeFrame(true));
     }
-    throw new Error('Missing arc for '+marker);
+    assert(result.count > result.minimum, 'Missing arc for '+marker+' ('+result.count+' matching pixels)');
+    await writeFile(join(logs,'web-'+name+'.png'), Buffer.from(result.png,'base64'));
+    log(name+' painted '+result.count+' matching pixels');
   }
+
   await checkEffect('Jump', null, 'KeyW');
   await checkEffect('DieReady', () => checkEffect('Die', () => press('Space', 'attack')));
   await press('KeyR','room=Kitchen');

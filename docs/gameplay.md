@@ -54,6 +54,8 @@ Each tap immediately restarts the 12-tick swing. Holding the button gives
 one strike. The first five ticks can hit. Press F4 to see the gold outline
 while contact is active. Turning after a tap preserves the swing direction.
 Changing leaders cancels the swing. Pausing freezes the swing and both timers.
+If a slow frame spans a whole strike, the renderer still shows its arc and
+any contact flash once. Damage and saves use the actual simulation tick.
 
 Read the long meter under the hearts for the current spell and the short
 one for your partner. The die is Richie's and the flower is Iulia's. A full
