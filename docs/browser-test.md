@@ -35,7 +35,9 @@ The gameplay checks start at 1200 × 675 and the compact menu checks use
    stray actions and sounds. Return to the title without creating a save.
    Use Space to start [the opening](story.md). Check the speaker text,
    pause and resume, switch between still shots and animation, toggle audio
-   and hold jump and cast through the handoff. Inspect `logs/web-intro-*.png`
+   and advance with Enter, Space and a simulated standard gamepad. Hold
+   jump and cast through the handoff. Compare each shot above the
+   captions, check the tick-zero save, then inspect `logs/web-intro-*.png`
    and `logs/web-bedroom.png` and confirm a live WebGL 2 context.
 2. In the Kitchen, verify both recharge sounds from the output of the mixer.
    Tap J for [Richie's strike](web-strike.png) and I for [Iulia's rising
@@ -66,7 +68,8 @@ The gameplay checks start at 1200 × 675 and the compact menu checks use
 6. Reload at 480 × 270 with the saved campaign and backup. Open Release notes,
    check the compact frame and return to the title. With browser audio disabled
    and reduced motion requested, choose Watch intro, check the still default,
-   skip back to the title and compare both slots byte for byte.
+   compare two still frames, pause and resume with the pointer, then
+   advance, skip back to the title and compare both slots byte for byte.
 7. Launch Chrome again with the Lite profile and a 960 × 540 viewport at
    double pixel density. Check that the physical canvas and WebGL drawing
    buffer both measure 1920 × 1080. Click **Choose room** and inspect

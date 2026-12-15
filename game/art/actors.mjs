@@ -5,6 +5,8 @@ import { sample } from './motion.mjs';
 import { magic } from './magic.mjs';
 import { melee, swingPose } from './melee.mjs';
 import { objectArt } from './objects.mjs';
+import { skyTiles } from './sky.mjs';
+import { sleepoverTiles } from './sleepover.mjs';
 const ink = '#251532';
 const cream = '#fffae4';
 const path = (d, fill, weight = 1.15, stroke = ink) =>
@@ -249,13 +251,20 @@ function wisp(t) {
     +face+line('M-8 5Q-3 7 8 5','#ffc479',1.3)+oval(15,-11+lean,1.2,1.6,'#ffb05f',.45));
 }
 
+const [awake, dozy, asleep, clock, soft, melted] = skyTiles();
+const [pillow, blanket, tucked, left, right] = sleepoverTiles();
+const bedtime = {
+  moon:[awake,dozy,asleep], melt:[clock,soft,melted],
+  quilt:[pillow,blanket,tucked], waddle:[left,right],
+};
 const frames = new Map();
 for (const actor of atlas.actors) {
   for (const {name,frames:keys} of actor.clips) {
     keys.forEach((key,i) => {
       frames.set(key, () => {
         if (actor.role === 'effect') {
-          const picture = actor.id==='melee' ? melee(name,i)
+          const picture = actor.id==='bedtime' ? bedtime[name][i]
+            : actor.id==='melee' ? melee(name,i)
             : actor.id==='magic' ? magic(name,i,keys.length) : objectArt(actor.id,name,i,keys.length);
           return group('translate(-24 0) scale(.75)',picture);
         }

@@ -63,6 +63,7 @@ fn check(
     mut s: ResMut<Session>,
     proof: Res<Proof>,
     mut exit: MessageWriter<AppExit>,
+    mut readback: super::readback::Readback,
 ) {
     let (hero, direction, label) = match proof.frame {
         10 => {
@@ -81,14 +82,16 @@ fn check(
             (1, Direction::Up, "strike-up")
         }
         57 => (1, Direction::Down, "strike-down"),
-        86 => {
+        86.. => {
             assert_eq!(
                 (s.game.player.cooldown, s.game.player.reserve_cooldown),
                 (0, 0)
             );
             assert!(s.game.player.swing.is_none());
-            info!("FLATSPELL melee verified");
-            exit.write(AppExit::Success);
+            if readback.ready() {
+                info!("FLATSPELL melee verified");
+                exit.write(AppExit::Success);
+            }
             return;
         }
         _ => return,

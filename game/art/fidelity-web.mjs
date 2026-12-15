@@ -316,7 +316,10 @@ async function inspect(browser, width, dpr) {
     await click(365, 141, 'menu=Controls');
     await shot('controls');
     await key('Escape', 'menu=Title');
-    await click(365, 201, 'intro=1/6');
+    // A historical site can carry a different edit of the opening.
+    const count = process.env.FIDELITY_SITE ? ''
+      : JSON.parse(await readFile(join(root,'game/opening.json'),'utf8')).beats.length;
+    await click(365, 201, 'intro=1/' + count);
     await shot('intro');
     await key('Escape', 'playing=Bedroom');
     await shot('bedroom');

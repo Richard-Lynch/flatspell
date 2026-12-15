@@ -38,15 +38,16 @@ panel and scroll inside the full-resolution view.
 | [outline.mjs](../game/art/outline.mjs) | Thin character and enemy edge highlights baked into each sheet |
 | [magic.mjs](../game/art/magic.mjs) | Tumble the die, draw the comet and animate the seven spell clips |
 | [melee.mjs](../game/art/melee.mjs) | Pose each strike, trace the orange and mint arcs and draw the contact spark |
+| [sky.mjs](../game/art/sky.mjs) and [sleepover.mjs](../game/art/sleepover.mjs) | [Opening](story.md) moon, alarm, quilt and duck |
 | [objects.mjs](../game/art/objects.mjs) | Treasure, doors, hazards, mushroom springs and small visitors |
 | [effects.rs](../game/src/effects.rs) | Align effects to impacts, rotate missiles and react to a passing player |
 | [props.mjs](../game/art/props.mjs) and [rooms.mjs](../game/art/rooms.mjs) | [Furniture, objects and backgrounds](scenery.md) |
 | [animation.rs](../game/src/animation.rs) | Switch poses on movement, cast, injury, landing, pickups and idle reactions |
 
 Each player has 157 drawings across 18 clips. The dust bunny and moth have
-eight drawings each, the wisp has ten and Buddy has 48. The other 367
-drawings cover magic, melee, treasure, fixtures and visitors. The whole book has
-755 animated frames in 81 clips, 51 static tiles and 50 background panels.
+eight drawings each, the wisp has ten and Buddy has 48. The other 378
+drawings cover magic, melee, treasure, fixtures, visitors and the opening.
+The whole book has 766 animated frames in 85 clips, 51 static tiles and 50 background panels.
 Layout and timing come from the manifest and these counts can change.
 [The client](../game/src/atlas.rs) checks at compile time that all six hero
 swings and three effects play once and last exactly `SWING_TICKS`. Change

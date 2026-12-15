@@ -11,9 +11,17 @@ pub struct Intro {
     pub preview: bool,
     pub paused: bool,
     pub still: bool,
+    /// Ticks left on the short star wipe as the player takes control.
+    pub arrival: u8,
 }
 
 impl Intro {
+    pub const WIPE_TICKS: u8 = 26;
+
+    pub fn curtain(&self) -> f32 {
+        f32::from(self.arrival) / f32::from(Self::WIPE_TICKS)
+    }
+
     pub fn current(&self) -> &'static Beat {
         &script().beats[self.beat]
     }
@@ -102,7 +110,11 @@ impl Session {
                     self.menu.focus = focus.min(self.menu.buttons().len() - 1);
                 } else {
                     info!("FLATSPELL intro_end=play");
+                    let curtain = !scene.still && action == Action::NextLine;
                     self.play(self.game.clone(), false);
+                    if curtain {
+                        self.menu.intro.arrival = Intro::WIPE_TICKS;
+                    }
                 }
             }
             _ => unreachable!("Unexpected opening action"),

@@ -100,7 +100,7 @@ def talk(exe, prefix):
 
 def opening(exe, prefix):
     count = len(json.loads((ROOT / "game/opening.json").read_bytes())["beats"])
-    labels = ("intro", "intro-small", "intro-stars", "intro-play")
+    labels = [f"intro-{n}" for n in range(1, count + 1)] + ["intro-play"]
     with scene(exe, prefix, "opening", labels) as (work, log, transcript):
         for marker in (
             f"intro=1/{count}", "intro_paused=true", "intro_paused=false",
@@ -234,4 +234,7 @@ def packaged():
 
 
 if __name__ == "__main__":
-    {"native": native, "packaged": packaged, "fidelity": fidelity, "climbs": climbs}[sys.argv[1]]()
+    {
+        "native": native, "packaged": packaged, "fidelity": fidelity, "climbs": climbs,
+        "intro": lambda: opening(ROOT / "data/target/debug/flatspell", "native"),
+    }[sys.argv[1]]()

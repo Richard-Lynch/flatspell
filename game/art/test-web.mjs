@@ -41,12 +41,12 @@ const server = createServer(async (req, res) => {
 
 // Sample the composited canvas. Reading WebGL's back buffer after presentation
 // can return zeroes even when the player sees a fully rendered scene.
-function measure(png, previous) {
+function measure(png, previous, fraction = 1) {
   const { width, height, data } = PNG.sync.read(png);
   const colours = new Set();
   let changed = 0;
   let sampled = 0;
-  for (let y = 0; y < height; y += 8) {
+  for (let y = 0; y < height * fraction; y += 8) {
     for (let x = 0; x < width; x += 8) {
       const i = 4 * (x + y * width);
       const [r, g, b] = [data[i], data[i + 1], data[i + 2]];
@@ -92,7 +92,9 @@ async function checkTextWidths(page, history, dialogue, beats) {
     const rowsFit = (text, size, width) => Array.isArray(text) && text.length > 0 && text.length <= 2
       && text.every(row => row.trim() && !/[\r\n]/.test(row) && fits(row, size, width));
     for (const { id, line } of beats) {
-      if (!rowsFit(line.text, 11.8, 334)) problems.push('Intro ' + id + ' ' + JSON.stringify(line.text));
+      if (!fits(line.speaker, 14, 94) || !rowsFit(line.text, 11.8, 334)) {
+        problems.push('Intro ' + id + ' ' + JSON.stringify(line));
+      }
     }
     for (const scene of dialogue) {
       for (const [index, { speaker, text }] of scene.lines.entries()) {
@@ -109,6 +111,45 @@ async function checkTextWidths(page, history, dialogue, beats) {
     return problems;
   }, {font, history, dialogue, beats});
   assert.deepEqual(overflow, [], 'Check the title label, release notes, intro and dialogue layout');
+}
+
+// Drive the real WebGL gamepad adapter. Install the pad only in this
+// Playwright tab. Each getGamepads call returns a fresh button snapshot.
+async function virtualPad(page, frames) {
+  await page.evaluate(() => {
+    window.heldButton = -1;
+    Object.defineProperty(navigator, 'getGamepads', {
+      configurable: true,
+      value() {
+        return [{
+          connected: true, index: 0, id: 'Preview pad', mapping: 'standard',
+          timestamp: performance.now(), axes: [0, 0, 0, 0],
+          buttons: Array.from({ length: 17 }, (_, i) => {
+            const pressed = window.heldButton === i;
+            return { pressed, touched: pressed, value: Number(pressed) };
+          }),
+        }];
+      },
+    });
+  });
+  await frames();
+  async function button(index) {
+    await page.evaluate(i => { window.heldButton = i; }, index);
+    await frames();
+  }
+  return {
+    async tap(index) {
+      await button(index);
+      await button(-1);
+    },
+    async remove() {
+      await page.evaluate(() => {
+        delete navigator.getGamepads;
+        delete window.heldButton;
+      });
+      await frames();
+    },
+  };
 }
 
 async function exercise(page, log, hiDpi) {
@@ -170,13 +211,13 @@ async function exercise(page, log, hiDpi) {
   }
 
   const canvas = page.locator('canvas#game');
-  async function capture(name, previous, minimumChange = .1) {
+  async function capture(name, previous, minimumChange = .1, fraction = 1) {
     const end = Math.min(deadline, Date.now() + 20_000);
     let details;
     do {
       if (error) throw error;
       const png = await canvas.screenshot({ timeout: 10_000 });
-      const frame = measure(png, previous);
+      const frame = measure(png, previous, fraction);
       if (hiDpi) assert.deepEqual([frame.width, frame.height], [1920, 1080], 'Wrong physical screenshot size');
       details = `${frame.width}×${frame.height}, ${frame.colours} colours`;
       if (previous) details += `, ${(frame.changed * 100).toFixed(1)}% changed`;
@@ -289,7 +330,9 @@ async function exercise(page, log, hiDpi) {
   const history = JSON.parse(await readFile(new URL('../releases.json',import.meta.url),'utf8'));
   const dialogue = JSON.parse(await readFile(new URL('../dialogue.json', import.meta.url), 'utf8'));
   const { beats } = JSON.parse(await readFile(new URL('../opening.json', import.meta.url), 'utf8'));
-  assert.equal(beats.length, 6);
+  for (const kind of ['bedside', 'snooze', 'melt', 'tiny', 'duck', 'stars']) {
+    assert(beats.some(b => b.shot === kind), 'Missing opening shot ' + kind);
+  }
   await checkTextWidths(page, history, dialogue, beats);
   const label = n => `release=${n} version=${history[n-1].version}`;
   await click(397,13,label(history.length));
@@ -582,7 +625,11 @@ async function exercise(page, log, hiDpi) {
   assert.equal(await current(), null, 'Practice must not create a campaign');
   assert(!markers.some(m => m.includes('FLATSPELL intro=')), 'Intro started before New game');
 
-  const beat = n => `intro=${n}/${beats.length}`;
+  const beat = (n, preview = false, still = false) =>
+    `intro=${n}/${beats.length} shot=${beats[n-1].id} preview=${preview} still=${still}`;
+  // The top of the frame contains only the illustration. A caption change
+  // or moving the button focus cannot satisfy the visual comparison.
+  const picture = .60;
   async function newGame() {
     const start = markers.length;
     const shown = () => markers.slice(start).filter(m => m.includes('FLATSPELL intro='));
@@ -590,12 +637,15 @@ async function exercise(page, log, hiDpi) {
     async function shot(n) {
       // The animation settles, but only the reader can advance the text.
       await delay(50 + Math.ceil(1000 * beats[n-1].ticks / 60));
-      previous = await capture('intro-' + n, previous, .025);
+      await frames();
+      previous = await capture('intro-' + n, previous, .025, picture);
       assert.equal(shown().length, n, 'Intro advanced without a fresh press');
     }
     await sound('paused');
     const clock = (await readMusic()).time;
     await holdSpace(beat(1), () => shot(1));
+    const firstSave = await current();
+    assert.equal(JSON.parse(firstSave).state.tick, 0);
     await press('KeyP', 'intro_paused=true');
     await press('Enter', 'intro_paused=false');
     await press('KeyR', 'intro_still=true');
@@ -605,16 +655,35 @@ async function exercise(page, log, hiDpi) {
     await press('KeyM', 'audio music=true effects=true');
     await press('KeyN', 'audio music=true effects=false');
     assert.equal(shown().length, 1, 'Intro controls advanced the scene');
-    for (let n = 2; n <= beats.length; n++) {
-      await press(n % 2 ? 'Space' : 'Enter', beat(n));
-      if (['tiny', 'stars'].includes(beats[n-1].shot)) await shot(n);
+    const pad = await virtualPad(page, frames);
+    try {
+      for (let n = 2; n <= beats.length; n++) {
+        if (n % 3 === 0) {
+          const before = markers.length;
+          await pad.tap(0); // South on a standard pad
+          await expect(beat(n), before, Date.now() + 20_000);
+        } else {
+          await press(n % 2 ? 'Space' : 'Enter', beat(n));
+        }
+        // Extra lines may hold the same illustration.
+        if (beats[n-1].shot !== beats[n-2].shot) await shot(n);
+      }
+    } finally {
+      await pad.remove();
     }
+    assert.equal(shown().length, beats.length, 'Expected each opening line exactly once');
+    assert.equal(await current(), firstSave, 'The opening changed the initial checkpoint');
+    assert.equal(await backup(), null, 'The opening created a backup');
     assert.equal((await readMusic()).time, clock, 'Music progressed during the intro');
     assert(!markers.slice(start).some(m => m.includes('FLATSPELL playing=')), 'Early gameplay');
     await dismiss('intro_end=play', async next => {
       await expect('playing=Bedroom practice=false', next, Date.now() + 20_000);
       await sound('playing');
     });
+    // The handoff is already playable. Let the 26-tick visual blend clear
+    // before taking the Bedroom reference used later in the replay.
+    await delay(500);
+    await frames();
     const bedroom = await capture('bedroom', previous);
     assert(!markers.slice(start).some(m => /FLATSPELL (attack|jump|upcast)\b/.test(m)),
       'Intro input leaked into gameplay');
@@ -1019,6 +1088,7 @@ async function exercise(page, log, hiDpi) {
     assert.equal(frame.width, 480);
     assert.equal(frame.height, 270);
     assert(frame.colours > 45, 'Missing small ' + name + ' frame');
+    return frame.data;
   }
   await checkTitleFooter(480);
   await click(397,13,label(history.length));
@@ -1026,13 +1096,24 @@ async function exercise(page, log, hiDpi) {
   await press('Escape','menu=Title');
   assert.equal(await current(),checkpoint,'Release notes changed the campaign');
   assert.equal(await backup(),restored,'Release notes changed the backup');
-  await click(104, 35, beat(1));
-  await compact('intro');
+  const preview = markers.length;
+  await click(104, 35, beat(1, true, true));
+  const still = await compact('intro');
+  await frames();
+  assert(measure(await canvas.screenshot(), still, picture).changed < .001,
+    'Reduced-motion preview kept animating');
   // The first toggle turns off the browser's reduced-motion default.
   await press('KeyR', 'intro_still=false');
   await press('KeyR', 'intro_still=true');
+  // The first Next resumes on the same line. The second advances once.
+  await click(178, 18, 'intro_paused=true');
+  await click(398, 18, 'intro_paused=false');
+  await click(398, 18, beat(2, true, true));
+  assert.equal(markers.slice(preview).filter(m => m.includes('FLATSPELL intro=')).length, 2);
   const skipped = await press('Escape', 'intro_end=title');
   await expect('menu=Title', skipped, Date.now() + 20_000);
+  assert(!markers.slice(preview).some(m => /FLATSPELL (playing=|attack\b|jump\b|upcast\b)/.test(m)),
+    'Watch intro entered gameplay');
   assert.equal(await current(), checkpoint, 'Watching the intro changed the campaign');
   assert.equal(await backup(), restored, 'Watching the intro changed the backup');
   await click(365, 216, 'playing=Bedroom practice=false');

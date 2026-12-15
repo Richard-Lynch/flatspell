@@ -145,6 +145,11 @@ smoke-web: ## exercise the current static site without rebuilding
 	cd game && cargo run --locked --no-default-features --target-dir ../data/sim --example exchange -- verify
 verify: check test-deploy test-native test-gallery test-web test-remote ## all checks including both GPU runs
 	$(MAKE) check-climbs
+HOST_TARGETS += preview-intro
+.PHONY: preview-intro
+preview-intro: build ## replay the opening alone and assemble its storyboard in logs/intro-board.png
+	python3 game/tools/smoke.py intro
+	cd game/art && node preview-intro.mjs
 HOST_TARGETS += preview-rooms
 .PHONY: preview-rooms
 preview-rooms: ## publish the five-room picker, new rooms and ending after test-native and test-web

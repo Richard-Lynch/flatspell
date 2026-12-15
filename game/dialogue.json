@@ -2,9 +2,9 @@
   {
     "room": "Bedroom",
     "lines": [
-      { "speaker": "Iulia", "text": ["When we said friends with benefits,", "I had one very specific perk in mind."] },
+      { "speaker": "Iulia", "text": ["Before I get you out of that shirt,", "you promised me something."] },
       { "speaker": "Richie", "text": ["I know. I’m still making you pancakes."] },
-      { "speaker": "Iulia", "text": ["Good. I’ve picked out a blueberry."] },
+      { "speaker": "Iulia", "text": ["Oh, that too.", "I’ve picked out a blueberry."] },
       { "speaker": "Richie", "text": ["How big?"] },
       { "speaker": "Iulia", "text": ["It’s got a shady side."] }
     ]
@@ -35,7 +35,9 @@
       { "speaker": "Iulia", "text": ["We came all this way for one grain?"] },
       { "speaker": "Richie", "text": ["I’m making risotto."] },
       { "speaker": "Iulia", "text": ["Right. I’ll go grate the cheese."] },
-      { "speaker": "Richie", "text": ["Take a rope."] }
+      { "speaker": "Richie", "text": ["Take a rope."] },
+      { "speaker": "Iulia", "text": ["I’ve got other plans for that rope."] },
+      { "speaker": "Richie", "text": ["Right. We can skip the cheese."] }
     ]
   },
   {
@@ -45,7 +47,10 @@
       { "speaker": "Richie", "text": ["I tell him my coding problems."] },
       { "speaker": "Iulia", "text": ["What does he tell you?"] },
       { "speaker": "Richie", "text": ["Usually I figure it out halfway through."] },
-      { "speaker": "Iulia", "text": ["Can he take the next one about servers?"] }
+      { "speaker": "Iulia", "text": ["Can he take the next one about servers?"] },
+      { "speaker": "Richie", "text": ["Sure. What do you want to talk about?"] },
+      { "speaker": "Iulia", "text": ["How fast you can get undressed."] },
+      { "speaker": "Richie", "text": ["Start the timer."] }
     ]
   },
   {
@@ -64,7 +69,9 @@
       { "speaker": "Richie", "text": ["Then why is that our alarm clock?"] },
       { "speaker": "Iulia", "text": ["I hit snooze."] },
       { "speaker": "Richie", "text": ["How long did you set it for?"] },
-      { "speaker": "Iulia", "text": ["Five rooms."] }
+      { "speaker": "Iulia", "text": ["Five rooms."] },
+      { "speaker": "Richie", "text": ["How many mushrooms did you count?"] },
+      { "speaker": "Iulia", "text": ["Two. Then they counted us."] }
     ]
   },
   {
@@ -73,7 +80,11 @@
       { "speaker": "Richie", "text": ["The turntable's playing backwards."] },
       { "speaker": "Iulia", "text": ["Finally. I can do the second verse."] },
       { "speaker": "Richie", "text": ["You know this dance backwards?"] },
-      { "speaker": "Iulia", "text": ["Only backwards."] }
+      { "speaker": "Iulia", "text": ["Only backwards."] },
+      { "speaker": "Richie", "text": ["Is the record on molly?"] },
+      { "speaker": "Iulia", "text": ["Why?"] },
+      { "speaker": "Richie", "text": ["It keeps telling the needle it loves it."] },
+      { "speaker": "Iulia", "text": ["Stop eavesdropping. Hands on my hips."] }
     ]
   },
   {
@@ -82,15 +93,23 @@
       { "speaker": "Iulia", "text": ["Is that a dumpling in orbit?"] },
       { "speaker": "Richie", "text": ["Steamed. Six minutes, then turn it."] },
       { "speaker": "Iulia", "text": ["How?"] },
-      { "speaker": "Richie", "text": ["Wait half a revolution."] }
+      { "speaker": "Richie", "text": ["Wait half a revolution."] },
+      { "speaker": "Iulia", "text": ["Hang on. Is that cocaine?"] },
+      { "speaker": "Richie", "text": ["Icing sugar."] },
+      { "speaker": "Iulia", "text": ["Then why’s the whisk doing laps?"] },
+      { "speaker": "Richie", "text": ["It’s a whisk. It’s been training", "its whole life for this."] }
     ]
   },
   {
     "room": "Lagoon",
     "lines": [
-      { "speaker": "Richie", "text": ["That duck's been floating upside down", "for an hour."] },
-      { "speaker": "Iulia", "text": ["We're the ones on the ceiling."] },
-      { "speaker": "Richie", "text": ["That explains my hair."] }
+      { "speaker": "Richie", "text": ["That duck’s been floating upside down", "for an hour."] },
+      { "speaker": "Iulia", "text": ["It’s us. We’re on the ceiling."] },
+      { "speaker": "Richie", "text": ["That explains my hair."] },
+      { "speaker": "Iulia", "text": ["And the bath?"] },
+      { "speaker": "Richie", "text": ["The bath’s on ketamine."] },
+      { "speaker": "Iulia", "text": ["How can you tell?"] },
+      { "speaker": "Richie", "text": ["It just asked me to hold its water."] }
     ]
   },
   {
@@ -99,8 +118,12 @@
       { "speaker": "Iulia", "text": ["The moon's growing out of a flowerpot."] },
       { "speaker": "Richie", "text": ["That was supposed to be basil."] },
       { "speaker": "Iulia", "text": ["Keep the seeds."] },
-      { "speaker": "Richie", "text": ["You want to do this again?"] },
-      { "speaker": "Iulia", "text": ["Obviously."] }
+      { "speaker": "Richie", "text": ["One last wish?"] },
+      { "speaker": "Iulia", "text": ["You. Me. Bed. No clothes."] },
+      { "speaker": "Richie", "text": ["I wished for a ladder."] },
+      { "speaker": "Iulia", "text": ["A ladder?"] },
+      { "speaker": "Richie", "text": ["You said I missed a spot."] },
+      { "speaker": "Iulia", "text": ["Oh, you gorgeous bastard. Get up here."] }
     ]
   }
 ]

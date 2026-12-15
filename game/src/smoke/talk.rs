@@ -59,6 +59,7 @@ fn check(
     mut s: ResMut<Session>,
     proof: Res<Proof>,
     mut exit: MessageWriter<AppExit>,
+    mut readback: super::readback::Readback,
 ) {
     let frame = proof.frame;
     if frame == 10 {
@@ -107,10 +108,10 @@ fn check(
     } else {
         assert_eq!(s.menu.page, Some(Page::Pause));
         assert_eq!(g.tick, proof.frozen);
-        assert!(frame < 180, "timed out waiting for dialogue captures");
-        if frame >= 112
-            && let [Some(first), Some(next)] = &proof.pictures
-        {
+        if frame >= 112 && readback.ready() {
+            let [Some(first), Some(next)] = &proof.pictures else {
+                panic!("missing dialogue capture");
+            };
             compare(first, next);
             info!("FLATSPELL dialogue verified");
             exit.write(AppExit::Success);

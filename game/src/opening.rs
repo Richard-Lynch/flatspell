@@ -34,9 +34,13 @@ pub struct Beat {
 #[serde(rename_all = "snake_case")]
 pub enum Shot {
     Bedside,
+    Snooze,
+    Melt,
     Roll,
     Wish,
     Tiny,
+    Duck,
+    Ceiling,
     Kitchen,
     Stars,
 }
@@ -111,7 +115,7 @@ mod tests {
         let valid: serde_json::Value = serde_json::from_str(story).unwrap();
         for (field, value) in [
             ("id", valid["beats"][1]["id"].clone()),
-            ("shot", "ceiling".into()),
+            ("shot", "wardrobe".into()),
             ("poses", serde_json::json!(["dance", "wave"])),
             ("ticks", 0.into()),
             (

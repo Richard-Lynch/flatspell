@@ -173,6 +173,7 @@ impl Session {
     pub(crate) fn reset_view(&mut self) {
         self.frame_start = self.game.tick;
         self.new_swing = None;
+        self.menu.intro.arrival = 0;
         self.lift = self.view_goal();
         self.scroll = (self.game.player.x - 180.).clamp(0., self.game.room.width - WIDTH);
         self.door_seen = None;
@@ -309,6 +310,7 @@ impl Session {
             return;
         }
         self.single_step = false;
+        self.menu.intro.arrival = self.menu.intro.arrival.saturating_sub(1);
         let previous = if self.replay { self.obstacle() } else { None };
         let action = if self.replay {
             route::input(&self.game)
@@ -760,7 +762,7 @@ mod tests {
             app.world().resource::<Session>().menu.page,
             Some(Page::Intro)
         );
-        for _ in 0..6 {
+        for _ in &crate::opening::script().beats {
             key(&mut app, Space);
         }
         app.world_mut()
@@ -1570,6 +1572,37 @@ mod tests {
         talk_press(&mut app, &[ShiftRight, F8], &[]);
         assert!(!app.world().resource::<Session>().replay);
         assert_eq!(tick(&app), at + 7);
+    }
+
+    #[test]
+    fn opening_wipe_follows_only_a_completed_animated_new_game() {
+        use crate::menu::Action::*;
+        for (still, finish) in [(false, NextLine), (true, NextLine), (false, Back)] {
+            let mut s = title();
+            s.menu.intro.still = still;
+            s.choose(Start);
+            while !s.menu.intro.finished() {
+                s.choose(NextLine);
+            }
+            s.choose(finish);
+            assert_eq!(s.game.tick, 0);
+            let intro = &s.menu.intro;
+            if still || finish == Back {
+                assert_eq!(intro.curtain(), 0.);
+                continue;
+            }
+            assert_eq!(intro.curtain(), 1.);
+            let length = intro.arrival;
+            s.menu.open(Page::Pause);
+            s.step();
+            assert_eq!(s.menu.intro.curtain(), 1.);
+            s.menu.close();
+            for _ in 0..length {
+                s.step();
+            }
+            assert_eq!(s.menu.intro.curtain(), 0.);
+            assert_eq!(s.game.tick, u64::from(length));
+        }
     }
 
     #[test]

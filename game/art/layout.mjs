@@ -53,6 +53,9 @@ export const characters = [
     firefly:regular(8,5), leaf:regular(10,7), duck:regular(10,8), page:regular(10,6),
     sprout:regular(8,8), sprig:regular(8,7),
   } },
+  { id:'bedtime', name:'Five more minutes', role:'effect', actions:{
+    moon:[20,8,28], melt:[14,14,26], quilt:[14,16,24], waddle:[9,9],
+  } },
 ];
 export const propNames = [
   'floor','books','box','cushion','table','shelf','top','side',
@@ -76,7 +79,7 @@ export const panels = scenes.map(room =>
 export const groups = [
   ...['richie','iulia'].map(name => ({name,actors:[name],...drawing.players})),
   {name:'pests',actors:['bunny','moth'],...drawing.pests},
-  ...['wisp','brush-buddy','magic','melee','loot','fixtures','ambient'].map(name =>
+  ...['wisp','brush-buddy','magic','melee','loot','fixtures','ambient','bedtime'].map(name =>
     ({name,actors:[name],...drawing[name]})),
 ];
 
@@ -84,7 +87,7 @@ export const groups = [
 // rest before repeating so rapid moves can be watched individually.
 const loops = new Set(['idle','run','cling','fly','sleep','float','crouch','sneak','flicker',
   'roll','missile','dive','nug','star','heart','magnet','chest',
-  'sealed','portal','spill','steam','arc','faucet','droplet','cascade','splash','conduit','rail-spark','cap','firefly','leaf','duck','page','sprout','sprig']);
+  'sealed','portal','spill','steam','arc','faucet','droplet','cascade','splash','conduit','rail-spark','cap','firefly','leaf','duck','page','sprout','sprig','waddle']);
 const sequence = (id, action, ticks) => ({
   looping:loops.has(action) || (id==='bunny' && action==='hop'),
   name:action, ticks, frames:ticks.map((_,i) => `${id}-${action}-${i+1}`),
