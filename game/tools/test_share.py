@@ -132,7 +132,7 @@ class ShareTests(TestCase):
             for name in TYPES:
                 prefix = b"\0asm\x01\0\0\0" if name.endswith(".wasm") else b""
                 if name == "index.html":
-                    prefix = b'<link href="data:image/png;base64,cG5n">'
+                    prefix = b'<link rel="icon" href="data:image/png;base64,cG5n">'
                 (destination / name).write_bytes(prefix + label.encode())
 
         def candidate(label):

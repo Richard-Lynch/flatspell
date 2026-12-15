@@ -918,7 +918,11 @@ async function exercise(page, log, hiDpi) {
   assert.equal(counts.Unlock, rooms.length);
   assert.equal(counts.Swap, rooms.length);
   assert.equal(counts.Buddy, 1);
-  for (const cue of ['Star','Unlock','Jump','Swap','Buddy','Die','Missile','Slam','Nug','Spring']) {
+  // The only join chirp may play entirely during the Lounge screenshot.
+  const buddy = cues.find(e => e.cue === 'Buddy');
+  log('Buddy join ' + JSON.stringify(buddy));
+  assert(buddy.renderRms > .0001, 'No audio signal for Buddy');
+  for (const cue of ['Star','Unlock','Jump','Swap','Die','Missile','Slam','Nug','Spring']) {
     assert(cues.some(e => e.cue === cue && e.rms > .0001), 'No audio signal for ' + cue);
   }
   assert.equal((await readMusic()).starts, 1, 'Replay restarted the score');

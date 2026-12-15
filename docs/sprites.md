@@ -151,6 +151,11 @@ relative to the feet in world units, with positive Y up and facing right.
 Both leads still use the same collision dimensions in this release.
 A taller haircut or a wider flourish changes only the ink bounds.
 
+The studies are embedded in the book so they also work offline. Packaging
+checks the book’s icon link separately from those images and compares it
+with the 32 px star in the Mac app. Run `make test-deploy` to check missing,
+duplicate and mismatched icons alongside the rollback tests.
+
 Richie has a die on his black tee, a full moustache that overlaps his beard
 and lifts as he speaks and a loop of leather that follows his wrist on the ember strike.
 Iulia's checked skirt fans out with her turn. Look for mint nails at the

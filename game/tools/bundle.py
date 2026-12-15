@@ -2,6 +2,7 @@
 from base64 import b64encode
 from contextlib import contextmanager
 from hashlib import sha256
+from html.parser import HTMLParser
 import json
 import os
 import plistlib
@@ -66,8 +67,26 @@ def native():
     print(f"Native build in {BUNDLE}")
 
 
+class TabIcons(HTMLParser):
+    """The book embeds PNG studies as well as the star in the page header."""
+
+    def __init__(self):
+        super().__init__()
+        self.links = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "link":
+            link = dict(attrs)
+            if "icon" in (link.get("rel") or "").lower().split():
+                self.links.append(link.get("href") or "")
+
+
 def verify_icon(html, icon):
-    if html.count(b"data:image/png;base64,") != 1:
+    icons = TabIcons()
+    icons.feed(html.decode("utf-8"))
+    icons.close()
+    prefix = "data:image/png;base64,"
+    if len(icons.links) != 1 or not icons.links[0].startswith(prefix) or icons.links[0] == prefix:
         raise ValueError("Missing or duplicate tab icon")
     if icon is None:
         return
@@ -79,7 +98,7 @@ def verify_icon(html, icon):
         if size <= 8 or i + size > len(data):
             break
         if data[i:i+4] == b"icp5":
-            if b"data:image/png;base64," + b64encode(data[i+8:i+size]) + b'"' in html:
+            if icons.links[0] == prefix + b64encode(data[i+8:i+size]).decode("ascii"):
                 return
             break
         i += size
