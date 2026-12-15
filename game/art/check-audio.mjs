@@ -10,11 +10,42 @@ export async function observeAudio(page, log) {
     const names = ['Jump', 'Die', 'Missile', 'Slam', 'Spring', 'Nug', 'Star',
       'Heal', 'Treasure', 'Hurt', 'Unlock', 'Swap', 'Buddy',
       'Paint', 'Ribbon', 'Strike', 'DieReady', 'MissileReady'];
+    // A one-shot effect can start and finish during one slow WebGL frame.
+    // Measure these gain outputs on the audio thread. A busy main thread
+    // can miss even the analyser's entire 32768-sample history.
+    let outputContext, armed = false;
+    window.armShortCues = async () => {
+      if (armed) return;
+      if (!outputContext) throw Error('Send an audio gesture before arming the meter');
+      const source = `class CueMonitor extends AudioWorkletProcessor {
+        attempts = 0;
+        process([channels]) {
+          const samples = channels[0];
+          if (++this.attempts > 1024) return false;
+          if (!samples) return true;
+          let total = 0;
+          for (const sample of samples) total += sample * sample;
+          const rms = Math.sqrt(total / samples.length);
+          if (rms <= 0.0001) return true;
+          this.port.postMessage(rms);
+          return false;
+        }
+      }
+      registerProcessor('cue-monitor', CueMonitor);`;
+      const url = URL.createObjectURL(new Blob([source], {type:'text/javascript'}));
+      try {
+        await outputContext.audioWorklet.addModule(url);
+        armed = true;
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    };
     const outputs = new WeakMap();
     const connect = AudioNode.prototype.connect;
     AudioNode.prototype.connect = function (output, ...rest) {
       const result = connect.call(this, output, ...rest);
       outputs.set(this, output);
+      if (output === this.context.destination) outputContext = this.context;
       return result;
     };
 
@@ -43,13 +74,21 @@ export async function observeAudio(page, log) {
     const start = AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start = function (...args) {
       const analyser = tap(this, this.loop ? 4096 : 32768);
-      const result = start.apply(this, args);
       const startedAt = this.context.currentTime;
       if (!this.loop) {
         const id = this.cueId;
         const shot = { id, cue: names[id], startedAt, duration: this.buffer.duration,
           ended: false, rms: 0 };
         effects.push(shot);
+        if (armed && analyser && ['Hurt', 'Flutter', 'Squeak'].includes(shot.cue)) {
+          const tap = new AudioWorkletNode(this.context, 'cue-monitor', {numberOfOutputs:0});
+          tap.port.onmessage = ({data}) => {
+            shot.renderRms = data;
+            tap.port.close();
+          };
+          connect.call(outputs.get(this), tap);
+        }
+        const result = start.apply(this, args);
         // Keep evidence of short clips even if a screenshot delays polling.
         const measure = () => { shot.rms = Math.max(shot.rms, rms(analyser)); };
         const timer = setInterval(measure, 50);
@@ -60,6 +99,7 @@ export async function observeAudio(page, log) {
         }, { once: true });
         return result;
       }
+      const result = start.apply(this, args);
       this.startedAt = startedAt;
       meter ??= analyser;
       sources.push(this);
