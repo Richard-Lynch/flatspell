@@ -1,7 +1,7 @@
 //! On-screen controls and prompts are in the same 480 by 270 safe area as play.
 use crate::{
     NAMES, Session, WIDTH,
-    atlas::{loot, magic, prop},
+    atlas::{actor, loot, magic, prop},
     debug::{self, Stats},
     draw::Frame,
     stage::Art,
@@ -23,7 +23,7 @@ pub fn draw(f: &mut Frame, a: &Art, s: &Session, stats: &Stats) {
 
     f.tile(a, prop::PILL, 70., 249., 121., 24.);
     f.tile(a, prop::PORTRAIT, 23., 249., 30., 30.);
-    f.portrait(a, g.active, vec2(23., 250.), 20., 0);
+    f.portrait(a, actor::IDLE[g.active].frame(0), vec2(23., 250.), 20.);
     f.text(NAMES[g.active], 55., 249.2, 10., CREAM);
     let capacity = usize::from(g.tuning.max_hp);
     let d = 51. / capacity.max(1) as f32;

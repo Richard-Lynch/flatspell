@@ -415,6 +415,10 @@ in `loot.rs` for the one-heart bonus on stars. He stays with you through
 retries and doors, including the one into Lucid Dream. Only the After Dark
 Lounge has his perch. A fresh practice run in Vinyl starts without Buddy.
 
+Try a swap to make Buddy spin or a slide to send him dashing.
+He puffs out his cheeks when you take a hit and relaxes again.
+The movement and damage rules are the same either way.
+
 You can finish both stages without Buddy. His position and reactions live
 in [animation.rs](../game/src/animation.rs). Test the rule with
 `make sim-test ARGS=buddy` and the visuals with `make test-native`.

@@ -245,7 +245,9 @@ pub(super) fn paint(f: &mut Frame, a: &Art, s: &Session) {
         } else {
             age.saturating_sub(10)
         };
-        let sprite = if age < clip.duration || clip.looping {
+        let sprite = if i == speaker && matches!(pose, Pose::Idle) && !intro.still {
+            crate::animation::speaker_frame(i, age, false)
+        } else if age < clip.duration || clip.looping {
             clip.frame(age)
         } else {
             actor::IDLE[i].frame(age - clip.duration)

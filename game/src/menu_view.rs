@@ -229,7 +229,9 @@ fn talk(f: &mut Frame, a: &Art, s: &Session) {
     f.tile(a, prop::PANEL, 240., 150., 414., 109.);
     let centre = vec2(91., 162.);
     f.tile(a, prop::PORTRAIT, centre.x, centre.y, 73., 73.);
-    f.portrait(a, hero, centre + vec2(0., 3.), 54., s.menu.clock);
+    let age = s.menu.clock.wrapping_sub(s.menu.line_started);
+    let tile = crate::animation::speaker_frame(hero, age, s.menu.intro.still);
+    f.portrait(a, tile, centre + vec2(0., 3.), 54.);
     f.tile(a, prop::PILL, 91., 126., 76., 24.);
     f.text(&line.speaker, 91., 126., 12.2, accent);
     f.rect(vec2(139., 114.), vec2(0.65, 72.), GOLD.with_alpha(0.38));

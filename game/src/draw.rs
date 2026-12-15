@@ -132,8 +132,7 @@ impl Frame {
         sprite
     }
 
-    pub fn portrait(&mut self, art: &Art, active: usize, centre: Vec2, size: f32, tick: u64) {
-        let tile = actor::IDLE[active].frame(tick);
+    pub fn portrait(&mut self, art: &Art, tile: Region, centre: Vec2, size: f32) {
         let sprite = self.image(art, tile, centre, Vec2::splat(size));
         let [x, y, w, h] = tile.rect.map(|v| v as f32 * art.detail.scale());
         let [left, top, width, height] = PORTRAIT;

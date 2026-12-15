@@ -180,6 +180,18 @@ impl Animator {
     }
 }
 
+/// Use the line clock so switching speakers always starts a new phrase.
+pub(crate) fn speaker_frame(id: usize, age: u64, still: bool) -> Region {
+    let phrase = actor::SPEAK[id];
+    if still {
+        actor::IDLE[id].frame(0)
+    } else if age < phrase.duration {
+        phrase.frame(age)
+    } else {
+        actor::IDLE[id].frame(age - phrase.duration)
+    }
+}
+
 #[derive(Default, Debug, Clone, Copy, PartialEq, Eq)]
 enum Mood {
     #[default]
@@ -189,6 +201,9 @@ enum Mood {
     Float,
     Cheer,
     Sweep,
+    Circle,
+    Zoom,
+    Puff,
 }
 impl Mood {
     fn clip(self) -> Clip {
@@ -199,6 +214,9 @@ impl Mood {
             Self::Float => brush_buddy::FLOAT,
             Self::Cheer => brush_buddy::CHEER,
             Self::Sweep => brush_buddy::SWEEP,
+            Self::Circle => brush_buddy::CIRCLE,
+            Self::Zoom => brush_buddy::ZOOM,
+            Self::Puff => brush_buddy::PUFF,
         }
     }
 }
@@ -247,7 +265,7 @@ impl Buddy {
         self.mood.clip().frame(self.age)
     }
 
-    pub fn tick(&mut self, game: &Game, star: bool) {
+    pub fn tick(&mut self, game: &Game, star: bool, swap: bool) {
         use Mood::*;
         self.age += 1;
         if !game.buddy {
@@ -259,13 +277,17 @@ impl Buddy {
             Peek if finished => Hop,
             Peek => Peek,
             Hop if !finished => Hop,
+            _ if game.player.hurt == IMMUNITY_TICKS => Puff,
+            Puff if !finished => Puff,
             _ if star => Cheer,
             Cheer if !finished => Cheer,
+            _ if swap => Circle,
             _ if game.player.attack == CAST_TICKS => Sweep,
+            _ if game.player.slide_ticks == flatspell::SLIDE_TICKS => Zoom,
             _ if finished => Float,
             other => other,
         };
-        if self.mood != next {
+        if self.mood != next || (swap && next == Circle) {
             self.age = 0;
             self.mood = next;
         }
@@ -515,6 +537,75 @@ mod tests {
     }
 
     #[test]
+    fn portrait_speaks_once_and_settles_or_holds_the_still_pose() {
+        for id in 0..2 {
+            let speaking = actor::SPEAK[id];
+            let rest = actor::IDLE[id].frame(0);
+            assert!(!speaking.looping);
+            assert_ne!(speaker_frame(id, 0, false), rest);
+            for age in 0..speaking.duration {
+                assert_eq!(speaker_frame(id, age, false), speaking.frame(age));
+                assert_eq!(speaker_frame(id, age, true), rest);
+            }
+            assert_eq!(speaker_frame(id, speaking.duration, false), rest);
+            assert_eq!(
+                speaker_frame(id, speaking.duration + 1, false),
+                actor::IDLE[id].frame(1)
+            );
+        }
+    }
+
+    #[test]
+    fn cheeks_only_puff_on_impact_and_return_to_rest() {
+        let mut g = Game::new();
+        g.buddy = true;
+        let mut b = Buddy::at_spawn(&g);
+        assert_eq!(b.mood, Mood::Float);
+        g.player.hurt = IMMUNITY_TICKS;
+        for age in 0..brush_buddy::PUFF.duration {
+            b.tick(&g, false, false);
+            assert_eq!(b.frame(), brush_buddy::PUFF.frame(age));
+            g.player.hurt = g.player.hurt.saturating_sub(1);
+        }
+        b.tick(&g, false, false);
+        assert_eq!(b.mood, Mood::Float);
+        for (swap, expected) in [(true, Mood::Circle), (false, Mood::Zoom)] {
+            if !swap {
+                g.player.slide_ticks = flatspell::SLIDE_TICKS;
+            }
+            b.tick(&g, false, swap);
+            assert_eq!(b.mood, expected);
+            g.player.slide_ticks = 0;
+            for age in 1..expected.clip().duration {
+                b.tick(&g, false, false);
+                assert_eq!(b.frame(), expected.clip().frame(age));
+            }
+            b.tick(&g, false, false);
+            assert_eq!(b.mood, Mood::Float);
+        }
+    }
+
+    #[test]
+    fn another_swap_restarts_the_turn_even_if_the_new_lead_casts() {
+        let mut g = Game::new();
+        g.buddy = true;
+        let mut b = Buddy::at_spawn(&g);
+        b.tick(&g, false, true);
+        for _ in 1..brush_buddy::CIRCLE.duration - 1 {
+            b.tick(&g, false, false);
+        }
+        assert_eq!(b.mood, Mood::Circle);
+        g.player.attack = CAST_TICKS;
+        b.tick(&g, false, true);
+        g.player.attack = 0;
+        for age in 0..brush_buddy::CIRCLE.duration {
+            assert_eq!(b.frame(), brush_buddy::CIRCLE.frame(age));
+            b.tick(&g, false, false);
+        }
+        assert_eq!(b.mood, Mood::Float);
+    }
+
+    #[test]
     fn buddy_wakes_once_and_reacts_to_casts_and_stars() {
         let mut g = Game::new();
         g.room = flatspell::Room::load(1);
@@ -524,18 +615,18 @@ mod tests {
         g.buddy = true;
         for expected in [Mood::Peek, Mood::Hop] {
             for i in 0..expected.clip().duration {
-                b.tick(&g, false);
+                b.tick(&g, false, false);
                 assert_eq!(b.mood, expected);
                 assert_eq!(b.frame(), expected.clip().frame(i));
             }
         }
-        b.tick(&g, false);
+        b.tick(&g, false, false);
         assert_eq!(b.mood, Mood::Float);
         assert_ne!(b.centre, start);
         g.player.attack = CAST_TICKS;
-        b.tick(&g, false);
+        b.tick(&g, false, false);
         assert_eq!(b.mood, Mood::Sweep);
-        b.tick(&g, true);
+        b.tick(&g, true, false);
         assert_eq!(b.mood, Mood::Cheer);
         assert_eq!(Buddy::at_spawn(&g).mood, Mood::Float);
     }

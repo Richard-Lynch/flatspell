@@ -107,6 +107,7 @@ pub struct Menu {
     pub tilted: bool,
     pub release: usize,
     pub talk_line: usize,
+    pub line_started: u64,
     pub intro: intro::Intro,
     pub local_book: bool,
 }

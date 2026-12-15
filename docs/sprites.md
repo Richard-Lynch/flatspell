@@ -33,8 +33,10 @@ panel and scroll inside the full-resolution view.
 | [quality.json](../game/art/quality.json) | Render target, profiles, cell sizes, page grids, anchors, portrait crop and padding |
 | [packing.mjs](../game/art/packing.mjs) | Edge padding and room panel slices |
 | [motion.mjs](../game/art/motion.mjs) | Joint tracks, easing between poses and facial expressions |
-| [actors.mjs](../game/art/actors.mjs) | Body construction, clothing, accessories, dust bunnies and moths |
-| [buddy.mjs](../game/art/buddy.mjs) | Coiled and airborne poses, eyes, paws, tail and the brief cheek puff in Peek |
+| [actors.mjs](../game/art/actors.mjs) | Sprite sheets, dust bunnies and moths |
+| [figure.mjs](../game/art/figure.mjs) and [faces.mjs](../game/art/faces.mjs) | Clothing, joint positions, expressions and hair |
+| [studies.mjs](../game/art/studies.mjs) | Independent comparisons of the ten builds in the book |
+| [buddy.mjs](../game/art/buddy.mjs) | Coiled and airborne poses, eyes, paws, tail, turn, zoom and a separate cheek puff |
 | [outline.mjs](../game/art/outline.mjs) | Thin character and enemy edge highlights baked into each sheet |
 | [magic.mjs](../game/art/magic.mjs) | Tumble the die, draw the comet and animate the seven spell clips |
 | [melee.mjs](../game/art/melee.mjs) | Pose each strike, trace the orange and mint arcs and draw the contact spark |
@@ -44,10 +46,10 @@ panel and scroll inside the full-resolution view.
 | [props.mjs](../game/art/props.mjs) and [rooms.mjs](../game/art/rooms.mjs) | [Furniture, objects and backgrounds](scenery.md) |
 | [animation.rs](../game/src/animation.rs) | Switch poses on movement, cast, injury, landing, pickups and idle reactions |
 
-Each player has 157 drawings across 18 clips. The dust bunny and moth have
-eight drawings each, the wisp has ten and Buddy has 48. The other 378
+Each player has 165 drawings across 19 clips. The dust bunny and moth have
+eight drawings each, the wisp has ten and Buddy has 84. The other 378
 drawings cover magic, melee, treasure, fixtures, visitors and the opening.
-The whole book has 766 animated frames in 85 clips, 51 static tiles and 50 background panels.
+The whole book has 818 animated frames in 90 clips, 51 static tiles and 50 background panels.
 Layout and timing come from the manifest and these counts can change.
 [The client](../game/src/atlas.rs) checks at compile time that all six hero
 swings and three effects play once and last exactly `SWING_TICKS`. Change
@@ -105,6 +107,65 @@ has 11 active ticks, 24 animation ticks and a 26-tick cooldown. For rule
 changes see [movement.rs](../game/src/movement.rs). Use `make test` to
 check timing at boundaries and `make test-gallery` for the browser clock.
 
+## Compare the cast
+
+![Ten builds at rest and in motion](cast-studies.png)
+
+Open [Studies](http://127.0.0.1:8040/art/#studies) on the local server or
+use the same tab in the offline book. Compare pairs on a common baseline.
+Step through the run with Previous and Next, switch to silhouettes, or put
+them against the Bedroom furniture. Choose **42 px** to judge a lead at
+the logical play size. The smaller follower uses 39 units. The scale here
+describes the drawing cell, including its transparent margins. The two
+leads have their in-game rim colours. The controls step through Richie's
+frames. Each character follows its own holds at 60 Hz, so a 24-tick zoom
+plays twice during a 48-tick run.
+
+![The two runners and Buddy, from the packed sheets](cast-run.png)
+
+1. **Lucky charm and Button mushroom** make the faces very readable. The
+   oversized heads squeeze out most of the leg movement on the low steps.
+2. **Long stride and High kick** have the longest shins. The glasses and
+   mushroom clip get harder to read on the small follower.
+3. **Power roll and Spring loaded** give the elbows room. The low hips make
+   the normal stance too close to the start of a slide.
+4. **Natural twenty and Kick turn** are the selected pair. The broad chest
+   and the tilted hip still read without colour. They leave room for the
+   foot to swing through on a step and for the arms to clear the chin.
+5. **Low rider and On the beat** carry their weight forward. A big lean at
+   rest makes acceleration less apparent.
+
+Change one `chosen` flag per lead in [builds.mjs](../game/art/builds.mjs).
+The two picks are independent. Each build fits the arms, knees and head
+to the same motion keys. The [movement rules](../game/src/movement.rs)
+still determine player collision. The outer edge of a curl, a belt loop or
+a raised hand is part of the drawing. Reach and clearance use the physical
+body and the attack rules. The sprite anchor is (24, 46).
+
+Run `make cast-bounds` to compare both sets of measurements in
+`logs/cast-bounds.json`. Each drawing records its logical canvas, anchor
+and ink bounds (left, top, right, bottom from the top left, including the
+rim). The simulation reports standing and crouching bodies, vertical
+clearance and the three strike rectangles per lead. Those positions are
+relative to the feet in world units, with positive Y up and facing right.
+Both leads still use the same collision dimensions in this release.
+A taller haircut or a wider flourish changes only the ink bounds.
+
+Richie has a die on his black tee, a full moustache that overlaps his beard
+and lifts as he speaks and a loop of leather that follows his wrist on the ember strike.
+Iulia's checked skirt fans out with her turn. Look for mint nails at the
+leading edge of the petal swipe. Their strike windows stay the same and
+the party carries one shared nug count in the HUD. The mushroom clip and
+die badge are decorative.
+
+![Two speech poses with their HUD crops](cast-talk.png)
+
+Use `make art-actors preview-cast` to redraw the sheets and the studies,
+running loop and portrait exchange above. The motion example uses the actual atlas crops and
+their original 60 Hz holds. Run `make test-gallery` to rebuild and check
+the interactive version, including the mobile row and reduced motion.
+Only the two selected builds ship in the playable atlas.
+
 ## Add a pose or an action
 
 1. Edit the timing array in `characters` or the shared `actions` table.
@@ -141,7 +202,8 @@ Each group in `layout.mjs` uses the cell size and page grid from
 drawing fills a 240 × 240 pixel crop. Two extra pixels on each side repeat
 the edge colour to keep neighbouring poses out of the filtered image.
 A full page of four rows and four columns measures 976 × 976 pixels.
-Each player uses eight pages.
+Each player uses eleven pages. The drawing checks cover crown clearance,
+foot contact, moustache overlap on both sides and mouth visibility.
 
 Keep a transparent margin inside each character crop. If a sheet reaches
 500 KiB, reduce its row count. Keep the furniture tiles together for their

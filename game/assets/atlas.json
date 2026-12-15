@@ -9,10 +9,10 @@
     "lite": 2
   },
   "portrait": [
-    10.75,
-    4.5,
-    26.5,
-    26.5
+    9.5,
+    0.5,
+    29,
+    29
   ],
   "panel_logical": [960, 270],
   "panel_size": [3840, 1080],
@@ -272,7 +272,25 @@
         {"name": "richie-sneak-13", "rect": [246, 490, 240, 240]},
         {"name": "richie-sneak-14", "rect": [490, 490, 240, 240]},
         {"name": "richie-sneak-15", "rect": [734, 490, 240, 240]},
-        {"name": "richie-sneak-16", "rect": [2, 734, 240, 240]}
+        {"name": "richie-sneak-16", "rect": [2, 734, 240, 240]},
+        {"name": "richie-speak-1", "rect": [246, 734, 240, 240]},
+        {"name": "richie-speak-2", "rect": [490, 734, 240, 240]},
+        {"name": "richie-speak-3", "rect": [734, 734, 240, 240]}
+      ]
+    },
+    {
+      "file": "richie-11.png",
+      "size": [976, 488],
+      "logical": [48, 48],
+      "anchor": [24, 46],
+      "cell": 240,
+      "padding": 2,
+      "frames": [
+        {"name": "richie-speak-4", "rect": [2, 2, 240, 240]},
+        {"name": "richie-speak-5", "rect": [246, 2, 240, 240]},
+        {"name": "richie-speak-6", "rect": [490, 2, 240, 240]},
+        {"name": "richie-speak-7", "rect": [734, 2, 240, 240]},
+        {"name": "richie-speak-8", "rect": [2, 246, 240, 240]}
       ]
     },
     {
@@ -529,7 +547,25 @@
         {"name": "iulia-sneak-13", "rect": [246, 490, 240, 240]},
         {"name": "iulia-sneak-14", "rect": [490, 490, 240, 240]},
         {"name": "iulia-sneak-15", "rect": [734, 490, 240, 240]},
-        {"name": "iulia-sneak-16", "rect": [2, 734, 240, 240]}
+        {"name": "iulia-sneak-16", "rect": [2, 734, 240, 240]},
+        {"name": "iulia-speak-1", "rect": [246, 734, 240, 240]},
+        {"name": "iulia-speak-2", "rect": [490, 734, 240, 240]},
+        {"name": "iulia-speak-3", "rect": [734, 734, 240, 240]}
+      ]
+    },
+    {
+      "file": "iulia-11.png",
+      "size": [976, 488],
+      "logical": [48, 48],
+      "anchor": [24, 46],
+      "cell": 240,
+      "padding": 2,
+      "frames": [
+        {"name": "iulia-speak-4", "rect": [2, 2, 240, 240]},
+        {"name": "iulia-speak-5", "rect": [246, 2, 240, 240]},
+        {"name": "iulia-speak-6", "rect": [490, 2, 240, 240]},
+        {"name": "iulia-speak-7", "rect": [734, 2, 240, 240]},
+        {"name": "iulia-speak-8", "rect": [2, 246, 240, 240]}
       ]
     },
     {
@@ -644,6 +680,62 @@
         {"name": "brush-buddy-sweep-4", "rect": [590, 590, 192, 192]},
         {"name": "brush-buddy-sweep-5", "rect": [786, 590, 192, 192]},
         {"name": "brush-buddy-sweep-6", "rect": [982, 590, 192, 192]}
+      ]
+    },
+    {
+      "file": "brush-buddy-3.png",
+      "size": [1176, 784],
+      "logical": [48, 48],
+      "anchor": [24, 24],
+      "cell": 192,
+      "padding": 2,
+      "frames": [
+        {"name": "brush-buddy-circle-1", "rect": [2, 2, 192, 192]},
+        {"name": "brush-buddy-circle-2", "rect": [198, 2, 192, 192]},
+        {"name": "brush-buddy-circle-3", "rect": [394, 2, 192, 192]},
+        {"name": "brush-buddy-circle-4", "rect": [590, 2, 192, 192]},
+        {"name": "brush-buddy-circle-5", "rect": [786, 2, 192, 192]},
+        {"name": "brush-buddy-circle-6", "rect": [982, 2, 192, 192]},
+        {"name": "brush-buddy-circle-7", "rect": [2, 198, 192, 192]},
+        {"name": "brush-buddy-circle-8", "rect": [198, 198, 192, 192]},
+        {"name": "brush-buddy-circle-9", "rect": [394, 198, 192, 192]},
+        {"name": "brush-buddy-circle-10", "rect": [590, 198, 192, 192]},
+        {"name": "brush-buddy-circle-11", "rect": [786, 198, 192, 192]},
+        {"name": "brush-buddy-circle-12", "rect": [982, 198, 192, 192]},
+        {"name": "brush-buddy-circle-13", "rect": [2, 394, 192, 192]},
+        {"name": "brush-buddy-circle-14", "rect": [198, 394, 192, 192]},
+        {"name": "brush-buddy-circle-15", "rect": [394, 394, 192, 192]},
+        {"name": "brush-buddy-circle-16", "rect": [590, 394, 192, 192]},
+        {"name": "brush-buddy-zoom-1", "rect": [786, 394, 192, 192]},
+        {"name": "brush-buddy-zoom-2", "rect": [982, 394, 192, 192]},
+        {"name": "brush-buddy-zoom-3", "rect": [2, 590, 192, 192]},
+        {"name": "brush-buddy-zoom-4", "rect": [198, 590, 192, 192]},
+        {"name": "brush-buddy-zoom-5", "rect": [394, 590, 192, 192]},
+        {"name": "brush-buddy-zoom-6", "rect": [590, 590, 192, 192]},
+        {"name": "brush-buddy-zoom-7", "rect": [786, 590, 192, 192]},
+        {"name": "brush-buddy-zoom-8", "rect": [982, 590, 192, 192]}
+      ]
+    },
+    {
+      "file": "brush-buddy-4.png",
+      "size": [1176, 392],
+      "logical": [48, 48],
+      "anchor": [24, 24],
+      "cell": 192,
+      "padding": 2,
+      "frames": [
+        {"name": "brush-buddy-zoom-9", "rect": [2, 2, 192, 192]},
+        {"name": "brush-buddy-zoom-10", "rect": [198, 2, 192, 192]},
+        {"name": "brush-buddy-zoom-11", "rect": [394, 2, 192, 192]},
+        {"name": "brush-buddy-zoom-12", "rect": [590, 2, 192, 192]},
+        {"name": "brush-buddy-puff-1", "rect": [786, 2, 192, 192]},
+        {"name": "brush-buddy-puff-2", "rect": [982, 2, 192, 192]},
+        {"name": "brush-buddy-puff-3", "rect": [2, 198, 192, 192]},
+        {"name": "brush-buddy-puff-4", "rect": [198, 198, 192, 192]},
+        {"name": "brush-buddy-puff-5", "rect": [394, 198, 192, 192]},
+        {"name": "brush-buddy-puff-6", "rect": [590, 198, 192, 192]},
+        {"name": "brush-buddy-puff-7", "rect": [786, 198, 192, 192]},
+        {"name": "brush-buddy-puff-8", "rect": [982, 198, 192, 192]}
       ]
     },
     {
@@ -1574,6 +1666,21 @@
             "richie-sneak-15",
             "richie-sneak-16"
           ]
+        },
+        {
+          "looping": false,
+          "name": "speak",
+          "ticks": [4, 6, 5, 4, 4, 5, 7, 8],
+          "frames": [
+            "richie-speak-1",
+            "richie-speak-2",
+            "richie-speak-3",
+            "richie-speak-4",
+            "richie-speak-5",
+            "richie-speak-6",
+            "richie-speak-7",
+            "richie-speak-8"
+          ]
         }
       ]
     },
@@ -1864,6 +1971,21 @@
             "iulia-sneak-15",
             "iulia-sneak-16"
           ]
+        },
+        {
+          "looping": false,
+          "name": "speak",
+          "ticks": [4, 6, 5, 4, 4, 5, 7, 8],
+          "frames": [
+            "iulia-speak-1",
+            "iulia-speak-2",
+            "iulia-speak-3",
+            "iulia-speak-4",
+            "iulia-speak-5",
+            "iulia-speak-6",
+            "iulia-speak-7",
+            "iulia-speak-8"
+          ]
         }
       ]
     },
@@ -2028,6 +2150,63 @@
             "brush-buddy-sweep-4",
             "brush-buddy-sweep-5",
             "brush-buddy-sweep-6"
+          ]
+        },
+        {
+          "looping": true,
+          "name": "circle",
+          "ticks": [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+          "frames": [
+            "brush-buddy-circle-1",
+            "brush-buddy-circle-2",
+            "brush-buddy-circle-3",
+            "brush-buddy-circle-4",
+            "brush-buddy-circle-5",
+            "brush-buddy-circle-6",
+            "brush-buddy-circle-7",
+            "brush-buddy-circle-8",
+            "brush-buddy-circle-9",
+            "brush-buddy-circle-10",
+            "brush-buddy-circle-11",
+            "brush-buddy-circle-12",
+            "brush-buddy-circle-13",
+            "brush-buddy-circle-14",
+            "brush-buddy-circle-15",
+            "brush-buddy-circle-16"
+          ]
+        },
+        {
+          "looping": true,
+          "name": "zoom",
+          "ticks": [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+          "frames": [
+            "brush-buddy-zoom-1",
+            "brush-buddy-zoom-2",
+            "brush-buddy-zoom-3",
+            "brush-buddy-zoom-4",
+            "brush-buddy-zoom-5",
+            "brush-buddy-zoom-6",
+            "brush-buddy-zoom-7",
+            "brush-buddy-zoom-8",
+            "brush-buddy-zoom-9",
+            "brush-buddy-zoom-10",
+            "brush-buddy-zoom-11",
+            "brush-buddy-zoom-12"
+          ]
+        },
+        {
+          "looping": false,
+          "name": "puff",
+          "ticks": [3, 3, 4, 7, 5, 3, 3, 3],
+          "frames": [
+            "brush-buddy-puff-1",
+            "brush-buddy-puff-2",
+            "brush-buddy-puff-3",
+            "brush-buddy-puff-4",
+            "brush-buddy-puff-5",
+            "brush-buddy-puff-6",
+            "brush-buddy-puff-7",
+            "brush-buddy-puff-8"
           ]
         }
       ]

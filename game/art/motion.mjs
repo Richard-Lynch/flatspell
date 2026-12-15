@@ -147,6 +147,14 @@ function expression(action, i, id) {
 }
 
 export function sample(action,i,count,id) {
+  if (action==='speak') {
+    // Stagger the vowel shapes and small nods. Finish on a closed mouth.
+    const pose = sample('idle',i,count,id);
+    const faces = ['talk','smile','bright','talk','blink','talk','side','smile'];
+    pose[2] += [0,1,2,-2,-1,1,-1,0][i] * (id==='richie'?1:-1);
+    pose[3] = faces[i];
+    return pose;
+  }
   const track = action==='special' ? (id==='richie'?'dive':'upcast')
     : action==='cast' && id==='richie' ? 'throw' : action;
   const keys = tracks[track];

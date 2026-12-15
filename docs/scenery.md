@@ -77,8 +77,10 @@ base is at 116 and whose height is 10 has a top edge at 270 − 116 − 10 = 144
 in the drawing.
 
 The sofas are scenery. Brush Buddy moves independently. His poses span
-[sheet one](../game/assets/brush-buddy-1.png) and
-[sheet two](../game/assets/brush-buddy-2.png).
+[sheet one](../game/assets/brush-buddy-1.png),
+[sheet two](../game/assets/brush-buddy-2.png),
+[sheet three](../game/assets/brush-buddy-3.png) and
+[sheet four](../game/assets/brush-buddy-4.png).
 When rearranging the first sofa, also move the `buddy`
 point in [lounge.json](../game/levels/lounge.json) and check the
 [interaction](gameplay.md#wake-buddy) in the actual game. The room artwork

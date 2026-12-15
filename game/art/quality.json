@@ -7,7 +7,7 @@
   },
   "panel_columns": 4,
   "padding": 2,
-  "portrait": [10.75, 4.5, 26.5, 26.5],
+  "portrait": [9.5, 0.5, 29, 29],
   "drawing": {
     "players": { "cell": 240, "columns": 4, "rows": 4, "anchor": [24, 46] },
     "pests": { "cell": 224, "columns": 4, "rows": 4 },
