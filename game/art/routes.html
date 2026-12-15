@@ -1,0 +1,563 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+  <title>Flatspell · Enemy paths</title>
+  <!--TAB_ICON-->
+  <style>
+    :root { color-scheme:dark; --ink:#fff2d9; --muted:#cdbbd6; --plum:#271934; --line:#574367;
+      --gold:#ffcd7c; --mint:#94f0ce; --night:#181025 }
+    * { box-sizing:border-box }
+    body { margin:0; color:var(--ink); background:radial-gradient(ellipse at 20% 0,#38223f,transparent 760px),var(--night);
+      font:16px/1.4 ui-rounded,"Avenir Next",system-ui,sans-serif; font-variant-numeric:tabular-nums }
+    main { max-width:1176px; margin:auto; padding:30px 24px }
+    header,nav,.row,h1,.transport { display:flex; align-items:center; flex-wrap:wrap; gap:10px }
+    header,.row { justify-content:space-between }
+    h1,h2,p { margin:0 }
+    h1 { font-size:1.6rem; letter-spacing:-.04em }
+    h1 span { font-weight:500; color:var(--muted) }
+    h2 { font-size:1.15rem; letter-spacing:-.02em }
+    label,th,small,p,footer { font-size:.88rem; color:var(--muted) }
+    label { display:grid; gap:6px; font-weight:600; min-width:0 }
+    input,select,button { border:1px solid var(--line); border-radius:11px; padding:.56em .75em;
+      font:inherit; font-weight:650; background:#382847; color:var(--ink); min-width:0 }
+    select,input { width:100%; font-size:1rem }
+    button,select,input[type=range] { cursor:pointer }
+    :is(button,input,select):enabled:hover { border-color:var(--gold) }
+    button:enabled:active { transform:translateY(1px) }
+    button:disabled { opacity:.42; cursor:default }
+    button.primary { background:var(--gold); color:var(--night); border-color:transparent }
+    button.primary:hover { background:#ffdda3 }
+    :focus-visible { outline:3px solid var(--mint); outline-offset:2px }
+    .settings { display:grid; grid-template-columns:1fr 1.7fr 1fr .8fr; gap:14px; margin:25px 0 20px }
+    .work { display:grid; grid-template-columns:minmax(0,1fr) 344px; gap:18px; align-items:start }
+    section { min-width:0; background:var(--plum); border:1px solid var(--line); border-radius:21px; overflow:hidden }
+    .bar,.rail,.transport { padding:15px 18px }
+    .bar { min-height:78px }
+    .bar h2 { color:var(--mint) }
+    .bar small { display:block; margin-top:2px }
+    .rail button,.bar button { padding:.38em .72em; font-size:.94rem }
+    #map { display:block; width:100%; height:clamp(305px,42vh,415px); background:radial-gradient(ellipse at 46% 57%,#54325a,#21182f);
+      touch-action:none; cursor:grab; user-select:none; border-block:1px solid #493455 }
+    #map:active { cursor:grabbing }
+    #pins g { cursor:move }
+    #pins g:first-child { cursor:pointer }
+    #pins text { pointer-events:none; fill:var(--ink); font-size:13px; font-weight:800 }
+    #pins circle { fill:#2a1840; stroke:var(--gold); stroke-width:2.5 }
+    #pins g:hover circle { stroke:var(--ink); stroke-width:4 }
+    #pins g.active circle { fill:var(--mint); stroke:#241934 }
+    #pins g.active text { fill:var(--night) }
+    #pins g.active { filter:drop-shadow(0 0 5px #7affd990) }
+    .transport { flex-wrap:nowrap; gap:14px }
+    #play { background:var(--mint); color:var(--night); min-width:84px }
+    #play:hover { background:#b9ffe2 }
+    #scrub { padding:0; accent-color:var(--mint); margin:0; flex:1 }
+    #time { font-size:.89rem; white-space:nowrap }
+    #hint { padding:0 18px 17px }
+    .rail { display:grid; gap:14px }
+    #edit { display:flex; flex-wrap:wrap; gap:9px; align-items:center }
+    #add { color:var(--mint) }
+    .list { max-height:345px; overflow:auto; margin-inline:-5px }
+    table { border-spacing:0 5px; width:100%; table-layout:fixed; text-align:center; font-size:.93rem }
+    th { font-weight:600 }
+    thead th:first-child { width:44px }
+    td { padding:6px 3px }
+    tbody tr:has(:focus-visible),tr.selected { background:#493452 }
+    tbody th { border-radius:12px 0 0 12px }
+    td:last-child { border-radius:0 12px 12px 0 }
+    td input { background:var(--night); font-size:.95rem; padding:.53em .35em; border-radius:8px }
+    td input:read-only { color:var(--muted); background:transparent; border-color:transparent }
+    #rows button { min-width:32px; height:32px; border-radius:50%; padding:0; color:var(--gold) }
+    #rows .selected button { background:var(--mint); color:var(--night) }
+    footer { display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:10px; margin-top:18px }
+    code { color:var(--ink); font-size:.9em }
+    #status { color:var(--mint); max-width:100%; overflow-wrap:anywhere }
+    #status.error { color:#ffad99 }
+    @media (max-width:940px) {
+      .work { grid-template-columns:minmax(0,1fr) }
+      main { padding:20px 16px }
+      .list { max-height:none }
+    }
+    @media (max-width:620px) {
+      h1 { font-size:1.35rem }
+      .settings { grid-template-columns:1fr 1.3fr; margin:18px 0; gap:10px }
+      nav { gap:6px }
+      .transport,.bar,.rail { padding:12px; gap:9px }
+      #time { font-size:.8rem }
+      #play { min-width:68px; font-size:.9rem }
+      #hint { padding:0 12px 14px }
+      #map { height:265px }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <h1><img id="star" width="38" height="38" alt="">Flatspell <span>/ Enemy paths</span></h1>
+    <nav aria-label="File">
+      <input type="file" id="file" accept=".json,application/json" hidden>
+      <button id="import">Import</button>
+      <button class="primary" id="export">Export JSON</button>
+    </nav>
+  </header>
+  <div class="settings">
+    <label>Room<select id="room"></select></label>
+    <label>Path<select id="path"></select></label>
+    <label>At the end<select id="mode"><option value="reverse">Reverse</option><option value="loop">Loop</option></select></label>
+    <label>Speed · px/s<input id="speed" type="number" min="8" max="144" step="any" required></label>
+  </div>
+  <div class="work">
+    <section aria-label="Path preview">
+      <div class="row bar">
+        <div><h2 id="actor"></h2><small id="profile"></small></div>
+        <nav aria-label="Zoom">
+          <button id="out" aria-label="Zoom out">−</button>
+          <button id="fit">Fit path</button>
+          <button id="in" aria-label="Zoom in">+</button>
+        </nav>
+      </div>
+      <svg id="map" role="img" aria-labelledby="actor" aria-describedby="drag hint" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <pattern id="grid" patternUnits="userSpaceOnUse"><path fill="none" stroke="#ddc9ff22"/></pattern>
+          <pattern id="boards" patternUnits="userSpaceOnUse"><image preserveAspectRatio="none"/></pattern>
+        </defs>
+        <rect width="100%" height="100%" fill="url(#grid)"/>
+        <g id="world"></g>
+        <g id="ruler" text-anchor="middle" fill="#dacbe3" font-size="11" font-weight="600"></g>
+        <polyline id="base" fill="none" stroke="#20132c" stroke-width="8" stroke-linejoin="round"/>
+        <polyline id="line" fill="none" stroke="#ffcd7c" stroke-width="3" stroke-dasharray="8 5" stroke-linecap="round"/>
+        <g id="pins" text-anchor="middle"></g>
+        <g id="sprite" pointer-events="none"></g>
+      </svg>
+      <div class="transport">
+        <button id="play">Play</button>
+        <input id="scrub" aria-label="Preview tick" type="range" min="0" step="1" value="0">
+        <output id="time" aria-live="off"></output>
+      </div>
+      <p id="hint"></p>
+    </section>
+    <section class="rail" aria-labelledby="points">
+      <div class="row"><h2 id="points">Waypoints</h2><button id="undo" disabled>Undo</button></div>
+      <div class="list">
+        <table aria-label="Waypoint positions and waits">
+          <thead><tr><th>#</th><th>X</th><th>Y</th><th>Wait · ticks</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div id="edit"><button id="add">+ Add after</button><button id="remove">Delete point</button></div>
+      <p id="drag">Drag a point to move it or drag the map to pan. Point 1 stays at the spawn.</p>
+    </section>
+  </div>
+  <footer>
+    <span>Check an export with <code>make paths FILE=path/to/encounters.json</code> before replacing the game file.</span>
+    <span id="status" role="status">Offline · Original paths</span>
+  </footer>
+</main>
+<script id="data" type="application/json"><!--ROUTE_DATA--></script>
+<script type="module">
+'use strict';
+const el = id => document.getElementById(id);
+const {levels, encounters, clips, images, preview} = JSON.parse(el('data').textContent);
+const map = el('map'), rows = el('rows'), scrub = el('scrub');
+const clamp = (number,min,max) => Math.max(min,Math.min(number,max));
+const between = (x,a,b) => Number.isFinite(x) && x >= a && x <= b;
+const width = () => map.clientWidth;
+const height = () => map.clientHeight;
+let book, room, path, clip, selected, drag, cx, cy, scale, samples;
+let clock = 0, playing = false, last, segments, duration, changed = false;
+const historyStack = [];
+
+function status(text,error=false) {
+  el('status').textContent = text;
+  el('status').classList.toggle('error',error);
+}
+// Check only the editing contract. The game checks the real collision paths.
+function validate(data) {
+  if (!data?.profiles || !data.rooms) throw Error('Choose a complete encounters.json file.');
+  let found = 0;
+  for (const level of levels) {
+    const group = data.rooms[level.name];
+    if (group === undefined) continue;
+    if (!group?.paths || !Array.isArray(group.actors)) throw Error('Missing room data for ' + level.name);
+    for (const [name,p] of Object.entries(group.paths)) {
+      const actor = group.actors.find(a => a.path === name);
+      const spawn = level.enemies[actor?.spawn];
+      if (!name || !spawn || !clips[spawn.kind] || !['reverse','loop'].includes(p.mode) ||
+          !between(p.speed,8,144) || !Array.isArray(p.points) || !between(p.points.length,2,32) ||
+          p.points[0].x !== spawn.x || p.points[0].y !== spawn.y ||
+          !p.points.every(q => between(q.x,0,level.width) && between(q.y,level.floor,270) &&
+            Number.isInteger(q.wait ?? 0) && between(q.wait ?? 0,0,600))) {
+        throw Error('Check the spawn and points for ' + level.name + ' / ' + name);
+      }
+      for (const [i,q] of p.points.entries()) {
+        if (i === 0 && p.mode === 'reverse') continue;
+        const prev = p.points.at(i-1);
+        if (prev.x === q.x && prev.y === q.y) {
+          throw Error(level.name+' / '+name+' has a repeated point at '+(i+1)+'.');
+        }
+      }
+      found++;
+    }
+  }
+  if (!found) throw Error('No authored paths found.');
+}
+function openBook(data) {
+  book = data;
+  historyStack.length = 0;
+  changed = false;
+  el('room').replaceChildren(...levels.filter(l => Object.keys(data.rooms[l.name]?.paths ?? {}).length)
+    .map(l => new Option(l.name,l.name)));
+  openRoom();
+}
+function openRoom(name,index) {
+  room = levels.find(l => l.name === el('room').value);
+  const paths = book.rooms[room.name].paths;
+  el('path').replaceChildren(...Object.keys(paths).map(key => new Option(key,key)));
+  if (name) el('path').value = name;
+  openPath(index);
+}
+function openPath(index=0) {
+  const group = book.rooms[room.name], key = el('path').value;
+  path = group.paths[key];
+  const actor = group.actors.find(a => a.path === key);
+  clip = clips[room.enemies[actor.spawn].kind];
+  el('actor').textContent = ({bunny:'Dust bunny',moth:'Moth',wisp:'Wisp'})[room.enemies[actor.spawn].kind];
+  el('profile').textContent = 'Spawn ' + actor.spawn + '  ·  ' + actor.profile;
+  el('mode').value = path.mode;
+  el('undo').disabled = !historyStack.length;
+  el('sprite').replaceChildren();
+  for (const frame of clip.frames) {
+    svg('sprite','image',{x:-20,y:-38.7,width:40,height:40,href:images[frame]});
+  }
+  buildWorld();
+  buildRows(index);
+}
+el('room').onchange = () => openRoom();
+el('path').onchange = () => openPath();
+
+function svg(parent,tag,attrs) {
+  const node = document.createElementNS(map.namespaceURI,tag);
+  for (const [k,v] of Object.entries(attrs)) node.setAttribute(k,v);
+  (typeof parent === 'string' ? el(parent) : parent).append(node);
+  return node;
+}
+const sx = x => width()/2 + (x-cx)*scale;
+const sy = y => height()/2 - (y-cy)*scale;
+function buildWorld() {
+  el('world').replaceChildren();
+  const floor = room.floor;
+  const boards = el('boards');
+  boards.setAttribute('width',84);
+  boards.setAttribute('height',floor);
+  boards.setAttribute('y',-floor);
+  const image = boards.firstElementChild;
+  image.setAttribute('href',images.floor);
+  image.setAttribute('width',84);
+  image.setAttribute('height',floor);
+  svg('world','rect',{x:0,y:-floor,width:room.width,height:floor,fill:'url(#boards)',opacity:.54});
+  svg('world','path',{d:'M0 '+(-floor)+'H'+room.width,stroke:'#ffcd7c'});
+  function tile({x,y,w,h,kind,solid},hazard) {
+    const key = hazard ? 'fixtures-'+kind+'-1' : kind === 'spring' ? 'fixtures-cap-1' : kind;
+    const rect = {x,y:-y-h,width:w,height:h};
+    if (images[key]) svg('world','image',{...rect,href:images[key],preserveAspectRatio:'none',opacity:.75});
+    svg('world','rect',{...rect,fill:hazard?'#ff6c8322':'#dec4ff0d',stroke:hazard?'#ff99a5':'#dfcfff',
+      'stroke-dasharray':hazard||!solid?'4 2':'none','vector-effect':'non-scaling-stroke'});
+  }
+  room.platforms.forEach(p=>tile(p,false));
+  room.hazards.forEach(h=>tile(h,true));
+}
+function fit() {
+  let left = Infinity, low = Infinity, right = -Infinity, high = -Infinity;
+  for (const [x,y] of samples ?? path.points.map(p=>[p.x,p.y])) {
+    left = Math.min(left,x);
+    right = Math.max(right,x);
+    low = Math.min(low,y);
+    high = Math.max(high,y);
+  }
+  cx = (left+right)/2;
+  cy = (low+high)/2 + 24;
+  scale = Math.min(width()/Math.max(265,right-left+94),height()/Math.max(146,high-low+106));
+  viewport();
+}
+function viewport() {
+  const halfW = width()/scale/2, halfH = height()/scale/2;
+  cx = clamp(cx,Math.min(halfW-24,room.width/2),Math.max(room.width-halfW+24,room.width/2));
+  cy = clamp(cy,Math.min(halfH,135),Math.max(310-halfH,135));
+  el('world').setAttribute('transform','translate('+sx(0)+' '+sy(0)+') scale('+scale+')');
+  const step = scale > 2.5 ? 20 : scale > 1.1 ? 40 : scale > .45 ? 100 : 400;
+  const size = step*scale, grid = el('grid');
+  grid.setAttribute('width',size);
+  grid.setAttribute('height',size);
+  grid.setAttribute('x',sx(0)%size);
+  grid.setAttribute('y',sy(0)%size);
+  grid.firstElementChild.setAttribute('d','M0 '+size+'V0H'+size);
+  el('ruler').replaceChildren();
+  for (let x=0;x<=room.width;x+=step) {
+    if (sx(x)>18 && sx(x)<width()-18) svg('ruler','text',{x:sx(x),y:18}).textContent = x;
+  }
+  for (let y=0;y<=270;y+=step) {
+    if (sy(y)>34 && sy(y)<height()-10) svg('ruler','text',{x:19,y:sy(y)+4}).textContent = y;
+  }
+  el('out').disabled = scale <= width()/room.width;
+  el('in').disabled = scale >= 8;
+  draw();
+}
+el('in').onclick = () => { scale = Math.min(8,scale*1.4); viewport(); };
+el('out').onclick = () => { scale = Math.max(width()/room.width,scale/1.4); viewport(); };
+el('fit').onclick = fit;
+function draw() {
+  const coords = path.points.map(p => sx(p.x)+','+sy(p.y));
+  [...el('pins').children].forEach((g,i) => g.setAttribute('transform','translate('+coords[i]+')'));
+  if (path.mode === 'loop') coords.push(coords[0]);
+  const line = samples ? samples.map(([x,y])=>sx(x).toFixed(2)+','+sy(y).toFixed(2)) : coords;
+  for (const id of ['line','base']) el(id).setAttribute('points',line.join(' '));
+  seek(clock);
+}
+
+// Never present a previously checked path as authoritative after a local edit.
+function checkedSamples() {
+  const key = el('path').value;
+  const signature = data => {
+    const group = data.rooms[room.name];
+    if (!group) return null;
+    const actor = group.actors.find(a => a.path === key);
+    return JSON.stringify([group.paths[key],actor,data.profiles[actor?.profile]]);
+  };
+  if (preview && signature(book) === signature(encounters)) return preview[room.name]?.[key];
+}
+function directTiming() {
+  duration = 0;
+  const order = path.points.slice();
+  if (path.mode === 'reverse') order.push(...path.points.slice(1,-1).reverse());
+  return order.map((a,i)=>{
+    const b = order[(i+1)%order.length];
+    const start = duration + (a.wait ?? 0);
+    duration = start + Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)*60/path.speed);
+    return {a,b,start,end:duration};
+  });
+}
+function timing(redraw=true) {
+  play(false);
+  samples = checkedSamples();
+  el('line').setAttribute('stroke-dasharray',samples ? 'none' : '8 5');
+  el('hint').textContent = samples
+    ? 'Game patrol at 60 Hz. The solid line follows the checked route, including jumps and return legs.'
+    : 'Direct waypoint timing at 60 Hz. In the game, enemies can bend their route around obstacles.';
+  if (samples) duration = samples.length-1;
+  else segments = directTiming();
+  scrub.max = duration;
+  clock = 0;
+  el('play').disabled = !duration;
+  if (redraw) draw();
+}
+function position(tick) {
+  if (samples) {
+    const i = Math.min(Math.floor(tick),duration-1);
+    const [x,y] = samples[i], [u,v] = samples[i+1];
+    return [x+(u-x)*(tick-i),y+(v-y)*(tick-i),x>u];
+  }
+  const {a,b,start,end} = segments.find(s => tick < s.end) ?? segments.at(-1);
+  const t = clamp((tick-start)/Math.max(1,end-start),0,1);
+  return [a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t,a.x>b.x];
+}
+function seek(tick) {
+  clock = tick;
+  const [x,y,left] = position(tick);
+  const sprite = el('sprite');
+  sprite.setAttribute('transform','translate('+sx(x)+' '+sy(y)+') scale('+(left?-scale:scale)+' '+scale+')');
+  let hold = tick % clip.ticks.reduce((a,b)=>a+b,0);
+  const frame = clip.ticks.findIndex(n => (hold -= n) < 0);
+  [...sprite.children].forEach((image,i)=>image.style.display = i === frame ? '' : 'none');
+  scrub.value = Math.floor(tick);
+  const seconds = n => (n/60).toFixed(2);
+  el('time').textContent = seconds(tick)+' / '+seconds(duration)+' s';
+}
+function play(on) {
+  cancelAnimationFrame(playing);
+  playing = 0;
+  el('play').textContent = on ? 'Pause' : 'Play';
+  if (!on) return;
+  last = performance.now();
+  function step(now) {
+    seek((clock + Math.max(0,now-last)*.06)%duration);
+    last = now;
+    playing = requestAnimationFrame(step);
+  }
+  playing = requestAnimationFrame(step);
+}
+el('play').onclick = () => play(!playing);
+scrub.oninput = () => { play(false); seek(scrub.valueAsNumber); };
+
+function remember() {
+  historyStack.push({room:room.name,key:el('path').value,path:structuredClone(path),selected});
+  if (historyStack.length > 64) historyStack.shift();
+  changed = true;
+  status('Changes to export');
+  el('undo').disabled = false;
+}
+el('undo').onclick = () => {
+  const item = historyStack.pop();
+  book.rooms[item.room].paths[item.key] = item.path;
+  el('room').value = item.room;
+  openRoom(item.key,item.selected);
+  changed = true;
+  status('Undone · Export to keep this version');
+};
+function select(i) {
+  selected = i;
+  el('remove').disabled = i === 0 || path.points.length === 2;
+  el('add').disabled = path.points.length >= 32;
+  [...rows.rows].forEach((row,n)=>{
+    row.classList.toggle('selected',i === n);
+    row.querySelector('button').setAttribute('aria-pressed',i === n);
+    el('pins').children[n].classList.toggle('active',i === n);
+  });
+}
+function field(input,object,key) {
+  input.value = object[key] ?? 0;
+  input.onchange = () => {
+    if (!input.checkValidity()) {
+      status('Use '+input.min+'–'+input.max+(key === 'wait' ? ' whole ticks.' : '.'),true);
+      input.value = object[key] ?? 0;
+      return;
+    }
+    if ((object[key] ?? 0) === input.valueAsNumber) return;
+    remember();
+    object[key] = input.valueAsNumber;
+    timing();
+    if (key === 'x' || key === 'y') fit();
+  };
+  input.onkeydown = e => {
+    if (e.key === 'Escape') input.value = object[key] ?? 0;
+    if (e.key === 'Enter') input.blur();
+  };
+}
+el('mode').onchange = () => { remember(); path.mode = el('mode').value; timing(); };
+function buildRows(index) {
+  rows.replaceChildren();
+  el('pins').replaceChildren();
+  field(el('speed'),path,'speed');
+  path.points.forEach((point,i)=>{
+    const pin = svg('pins','g',{'data-index':i});
+    svg(pin,'circle',{r:12});
+    svg(pin,'text',{y:4.5}).textContent = i+1;
+    const tr = rows.insertRow();
+    const button = document.createElement('button');
+    button.textContent = i+1;
+    button.setAttribute('aria-label','Select point '+(i+1));
+    tr.append(document.createElement('th'));
+    tr.firstChild.append(button);
+    tr.addEventListener('focusin', () => select(i));
+    button.onclick = () => {
+      select(i);
+      cx = point.x;
+      cy = point.y + 24;
+      viewport();
+    };
+    for (const [key,min,max] of [['x',0,room.width],['y',room.floor,270],['wait',0,600]]) {
+      const input = document.createElement('input');
+      Object.assign(input,{type:'number',min,max,step:key === 'wait'?'1':'any',
+        required:true, readOnly:i === 0 && key !== 'wait'});
+      input.setAttribute('aria-label','Point '+(i+1)+' '+key);
+      field(input,point,key);
+      tr.insertCell().append(input);
+    }
+  });
+  select(index);
+  timing(false);
+  fit();
+}
+el('add').onclick = () => {
+  const points = path.points, a = points[selected], b = points[selected+1];
+  const x = b ? (a.x+b.x)/2 : a.x+(a.x+24<=room.width ? 24 : -24);
+  const y = b ? (a.y+b.y)/2 : a.y;
+  remember();
+  points.splice(selected+1,0,{x,y,wait:0});
+  buildRows(selected+1);
+  rows.rows[selected].querySelector('input').focus();
+};
+el('remove').onclick = () => {
+  remember();
+  path.points.splice(selected,1);
+  buildRows(Math.min(selected,path.points.length-1));
+  rows.rows[selected].querySelector('button').focus();
+};
+
+map.onpointerdown = e => {
+  if (!e.isPrimary || e.button !== 0) return;
+  const target = e.target.closest('[data-index]');
+  const index = target ? Number(target.dataset.index) : -1;
+  if (target) {
+    select(index);
+    rows.rows[index].scrollIntoView({block:'nearest'});
+    if (index === 0) return;
+  }
+  play(false);
+  map.setPointerCapture(e.pointerId);
+  const {x,y} = path.points[index] ?? {x:cx,y:cy};
+  drag = {id:e.pointerId,index,x,y,left:e.clientX,top:e.clientY};
+};
+map.onpointermove = e => {
+  if (drag?.id !== e.pointerId) return;
+  const dx = (e.clientX-drag.left)/scale, dy = (drag.top-e.clientY)/scale;
+  if (drag.index < 0) {
+    cx = drag.x-dx;
+    cy = drag.y-dy;
+    viewport();
+    return;
+  }
+  const point = path.points[drag.index];
+  const x = clamp(Math.round(drag.x+dx),0,room.width);
+  const y = clamp(Math.round(drag.y+dy),room.floor,270);
+  if (point.x === x && point.y === y) return;
+  if (!drag.edited) remember();
+  drag.edited = true;
+  Object.assign(point,{x,y});
+  const inputs = rows.rows[drag.index].querySelectorAll('input');
+  inputs[0].value = x;
+  inputs[1].value = y;
+  timing();
+};
+map.onlostpointercapture = () => { drag = null; };
+
+el('import').onclick = () => el('file').click();
+el('file').onchange = async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  e.target.value = '';
+  try {
+    const data = JSON.parse(await file.text());
+    validate(data);
+    if (changed && !confirm('Discard your unexported edits and import this file?')) return;
+    openBook(data);
+    status('Imported '+file.name);
+  } catch (error) {
+    status(error instanceof SyntaxError ? 'Invalid JSON. Your edits are unchanged.' : error.message,true);
+  }
+};
+el('export').onclick = () => {
+  try {
+    validate(book);
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([JSON.stringify(book,null,2)+'\n'],{type:'application/json'}));
+    link.download = 'encounters.json';
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+    changed = false;
+    status('Exported encounters.json');
+  } catch (error) {
+    status(error.message,true);
+  }
+};
+window.onbeforeunload = e => {
+  if (changed) { e.preventDefault(); e.returnValue = true; }
+};
+el('star').src = images.star;
+validate(encounters);
+openBook(structuredClone(encounters));
+new ResizeObserver(fit).observe(map);
+</script>
+</body>
+</html>

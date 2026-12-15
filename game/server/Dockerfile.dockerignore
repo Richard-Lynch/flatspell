@@ -19,6 +19,7 @@
 !opening.json
 !dialogue.json
 !visitors.json
+!encounters.json
 !levels/
 !levels/*.json
 !src/

@@ -266,6 +266,11 @@ impl Session {
         let room_index = self.game.room_index;
         self.game
             .step_with_events(action, |event| self.events.push(event));
+        if self.replay
+            && let Some(signal) = self.game.replay_signal()
+        {
+            info!("FLATSPELL enemies={signal}");
+        }
         if room_index != self.game.room_index
             || self.game.status != Status::Playing
             || (self.started && self.game.tick.is_multiple_of(120))
@@ -1513,5 +1518,40 @@ mod tests {
         talk_press(&mut app, &[], &[GamepadButton::LeftTrigger]);
         let s = app.world().resource::<Session>();
         assert!(s.replay && !s.paused());
+    }
+
+    #[test]
+    fn pausing_during_a_tell_freezes_positions_timers_and_cues() {
+        let mut s = title();
+        s.choose(crate::menu::Action::Practice(0));
+        s.game.player.x = 422.;
+        s.step();
+        assert_eq!(
+            s.game.enemies[0].mode(),
+            flatspell::behaviour::Mode::Warning
+        );
+        s.pause();
+        let snapshot = s.game.save_json().unwrap();
+        s.events.clear();
+        for _ in 0..60 {
+            s.step();
+        }
+        assert_eq!(s.game.save_json().unwrap(), snapshot);
+        s.pause();
+        s.step();
+        assert!(s.game.enemies[0].progress() > 0.);
+        assert!(
+            !s.events
+                .iter()
+                .any(|e| matches!(e, flatspell::GameEvent::Alert(_)))
+        );
+        s.retry();
+        assert_eq!(s.game.tick, 0);
+        assert!(
+            s.game
+                .enemies
+                .iter()
+                .all(|e| e.mode() == flatspell::behaviour::Mode::Patrol)
+        );
     }
 }

@@ -35,7 +35,7 @@ pub fn input(game: &Game) -> Input {
                 (132., 4478.),
             ],
             &[
-                448., 687., 1064., 1448., 1850., 2350., 2890., 3178., 3797., 4200., 4550.,
+                448., 654., 1064., 1448., 1850., 2350., 2825., 3178., 3797., 4066., 4200., 4550.,
             ],
             &[(980., 985.), (2790., 2795.)],
         ),
@@ -66,8 +66,8 @@ pub fn input(game: &Game) -> Input {
                 (114., 4538.),
             ],
             &[
-                76., 391., 556., 933., 1284., 1726., 2090., 2706., 2870., 3340., 3869., 4039.,
-                4580.,
+                76., 391., 574., 933., 1284., 1446., 1726., 2090., 2706., 2838., 3340., 3869.,
+                4039., 4580.,
             ],
             &[
                 (1920., 1925.),
@@ -106,7 +106,7 @@ pub fn input(game: &Game) -> Input {
                 (144., 4509.),
             ],
             &[
-                365., 564., 742., 947., 1100., 1444., 1648., 1891., 2124., 2292., 2709., 3345.,
+                310., 564., 742., 947., 1100., 1444., 1648., 1891., 2124., 2292., 2709., 3345.,
                 3565., 3890., 4200., 4411., 4547.,
             ],
             &[],
@@ -124,11 +124,18 @@ pub fn input(game: &Game) -> Input {
         jump,
         jump_held: jump || p.vy > 0.,
         attack: casts.iter().any(near),
-        melee: None,
+        // One press on each approach. Recoil changes the next landing.
+        melee: (p.swing.is_none()
+            && match game.room_index {
+                0 => near(&671.),
+                1 => near(&620.) || near(&2863.),
+                _ => false,
+            })
+        .then_some(flatspell::Direction::Forward),
         switch: game.tick == 120,
         crouch: slides
             .iter()
             .any(|&(start, end)| (start..end).contains(&p.x)),
-        upcast: game.room_index == 0 && near(&4086.),
+        upcast: game.room_index == 0 && near(&1272.),
     }
 }

@@ -1,0 +1,167 @@
+// Exercise the exported file in a clean offline browser, without a local server.
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {fileURLToPath} from 'node:url';
+import {chromium} from 'playwright-core';
+
+const url = new URL('../../data/routes/index.html',import.meta.url);
+const original = JSON.parse(await readFile(new URL('../encounters.json',import.meta.url),'utf8'));
+const browser = await chromium.launch({
+  ...(process.env.CHROME_BIN ? {executablePath:process.env.CHROME_BIN} : {channel:'chrome'}),
+  headless:true, args:['--disable-background-networking','--no-proxy-server'],
+});
+try {
+  const page = await browser.newPage({viewport:{width:1192,height:810},offline:true,serviceWorkers:'block'});
+  const errors = [];
+  page.on('pageerror',err=>errors.push(err.message));
+  page.on('console',msg=>{ if (msg.type() === 'error') errors.push(msg.text()); });
+  page.on('request',req=>{ if (req.url() !== url.href && !/^(data|blob):/.test(req.url())) errors.push(req.url()); });
+  page.on('requestfailed',req=>errors.push(req.url()));
+  const at = id => page.locator('#' + id);
+  const click = id => at(id).click();
+  const field = (i,key) => page.getByLabel('Point '+i+' '+key,{exact:true});
+  async function edit(input,value) {
+    await input.fill(String(value));
+    await input.press('Enter');
+  }
+  async function save() {
+    const [file] = await Promise.all([page.waitForEvent('download'),click('export')]);
+    assert.equal(file.suggestedFilename(),'encounters.json');
+    return JSON.parse(await readFile(await file.path(),'utf8'));
+  }
+  async function upload(data) {
+    const [chooser] = await Promise.all([page.waitForEvent('filechooser'),click('import')]);
+    await chooser.setFiles({name:'new.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});
+  }
+  await page.goto(url.href);
+  assert.deepEqual(errors,[]);
+  assert.deepEqual(await save(),original);
+  const preview = await at('data').evaluate(node=>JSON.parse(node.textContent).preview);
+  const options = select => at(select).locator('option').evaluateAll(nodes=>nodes.map(n=>n.value));
+  const rooms = await options('room');
+  assert.deepEqual(rooms.slice().sort(),Object.keys(original.rooms).filter(r=>Object.keys(original.rooms[r].paths).length).sort());
+  let count = 0;
+  for (const room of rooms) {
+    await at('room').selectOption(room);
+    const paths = original.rooms[room].paths;
+    assert.deepEqual(await options('path'),Object.keys(paths));
+    for (const [name,path] of Object.entries(paths)) {
+      await at('path').selectOption(name);
+      assert.equal(await at('rows').locator('tr').count(),path.points.length);
+      assert.equal(await at('pins').locator('circle').count(),path.points.length);
+      assert.equal(await at('mode').inputValue(),path.mode);
+      assert.equal(await at('speed').inputValue(),String(path.speed));
+      if (preview) {
+        assert.equal(await at('scrub').getAttribute('max'),String(preview[room][name].length-1));
+        assert.equal(await at('line').getAttribute('stroke-dasharray'),'none');
+      }
+      assert.equal(await field(1,'x').inputValue(),String(path.points[0].x));
+      assert.equal(await field(1,'y').inputValue(),String(path.points[0].y));
+      assert(await field(1,'x').evaluate(n=>n.readOnly));
+      assert(await field(1,'y').evaluate(n=>n.readOnly));
+      assert(await at('remove').isDisabled());
+      assert(await at('sprite').locator('image').count());
+      count++;
+    }
+  }
+
+  // Use a short, deterministic path to check both modes, stops and loop closure.
+  const room = rooms[0], key = Object.keys(original.rooms[room].paths)[0];
+  const fixture = structuredClone(original);
+  const route = fixture.rooms[room].paths[key];
+  const {x,y} = route.points[0];
+  const dx = x < 2400 ? 60 : -60;
+  Object.assign(route,{speed:60,mode:'reverse',
+    points:[{x,y,wait:24},{x:x+dx,y},{x:x+dx,y:y+30,wait:6}]});
+  await upload(fixture);
+  await page.getByText('Imported new.json').waitFor();
+  assert.match(await at('hint').innerText(),/Direct waypoint/);
+  assert.equal(await at('scrub').getAttribute('max'),'210');
+  const before = await at('sprite').getAttribute('transform');
+  await at('scrub').press('Home');
+  await at('scrub').press('ArrowRight');
+  assert.equal(await at('sprite').getAttribute('transform'),before);
+  await click('play');
+  await page.waitForFunction(()=>Number(document.querySelector('#scrub').value)>26);
+  await click('play');
+  assert.equal(await at('play').innerText(),'Play');
+  await at('scrub').press('End');
+  assert.equal(await at('scrub').inputValue(),'210');
+  await at('mode').selectOption('loop');
+  route.mode = 'loop';
+  assert.equal(await at('scrub').getAttribute('max'),String(120+Math.ceil(Math.hypot(60,30))));
+  await edit(at('speed'),145);
+  assert.equal(await at('speed').inputValue(),'60');
+  await edit(at('speed'),48);
+  route.speed = 48;
+  await edit(field(1,'wait'),601);
+  assert.equal(await field(1,'wait').inputValue(),'24');
+  await edit(field(1,'wait'),60);
+  route.points[0].wait = 60;
+  await click('add');
+  assert.equal(await at('rows').locator('tr').count(),4);
+  await edit(field(2,'x'),x+dx/3);
+  route.points.splice(1,0,{x:x+dx/3,y,wait:0});
+  await click('remove');
+  assert.equal(await at('rows').locator('tr').count(),3);
+  await at('undo').press('Enter');
+  assert.deepEqual(await save(),fixture);
+
+  const pin = at('pins').locator('circle').nth(1);
+  const initial = await pin.boundingBox();
+  await click('in');
+  assert.notEqual((await pin.boundingBox()).x,initial.x);
+  await click('fit');
+  const box = await pin.boundingBox();
+  const px = box.x+box.width/2, py = box.y+box.height/2;
+  await page.mouse.move(px,py);
+  await page.mouse.down();
+  await page.mouse.move(px,py-27,{steps:5});
+  await page.mouse.up();
+  const moved = Number(await field(2,'y').inputValue());
+  assert(moved>y);
+  route.points[1].y = moved;
+  const edited = await save();
+  assert.deepEqual(edited,fixture);
+  const broken = structuredClone(edited);
+  broken.rooms[room].paths[key].points[0].x++;
+  await upload(broken);
+  await at('status').filter({hasText:'Check the spawn'}).waitFor();
+  assert.deepEqual(await save(),edited);
+
+  await upload(original);
+  await page.getByText('Imported new.json').waitFor();
+  assert.deepEqual(await save(),original);
+  if (preview) {
+    // The checked arc over a solid box cannot be drawn by linear interpolation.
+    await at('room').selectOption('Lounge');
+    await at('path').selectOption('cushion-steps');
+    const samples = preview.Lounge['cushion-steps'];
+    const peak = samples.reduce((best,p,i)=>p[1] > samples[best][1] ? i : best,0);
+    assert(samples[peak][1] > original.rooms.Lounge.paths['cushion-steps'].points[1].y);
+    const error = await page.evaluate(({peak,point})=>{
+      const scrub = document.querySelector('#scrub');
+      scrub.value = peak;
+      scrub.dispatchEvent(new Event('input'));
+      const world = document.querySelector('#world').getCTM();
+      const sprite = document.querySelector('#sprite').getCTM();
+      const expected = new DOMPoint(point[0],-point[1]).matrixTransform(world);
+      return Math.hypot(sprite.e-expected.x,sprite.f-expected.y);
+    },{peak,point:samples[peak]});
+    assert(error<.05,'Sprite missed the actual jump');
+  }
+  await page.screenshot({path:fileURLToPath(new URL('../../logs/paths.png',import.meta.url))});
+  if (preview) {
+    await edit(at('speed'),Number(await at('speed').inputValue())===40 ? 41 : 40);
+    assert.match(await at('hint').innerText(),/Direct waypoint/);
+    await click('undo');
+    assert.match(await at('hint').innerText(),/Game patrol/);
+    assert.deepEqual(await save(),original);
+  }
+  await page.setViewportSize({width:375,height:810});
+  assert(await page.evaluate(()=>document.body.scrollWidth <= innerWidth),'Mobile overflow');
+  assert.deepEqual(errors,[]);
+  console.log('Offline editor passed '+count+' paths, timing, pointer and keyboard edits, undo and lossless transfers.');
+} finally {
+  await browser.close();
+}

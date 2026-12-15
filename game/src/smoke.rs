@@ -43,6 +43,8 @@ pub struct Progress {
     awake: bool,
     moments: HashSet<&'static str>,
     finished: usize,
+    last_kitchen_frame: Option<std::time::Instant>,
+    kitchen_intervals: Vec<f64>,
 }
 
 /// The replay advances four ticks per render. Look for sustained poses and
@@ -84,6 +86,28 @@ fn moment(s: &Session, taken: &mut HashSet<&'static str>) -> Option<&'static str
             .any(|item| item.kind == PickupKind::Chest && (70.0..112.).contains(&(item.x - p.x)));
     // Only one readback per render target in a frame.
     [
+        (
+            "enemy-warn",
+            g.enemies.iter().any(|e| {
+                e.kind == flatspell::EnemyKind::Bunny
+                    && e.mode() == flatspell::behaviour::Mode::Warning
+                    && e.progress() > 0.4
+            }),
+        ),
+        (
+            "enemy-dodge",
+            g.enemies
+                .iter()
+                .any(|e| e.mode() == flatspell::behaviour::Mode::Dodge && e.progress() > 0.3),
+        ),
+        (
+            "enemy-hunt",
+            g.enemies.iter().any(|e| {
+                e.kind == flatspell::EnemyKind::Wisp
+                    && e.mode() == flatspell::behaviour::Mode::Pursuit
+                    && e.progress() > 0.06
+            }),
+        ),
         ("slam", impact(Effect::Slam)),
         ("slide", slide),
         ("upcast", g.active == 1 && shot(Spell::Missile, true, 5)),
@@ -175,6 +199,25 @@ pub fn capture(
         _ => {}
     }
     let g = &session.game;
+    if session.replay && g.room.name == "Kitchen" {
+        let now = std::time::Instant::now();
+        if let Some(last) = progress.last_kitchen_frame.replace(now) {
+            progress
+                .kitchen_intervals
+                .push((now - last).as_secs_f64() * 1000.);
+        }
+    } else if progress.last_kitchen_frame.take().is_some() {
+        let times = &mut progress.kitchen_intervals;
+        times.sort_by(f64::total_cmp);
+        if !times.is_empty() {
+            info!(
+                "FLATSPELL Kitchen render intervals, {} frames, p50 {:.2} ms, p95 {:.2} ms",
+                times.len(),
+                times[times.len() / 2],
+                times[times.len() * 95 / 100]
+            );
+        }
+    }
     if session.replay && g.room.buddy.is_some() {
         if !progress.sleeping && !g.buddy {
             progress.sleeping = true;

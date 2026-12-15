@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[2]
 LOGS = ROOT / "logs"
 FRAMES = (
     "title", "notes", "controls", "rooms", "practice", "files", "confirm", "bedroom", "swap", "stats", "paused", "jump", "sofa", "buddy", "lounge", "kitchen",
-    "die", "missile", "upcast", "slide", "slam", "spring", "chest", "treasure", "door", "won",
+    "enemy-warn", "enemy-hunt", "enemy-dodge", "die", "missile", "upcast", "slide", "slam", "spring", "chest", "treasure", "door", "won",
 )
 
 
@@ -112,6 +112,10 @@ def native():
     before_replay = log.split("FLATSPELL replay", 1)[0]
     if before_replay.count("FLATSPELL active=") != 1 or "FLATSPELL active=Iulia" not in before_replay:
         sys.exit("Expected one Q swap to Iulia before replay")
+    expected = (LOGS / "encounter-replay.txt").read_text().splitlines()
+    if not expected or re.findall(r"FLATSPELL enemies=([0-9a-f-]+)", log) != expected:
+        sys.exit(f"Native encounter sequence differs from simulation. See {transcript}")
+    print(f"Native replay matched all {len(expected)} enemy state samples")
     for label in FRAMES:
         frame = LOGS / f"native-{label}.png"
         if not frame.is_file() or frame.stat().st_mtime < started or frame.stat().st_size < 20_000:

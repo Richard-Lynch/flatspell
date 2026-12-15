@@ -6,6 +6,8 @@ use crate::{
 /// Facts emitted by one fixed tick. They never enter saves or replay input.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum GameEvent {
+    /// A patrolling enemy has committed to a warning.
+    Alert(EnemyKind),
     Jump,
     Cast(Spell),
     /// A hero finished charging, even if the other hero is leading.
@@ -59,6 +61,7 @@ pub struct Enemy {
     pub y: f32,
     pub facing: f32,
     pub(crate) patrol: EnemySpawn,
+    pub(crate) brain: Option<crate::behaviour::Brain>,
 }
 
 impl Enemy {
@@ -69,6 +72,7 @@ impl Enemy {
             y: patrol.y,
             facing: -1.0,
             patrol,
+            brain: None,
         }
     }
 
@@ -94,7 +98,13 @@ impl Enemy {
     }
 
     pub fn height(&self) -> f32 {
-        match self.kind {
+        self.kind.height()
+    }
+}
+
+impl EnemyKind {
+    pub fn height(self) -> f32 {
+        match self {
             EnemyKind::Bunny => 16.0,
             EnemyKind::Moth => 14.0,
             EnemyKind::Wisp => 18.,
@@ -152,7 +162,9 @@ impl Game {
             active,
             buddy,
             player: Player::spawn(&room, tuning),
-            enemies: room.enemies.iter().copied().map(Enemy::spawn).collect(),
+            enemies: (0..room.enemies.len())
+                .map(|index| Enemy::authored(&room, index))
+                .collect(),
             pickups: room.pickups.clone(),
             projectiles: vec![],
             impacts: vec![],

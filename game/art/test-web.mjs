@@ -605,6 +605,7 @@ async function exercise(page, log, hiDpi) {
   await press('KeyP', 'paused=false');
   const baseline = (await readEffects()).length;
   deadline = Date.now() + 360_000;
+  await page.evaluate(() => window.armShortCues());
   const replay = await press('F8', 'replay');
   await sound('playing');
   const checkpoint = await current();
@@ -613,17 +614,43 @@ async function exercise(page, log, hiDpi) {
   const lounge = await capture('lounge', bedroom);
   const joined = await expect('buddy=joined', loungeStart);
   const kitchenStart = await expect('room=Kitchen', joined);
+  await page.evaluate(() => {
+    const times = [];
+    let last = 0, id;
+    function sample(t) {
+      if (last) times.push(t - last);
+      last = t;
+      id = requestAnimationFrame(sample);
+    }
+    id = requestAnimationFrame(sample);
+    window.kitchenIntervals = () => {
+      cancelAnimationFrame(id);
+      return times.sort((a,b) => a-b);
+    };
+  });
   await sound('playing');
   const track = await readMusic();
   assert(track.time > track.duration, 'Replay never crossed the loop boundary');
   await capture('kitchen', lounge);
   await expect('won', kitchenStart);
+  const intervals = await page.evaluate(() => window.kitchenIntervals());
+  if (intervals.length) {
+    const p = q => intervals[Math.floor(intervals.length*q)].toFixed(2);
+    log('Kitchen animation frames ' + intervals.length + ', p50 ' + p(.5) + ' ms, p95 ' + p(.95) + ' ms');
+  }
+  const expected = (await readFile(join(logs, 'encounter-replay.txt'), 'utf8')).trim().split(/\r?\n/);
+  const actual = markers.slice(replay).flatMap(m => m.match(/FLATSPELL enemies=([0-9a-f-]+)/)?.slice(1) || []);
+  assert.deepEqual(actual, expected, 'Browser encounter sequence differs from simulation');
+  log('WebGL matched all ' + actual.length + ' enemy state samples');
   await capture('won');
   assert(!markers.slice(replay).some(m => /FLATSPELL (talk|intro)=/.test(m)), 'Story interrupted replay');
   const cues = (await readEffects()).slice(baseline);
   const counts = {};
   for (const shot of cues) counts[shot.cue] = (counts[shot.cue] ?? 0) + 1;
   log('Replay effects ' + JSON.stringify(counts));
+  for (const cue of ['BunnyAlert','MothAlert','WispAlert']) {
+    assert(cues.some(e => e.cue === cue && e.renderRms > .0001), 'No rendered warning for ' + cue);
+  }
   assert.equal(counts.Star, 9);
   assert.equal(counts.Unlock, 3);
   assert.equal(counts.Swap, 3);

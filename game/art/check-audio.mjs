@@ -9,7 +9,8 @@ export async function observeAudio(page, log) {
     const effects = [];
     const names = ['Jump', 'Die', 'Missile', 'Slam', 'Spring', 'Nug', 'Star',
       'Heal', 'Treasure', 'Hurt', 'Unlock', 'Swap', 'Buddy',
-      'Paint', 'Ribbon', 'Strike', 'DieReady', 'MissileReady', 'Squeak', 'Flutter'];
+      'Paint', 'Ribbon', 'Strike', 'DieReady', 'MissileReady', 'Squeak', 'Flutter',
+      'BunnyAlert', 'MothAlert', 'WispAlert'];
     // A one-shot effect can start and finish during one slow WebGL frame.
     // Measure these gain outputs on the audio thread. A busy main thread
     // can miss even the analyser's entire 32768-sample history.
@@ -80,7 +81,8 @@ export async function observeAudio(page, log) {
         const shot = { id, cue: names[id], startedAt, duration: this.buffer.duration,
           ended: false, rms: 0 };
         effects.push(shot);
-        if (armed && analyser && ['Hurt', 'Flutter', 'Squeak'].includes(shot.cue)) {
+        if (armed && analyser && ['Hurt', 'Flutter', 'Squeak',
+          'BunnyAlert', 'MothAlert', 'WispAlert'].includes(shot.cue)) {
           const tap = new AudioWorkletNode(this.context, 'cue-monitor', {numberOfOutputs:0});
           tap.port.onmessage = ({data}) => {
             shot.renderRms = data;

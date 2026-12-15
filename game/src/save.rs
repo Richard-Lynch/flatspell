@@ -41,6 +41,8 @@ struct State {
     drops: Vec<DropNug>,
     projectiles: Vec<Projectile>,
     impacts: Vec<Impact>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    brains: Vec<crate::behaviour::Brain>,
 }
 
 // FNV-1a over typed, compact JSON catches accidental changes. Anyone can
@@ -74,6 +76,25 @@ fn layout(room: &Room) -> Result<u32, String> {
 }
 
 impl Game {
+    /// Cross-client proof. Sample current positions and full decisions, including
+    /// the first tick of each tell. Replays never write to a player's save slot.
+    pub fn replay_signal(&self) -> Option<String> {
+        let onset = self
+            .enemies
+            .iter()
+            .any(|e| e.mode() == crate::behaviour::Mode::Warning && e.progress() == 0.);
+        if self.tick == 0 || (!self.tick.is_multiple_of(120) && !onset) {
+            return None;
+        }
+        let actors: Vec<_> = self
+            .enemies
+            .iter()
+            .map(|e| (e.kind, e.x, e.y, e.facing, e.brain))
+            .collect();
+        let digest = checksum(&actors).expect("enemy state serializes");
+        Some(format!("{}-{}-{digest:08x}", self.room_index, self.tick))
+    }
+
     /// Snapshot the exact tick, including jump buffers, timers and flying spells.
     pub fn save_json(&self) -> Result<String, String> {
         self.validate_save()?;
@@ -104,6 +125,7 @@ impl Game {
             drops: self.drops.clone(),
             projectiles: self.projectiles.clone(),
             impacts: self.impacts.clone(),
+            brains: self.enemies.iter().filter_map(|e| e.brain).collect(),
         };
         let layout = layout(&self.room)?;
         let file = Save {
@@ -156,6 +178,7 @@ impl Game {
                 ..Enemy::spawn(patrol)
             });
         }
+        crate::behaviour::restore(&room, &mut enemies, s.brains)?;
         // Derive the counters so they can never disagree with live objects.
         let hits = (room.enemies.len() - enemies.len()) as u32;
         let stars = STARS_PER_ROOM
@@ -221,13 +244,7 @@ impl Game {
             return Err("Invalid player or room progress".into());
         }
         if room.enemies.len().checked_sub(self.enemies.len()) != Some(self.hits as usize)
-            || self.enemies.iter().any(|e| {
-                let patrol = e.patrol;
-                e.kind != patrol.kind
-                    || e.facing.abs() != 1.
-                    || !(patrol.x - patrol.range..=patrol.x + patrol.range).contains(&e.x)
-                    || !(patrol.y..=patrol.y + 42.).contains(&e.y)
-            })
+            || self.enemies.iter().any(|e| !e.valid_position(room))
         {
             return Err("Invalid enemies".into());
         }
@@ -432,5 +449,39 @@ mod tests {
                 opened_at: u64::MAX,
             })
         });
+    }
+
+    #[test]
+    fn rejects_forged_enemy_identity_positions_and_partial_state() {
+        rejects(|s| s.brains[0].spawn = usize::MAX);
+        rejects(|s| {
+            s.brains.pop();
+        });
+        rejects(|s| s.brains.push(s.brains[0]));
+        rejects(|s| s.enemies[0].1 = 100.);
+        rejects(|s| s.enemies[0].2 += 4.);
+        rejects(|s| s.enemies[1].1 += 1.);
+    }
+
+    #[test]
+    fn legacy_patrol_bytes_and_motion_survive_until_the_next_visit() {
+        let mut g = Game::new();
+        for e in &mut g.enemies {
+            *e = Enemy::spawn(e.patrol);
+        }
+        for _ in 0..13 {
+            g.step(Input::default());
+        }
+        let legacy = g.save_json().unwrap();
+        assert!(!legacy.contains("brains"));
+        let mut old = Game::from_save(&legacy).unwrap();
+        assert_eq!(legacy, old.save_json().unwrap());
+        for _ in 0..136 {
+            g.step(Input::default());
+            old.step(Input::default());
+        }
+        assert_eq!(g.save_json().unwrap(), old.save_json().unwrap());
+        old.respawn();
+        assert!(old.enemies[0].has_brain());
     }
 }
