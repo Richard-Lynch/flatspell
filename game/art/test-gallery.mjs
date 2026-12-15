@@ -84,6 +84,7 @@ try {
   assert.equal(await name(), 'richie-run-1');
   await page.locator('#flip').check();
   assert.equal(await pose.evaluate(img => img.style.transform), 'scaleX(-1)');
+  await page.locator('#flip').uncheck();
   await page.locator('#light').check();
   assert.equal(await page.locator('#stage.light').count(),1);
   await page.locator('#light').uncheck();
@@ -106,6 +107,24 @@ try {
   assert.equal(await advanceBy(2),'richie-run-2');
   assert.equal(await advanceBy(748),'richie-run-16');
   assert.equal(await advanceBy(2),'richie-run-1');
+  // Sample the middle of every tick through the wrap, avoiding rounded millisecond
+  // boundaries. Finish on Richie for the cast timing check below.
+  assert.equal(atlas.tick_hz,60);
+  for (const actor of ['iulia','richie']) {
+    const clip = atlas.actors.find(a=>a.id===actor).clips.find(c=>c.name==='sneak');
+    assert(clip?.looping,actor+' needs a looping sneak');
+    assert.deepEqual(clip.ticks,Array(16).fill(2));
+    const observed = await clock.evaluate(id=>{
+      const select = document.querySelector('#actor');
+      select.value = id;
+      select.dispatchEvent(new Event('change'));
+      [...document.querySelectorAll('#actions button')].find(b=>b.textContent==='Sneak').click();
+      return Array.from({length:33},(_,i)=>window.advanceBy((i ? 1000 : 500)/60));
+    },actor);
+    const expected = Array.from({length:16},(_,i)=>actor+'-sneak-'+(i+1));
+    assert.deepEqual(clip.frames,expected);
+    assert.deepEqual(observed,[...expected.flatMap(name=>[name,name]),expected[0]]);
+  }
   await clock.evaluate(() => {
     [...document.querySelectorAll('#actions button')].find(b=>b.textContent==='Cast').click();
   });
@@ -144,6 +163,13 @@ try {
     await checkPixels(stage,...crops.get(poses.at(-1)));
     assert.equal(await page.locator('#sheet').getAttribute('href'),files.get(poses.at(-1)));
     await page.locator('#strip img').evaluateAll(images => Promise.all(images.map(img => img.decode())));
+    if (action === 'sneak') {
+      await frames.nth(actor === 'richie' ? 3 : 11).click();
+      await pose.evaluate(img=>img.decode());
+      await page.mouse.move(0,0);
+      const path = fileURLToPath(new URL('../../logs/web-gallery-sneak-'+actor+'.png',import.meta.url));
+      await page.locator('#sprites').screenshot({path});
+    }
   }
   await stage.locator('.pixels').click();
   assert.equal(await stage.locator('.pixels').getAttribute('aria-pressed'),'false');

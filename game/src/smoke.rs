@@ -2,6 +2,7 @@
 pub mod fidelity;
 pub mod melee;
 pub mod opening;
+pub mod sneak;
 pub mod talk;
 pub mod visitors;
 

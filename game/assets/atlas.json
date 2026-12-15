@@ -246,7 +246,33 @@
         {"name": "richie-swing-down-4", "rect": [246, 490, 240, 240]},
         {"name": "richie-swing-down-5", "rect": [490, 490, 240, 240]},
         {"name": "richie-swing-down-6", "rect": [734, 490, 240, 240]},
-        {"name": "richie-swing-down-7", "rect": [2, 734, 240, 240]}
+        {"name": "richie-swing-down-7", "rect": [2, 734, 240, 240]},
+        {"name": "richie-sneak-1", "rect": [246, 734, 240, 240]},
+        {"name": "richie-sneak-2", "rect": [490, 734, 240, 240]},
+        {"name": "richie-sneak-3", "rect": [734, 734, 240, 240]}
+      ]
+    },
+    {
+      "file": "richie-10.png",
+      "size": [976, 976],
+      "logical": [48, 48],
+      "anchor": [24, 46],
+      "cell": 240,
+      "padding": 2,
+      "frames": [
+        {"name": "richie-sneak-4", "rect": [2, 2, 240, 240]},
+        {"name": "richie-sneak-5", "rect": [246, 2, 240, 240]},
+        {"name": "richie-sneak-6", "rect": [490, 2, 240, 240]},
+        {"name": "richie-sneak-7", "rect": [734, 2, 240, 240]},
+        {"name": "richie-sneak-8", "rect": [2, 246, 240, 240]},
+        {"name": "richie-sneak-9", "rect": [246, 246, 240, 240]},
+        {"name": "richie-sneak-10", "rect": [490, 246, 240, 240]},
+        {"name": "richie-sneak-11", "rect": [734, 246, 240, 240]},
+        {"name": "richie-sneak-12", "rect": [2, 490, 240, 240]},
+        {"name": "richie-sneak-13", "rect": [246, 490, 240, 240]},
+        {"name": "richie-sneak-14", "rect": [490, 490, 240, 240]},
+        {"name": "richie-sneak-15", "rect": [734, 490, 240, 240]},
+        {"name": "richie-sneak-16", "rect": [2, 734, 240, 240]}
       ]
     },
     {
@@ -477,7 +503,33 @@
         {"name": "iulia-swing-down-4", "rect": [246, 490, 240, 240]},
         {"name": "iulia-swing-down-5", "rect": [490, 490, 240, 240]},
         {"name": "iulia-swing-down-6", "rect": [734, 490, 240, 240]},
-        {"name": "iulia-swing-down-7", "rect": [2, 734, 240, 240]}
+        {"name": "iulia-swing-down-7", "rect": [2, 734, 240, 240]},
+        {"name": "iulia-sneak-1", "rect": [246, 734, 240, 240]},
+        {"name": "iulia-sneak-2", "rect": [490, 734, 240, 240]},
+        {"name": "iulia-sneak-3", "rect": [734, 734, 240, 240]}
+      ]
+    },
+    {
+      "file": "iulia-10.png",
+      "size": [976, 976],
+      "logical": [48, 48],
+      "anchor": [24, 46],
+      "cell": 240,
+      "padding": 2,
+      "frames": [
+        {"name": "iulia-sneak-4", "rect": [2, 2, 240, 240]},
+        {"name": "iulia-sneak-5", "rect": [246, 2, 240, 240]},
+        {"name": "iulia-sneak-6", "rect": [490, 2, 240, 240]},
+        {"name": "iulia-sneak-7", "rect": [734, 2, 240, 240]},
+        {"name": "iulia-sneak-8", "rect": [2, 246, 240, 240]},
+        {"name": "iulia-sneak-9", "rect": [246, 246, 240, 240]},
+        {"name": "iulia-sneak-10", "rect": [490, 246, 240, 240]},
+        {"name": "iulia-sneak-11", "rect": [734, 246, 240, 240]},
+        {"name": "iulia-sneak-12", "rect": [2, 490, 240, 240]},
+        {"name": "iulia-sneak-13", "rect": [246, 490, 240, 240]},
+        {"name": "iulia-sneak-14", "rect": [490, 490, 240, 240]},
+        {"name": "iulia-sneak-15", "rect": [734, 490, 240, 240]},
+        {"name": "iulia-sneak-16", "rect": [2, 734, 240, 240]}
       ]
     },
     {
@@ -1461,6 +1513,29 @@
             "richie-swing-down-6",
             "richie-swing-down-7"
           ]
+        },
+        {
+          "looping": true,
+          "name": "sneak",
+          "ticks": [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+          "frames": [
+            "richie-sneak-1",
+            "richie-sneak-2",
+            "richie-sneak-3",
+            "richie-sneak-4",
+            "richie-sneak-5",
+            "richie-sneak-6",
+            "richie-sneak-7",
+            "richie-sneak-8",
+            "richie-sneak-9",
+            "richie-sneak-10",
+            "richie-sneak-11",
+            "richie-sneak-12",
+            "richie-sneak-13",
+            "richie-sneak-14",
+            "richie-sneak-15",
+            "richie-sneak-16"
+          ]
         }
       ]
     },
@@ -1727,6 +1802,29 @@
             "iulia-swing-down-5",
             "iulia-swing-down-6",
             "iulia-swing-down-7"
+          ]
+        },
+        {
+          "looping": true,
+          "name": "sneak",
+          "ticks": [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+          "frames": [
+            "iulia-sneak-1",
+            "iulia-sneak-2",
+            "iulia-sneak-3",
+            "iulia-sneak-4",
+            "iulia-sneak-5",
+            "iulia-sneak-6",
+            "iulia-sneak-7",
+            "iulia-sneak-8",
+            "iulia-sneak-9",
+            "iulia-sneak-10",
+            "iulia-sneak-11",
+            "iulia-sneak-12",
+            "iulia-sneak-13",
+            "iulia-sneak-14",
+            "iulia-sneak-15",
+            "iulia-sneak-16"
           ]
         }
       ]

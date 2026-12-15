@@ -317,6 +317,15 @@ async function exercise(page, log, hiDpi) {
     assert.equal(events.length, 1, 'Expected one ' + cue + ' cue');
     log('Effect ' + JSON.stringify(events[0]));
   }
+  const freezeTime = () => page.evaluateHandle(() => {
+    const original = performance.now;
+    let now = performance.now();
+    performance.now = () => now;
+    return {
+      advance(ticks=3) { now += ticks*1000/60; },
+      restore() { performance.now = original; },
+    };
+  });
   // Check sound at normal speed. For the screenshot, hold the browser's
   // monotonic clock, queue a second key press and advance exactly three
   // fixed ticks. This catches a 200 ms swing even on software WebGL. The
@@ -330,15 +339,7 @@ async function exercise(page, log, hiDpi) {
     const idle = PNG.sync.read(await page.screenshot({clip: box}));
     const since = markers.length;
     let png;
-    const clock = await page.evaluateHandle(() => {
-      const original = performance.now;
-      let now = performance.now();
-      performance.now = () => now;
-      return {
-        advance() { now += 50; },
-        restore() { performance.now = original; },
-      };
-    });
+    const clock = await freezeTime();
     try {
       await frames();
       await page.keyboard.press(key);
@@ -639,10 +640,20 @@ async function exercise(page, log, hiDpi) {
   await expect('obstacle=tap-warning', kitchenStart);
   await capture('tap-warning');
   await expect('obstacle=tap-flow', kitchenStart);
-  await capture('tap-flow');
-  await press('F4','boxes=true');
-  await capture('tap-bounds');
-  await press('F4','boxes=false');
+  // Two GPU readbacks can outlast the full column. Compare the water and
+  // its F4 outline on one fixed tick. F4 is sampled on every display frame.
+  const water = await freezeTime();
+  try {
+    await frames();
+    await capture('tap-flow');
+    await press('F4','boxes=true');
+    await frames();
+    await capture('tap-bounds');
+    await press('F4','boxes=false');
+  } finally {
+    await water.evaluate(c => c.restore());
+    await water.dispose();
+  }
   await expect('obstacle=tap-safe', kitchenStart);
   await capture('tap-safe');
   await expect('won', kitchenStart);
@@ -695,6 +706,51 @@ async function exercise(page, log, hiDpi) {
   assert.equal(lastHit.length, 1);
   assert(lastHit[0].renderRms > .0001, 'Last hit was silent');
   log('Final hit after Continue ' + JSON.stringify(lastHit[0]));
+  // Repeat the native checkpoint and key sequence on the public client.
+  // The display keeps updating while simulated time advances in small steps.
+  // This makes the captures reproducible even on a software WebGL renderer.
+  const [startLow, steps] = JSON.parse(await readFile(join(logs,'sneak-route.json'),'utf8'));
+  const firstLow = markers.length;
+  await page.evaluate(raw => localStorage.setItem('flatspell.save',raw), startLow);
+  await page.reload({waitUntil:'domcontentloaded'});
+  await expect('ready',firstLow,Date.now()+40_000);
+  await canvas.focus();
+  // Freeze while still on the title screen. Otherwise one or two idle
+  // updates can move the camera between Continue and the first low step.
+  const motion = await freezeTime();
+  let held = '';
+  try {
+    await frames();
+    await press('Enter','playing=Bedroom practice=false');
+    for (const [ticks,keys,name] of steps) {
+      for (const key of held) if (!keys.includes(key)) await page.keyboard.up('Key'+key);
+      for (const key of keys) if (!held.includes(key)) await page.keyboard.down('Key'+key);
+      held = keys;
+      await frames();
+      for (let left=ticks;left>0;left-=8) {
+        await motion.evaluate((c,n)=>c.advance(n),Math.min(left,8));
+        await frames();
+      }
+      await capture('sneak-'+name);
+    }
+    await press('KeyP','paused=true');
+    const {player,active,tuning,tick} = JSON.parse(await current()).state;
+    const elapsed = steps.reduce((sum,[ticks])=>sum+ticks,0);
+    assert.equal(tick,JSON.parse(startLow).state.tick+elapsed,'Unexpected idle ticks during the crouch route');
+    const bedroom = JSON.parse(await readFile(new URL('../levels/bedroom.json',import.meta.url)));
+    const arc = bedroom.hazards.find(h=>h.kind==='arc');
+    assert.equal(active,1);
+    assert.equal(player.hp,tuning.max_hp);
+    assert(player.crouching && !player.slide_ticks && player.x>arc.x+arc.w+7);
+    const poses = markers.slice(firstLow).flatMap(line=>
+      line.match(/FLATSPELL sneak=((?:true|false) lead=\d+)/)?.slice(1) ?? []);
+    assert.deepEqual(poses,['true lead=0','false lead=0','true lead=1']);
+    log('Sneak crossed the Bedroom arc at full health. Final x='+player.x+' on tick '+tick);
+  } finally {
+    for (const key of held) await page.keyboard.up('Key'+key);
+    await motion.evaluate(c=>c.restore());
+    await motion.dispose();
+  }
   await page.evaluate(raw => localStorage.setItem('flatspell.save', raw), checkpoint);
   // A fresh, compact title has Continue and both recovery slots occupied.
   const small = markers.length;

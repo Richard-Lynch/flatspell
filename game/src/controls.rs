@@ -141,7 +141,6 @@ impl Session {
         self.frame_start = self.game.tick;
         self.new_swing = None;
         self.scroll = (self.game.player.x - 180.).clamp(0., self.game.room.width - WIDTH);
-        self.animation = default();
         self.door_seen = None;
         self.buddy = Buddy::at_spawn(&self.game);
         self.visitors = flatspell::visitors::Visitors::in_room(&self.game.room);
@@ -149,6 +148,10 @@ impl Session {
         self.bursts.clear();
         self.companion = self.game.player;
         self.companion.x = (self.game.player.x - 27.).max(9.);
+        self.animation = [
+            Animator::at_x(self.game.player.x),
+            Animator::at_x(self.companion.x),
+        ];
         self.buttons = default();
         self.single_step = false;
         self.menu.close();
@@ -388,7 +391,17 @@ impl Session {
             );
         }
         self.buddy.tick(&self.game, star);
+        let walking_low = self.animation[0].sneaking();
         self.animation[0].tick(p, self.game.active, true, star, action.switch);
+        if walking_low != self.animation[0].sneaking() {
+            info!(
+                "FLATSPELL sneak={} lead={} x={:.2} hp={}",
+                self.animation[0].sneaking(),
+                g.active,
+                p.x,
+                p.hp
+            );
+        }
         self.animation[1].tick(
             self.companion,
             self.game.active ^ 1,

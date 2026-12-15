@@ -40,14 +40,43 @@ download it. Choose a room panel and scroll inside the full-resolution view.
 | [props.mjs](../game/art/props.mjs) and [rooms.mjs](../game/art/rooms.mjs) | [Furniture, objects and backgrounds](scenery.md) |
 | [animation.rs](../game/src/animation.rs) | Switch poses on movement, cast, injury, landing, pickups and idle reactions |
 
-Each player has 141 drawings across 17 clips. The dust bunny and moth have
+Each player has 157 drawings across 18 clips. The dust bunny and moth have
 eight drawings each, the wisp has ten and Buddy has 48. The other 367
 drawings cover magic, melee, treasure, fixtures and visitors. The whole book has
-723 animated frames in 79 clips, 34 static tiles and 15 background panels.
+755 animated frames in 81 clips, 34 static tiles and 15 background panels.
 Layout and timing come from the manifest and these counts can change.
 [The client](../game/src/atlas.rs) checks at compile time that all six hero
 swings and three effects play once and last exactly `SWING_TICKS`. Change
 the frame count or holds together in the `swipe` array in layout.mjs.
+
+## Sneak
+
+Open [Richie](http://127.0.0.1:8040/art/#richie/sneak) or
+[Iulia](http://127.0.0.1:8040/art/#iulia/sneak) on the local server.
+Each loop has two steps in 16 drawings. The book holds each drawing for two
+ticks, so the preview lasts 32 ticks. In play, horizontal distance sets the
+pace. The planted shoe moves back 1.75 drawing units per frame, exactly
+offsetting 28 units of travel per loop on the 48-unit drawing grid. A full
+stride covers 21 world units for the leader and 19.5 for the smaller follower.
+Both use their own travel, including after a direction change.
+
+| [Richie](richie-sneak.png) | [Iulia](iulia-sneak.png) |
+| --- | --- |
+| ![Richie, fourth drawing and both rows of footwork](richie-sneak.png) | ![Iulia, twelfth drawing and both rows of footwork](iulia-sneak.png) |
+
+`make art-check` tests the planted sole and raised foot against the generated
+pixels and motion tracks. Use `make test-native test-gallery test-web preview-sneak`
+to reproduce the pictures. Both clients start at [one Bedroom checkpoint](../game/tests/route/sneak.rs).
+Richie creeps forward and stops. Q hands the lead to Iulia. She runs,
+slides and keeps walking low under the first arc. The numbers show the
+elapsed 60 Hz ticks, with the held keys beside each one. The browser test
+holds the clock before Continue, advances exactly the recorded ticks for
+each chord and checks the saved tick at the end. This keeps the starting
+camera and the timing independent of the screenshot speed.
+
+[Native replay](native-sneak.png) · [WebGL replay](web-sneak.png)
+
+![Nine successive native captures from crouch to clearing the arc](native-sneak.png)
 
 ## Change the tempo
 

@@ -19,6 +19,7 @@ const actions = {
   slide: [3,4,4,4,4,4,4,4],
   special: [2,2,2,2,3,3,3,2,2,3],
   swing:swipe, 'swing-up':swipe, 'swing-down':swipe,
+  sneak:regular(16,2),
 };
 
 export const characters = [
@@ -77,7 +78,7 @@ export const groups = [
 
 // One-shots hold their last pose in game. The viewer gives them a short
 // rest before repeating so rapid moves can be watched individually.
-const loops = new Set(['idle','run','cling','fly','sleep','float','crouch','flicker',
+const loops = new Set(['idle','run','cling','fly','sleep','float','crouch','sneak','flicker',
   'roll','missile','dive','nug','star','heart','magnet','chest',
   'sealed','portal','spill','steam','arc','faucet','droplet','cascade','splash','conduit','rail-spark','cap','firefly','leaf','duck','page','sprout','sprig']);
 const sequence = (id, action, ticks) => ({

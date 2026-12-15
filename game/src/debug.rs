@@ -30,6 +30,7 @@ pub struct Stats {
     enemies: usize,
     encounter: String,
     crouching: bool,
+    sneaking: bool,
     slide_ticks: u8,
     slamming: bool,
     cast_ticks: u16,
@@ -48,6 +49,8 @@ impl Stats {
             "Slam"
         } else if self.slide_ticks > 0 {
             "Slide"
+        } else if self.sneaking {
+            "Sneak"
         } else if self.crouching {
             "Duck"
         } else if self.grounded {
@@ -125,6 +128,7 @@ fn record(s: Res<Session>, timing: Res<DiagnosticsStore>, mut stats: ResMut<Stat
         }
     }
     stats.crouching = p.crouching;
+    stats.sneaking = s.animation[0].sneaking();
     stats.slide_ticks = p.slide_ticks;
     stats.slamming = p.slamming;
     stats.cast_ticks = p.attack;

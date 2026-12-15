@@ -69,7 +69,7 @@ to watch a full run, then again to take over. Both modes leave your save alone.
 | --- | --- | --- |
 | Move | A / D or ← / → | Left stick or D-pad |
 | Jump | W or ↑ | South |
-| Crouch or slide while running | S or ↓ | Stick or D-pad down |
+| Crouch, sneak while moving, slide at speed | S or ↓ | Stick or D-pad down |
 | Cast a spell | Space, hold to repeat | West |
 | Strike forward | J | Right bumper |
 | Strike up | I | Right bumper + right stick up |
