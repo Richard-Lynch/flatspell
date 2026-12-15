@@ -1,6 +1,6 @@
 //! Fixed-step spell trajectories and contact resolution. A projectile keeps
 //! its own spell and power after the party swaps or a chest buff expires.
-use crate::{CAST_TICKS, DT, ENEMY_HALF_WIDTH, Enemy, Game, Player, Room};
+use crate::{CAST_TICKS, DT, ENEMY_HALF_WIDTH, Enemy, Game, GameEvent, Player, Room};
 use serde::{Deserialize, Serialize};
 
 /// The fourth drawing of the cast is where the hand opens.
@@ -33,6 +33,7 @@ pub struct Projectile {
 #[serde(rename_all = "snake_case")]
 pub enum Effect {
     Ember,
+    Strike,
     Bloom,
     Slam,
     Bounce,
@@ -167,21 +168,24 @@ impl Projectile {
 }
 
 impl Game {
-    pub(crate) fn fight(&mut self, mut released: impl FnMut(Spell)) {
+    pub(crate) fn fight(&mut self, mut emit: impl FnMut(GameEvent)) {
         let p = self.player;
         if p.bounced {
             self.impacts.push(Impact::at(Effect::Spring, p.x, p.y, 20.));
         }
         if p.attack == RELEASE_TICK {
-            let shot = Projectile::cast(p, self.active, self.power_ticks > 0);
-            released(shot.spell);
+            let shot = Projectile::cast(p, self.active, p.charged(self.power_ticks > 0));
+            emit(GameEvent::Cast(shot.spell));
             self.projectiles.push(shot);
         }
-        let enemies = &mut self.enemies;
-        let before = enemies.len();
-        for e in enemies.iter_mut() {
+        let before = self.enemies.len();
+        for e in &mut self.enemies {
             e.advance(self.tick);
         }
+        if self.strike() {
+            emit(GameEvent::Strike);
+        }
+        let enemies = &mut self.enemies;
         if p.slammed {
             self.impacts
                 .push(Impact::at(Effect::Slam, p.x, p.y, SLAM_RADIUS));

@@ -19,6 +19,11 @@ pub enum Cue {
     Unlock,
     Swap,
     Buddy,
+    Paint,
+    Ribbon,
+    Strike,
+    DieReady,
+    MissileReady,
 }
 
 impl From<GameEvent> for Cue {
@@ -38,12 +43,17 @@ impl From<GameEvent> for Cue {
             E::Unlock => Self::Unlock,
             E::Swap => Self::Swap,
             E::Buddy => Self::Buddy,
+            E::Swing(0) => Self::Paint,
+            E::Swing(_) => Self::Ribbon,
+            E::Strike => Self::Strike,
+            E::Ready(0) => Self::DieReady,
+            E::Ready(_) => Self::MissileReady,
         }
     }
 }
 
 impl Cue {
-    pub const ALL: [Self; 13] = [
+    pub const ALL: [Self; 18] = [
         Self::Jump,
         Self::Die,
         Self::Missile,
@@ -57,6 +67,11 @@ impl Cue {
         Self::Unlock,
         Self::Swap,
         Self::Buddy,
+        Self::Paint,
+        Self::Ribbon,
+        Self::Strike,
+        Self::DieReady,
+        Self::MissileReady,
     ];
 
     pub fn samples(self) -> Vec<f32> {
@@ -150,6 +165,42 @@ impl Cue {
                 clip.add(Whistle, 149, 181, 990., 726., 1.);
                 0.17
             }
+            Self::Paint => {
+                // A broad brush stroke with two little droplets at the tip.
+                clip.add(Air, 0, 136, 320., 2900., 1.);
+                clip.add(Air, 26, 102, 1860., 240., 0.67);
+                clip.add(Whistle, 12, 101, 293., 99., 0.23);
+                clip.add(Elastic, 69, 49, 493., 766., 0.23);
+                clip.add(Elastic, 96, 41, 642., 922., 0.16);
+                0.22
+            }
+            Self::Ribbon => {
+                // Light silk snaps out and curls back with a glint of glass.
+                clip.add(Air, 0, 116, 2680., 520., 0.88);
+                clip.add(Air, 42, 102, 745., 2900., 0.68);
+                clip.add(Whistle, 3, 105, 828., 347., 0.22);
+                clip.add(Glass, 52, 103, 522., 1180., 0.2);
+                0.19
+            }
+            Self::Strike => {
+                clip.add(Wood, 0, 68, 674., 215., 1.);
+                clip.add(Whistle, 1, 94, 215., 72., 0.9);
+                clip.add(Air, 1, 48, 3260., 506., 1.18);
+                clip.add(Wood, 16, 51, 1087., 880., 0.45);
+                0.29
+            }
+            Self::DieReady => {
+                // Both spells answer with A to C sharp, an octave apart.
+                clip.add(Wood, 0, 91, 440., 440., 0.77);
+                clip.add(Wood, 39, 111, 554., 554., 1.);
+                clip.add(Whistle, 42, 93, 554., 554., 0.23);
+                0.118
+            }
+            Self::MissileReady => {
+                clip.add(Glass, 0, 78, 880., 880., 0.67);
+                clip.add(Glass, 39, 105, 1109., 1109., 1.);
+                0.107
+            }
         };
         let gain = peak / clip.0.iter().copied().map(f32::abs).fold(0., f32::max);
         for x in &mut clip.0 {
@@ -222,6 +273,21 @@ impl Clip {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn swings_and_recharge_notes_follow_the_hero() {
+        for (event, cue) in [
+            (GameEvent::Swing(0), Cue::Paint),
+            (GameEvent::Swing(1), Cue::Ribbon),
+            (GameEvent::Strike, Cue::Strike),
+            (GameEvent::Ready(0), Cue::DieReady),
+            (GameEvent::Ready(1), Cue::MissileReady),
+        ] {
+            assert_eq!(Cue::from(event), cue);
+            assert!(cue.samples().len() < RATE as usize / 5);
+        }
+    }
+
     #[test]
     fn effects_have_unique_audio_stable_indices_and_silent_edges() {
         let mut bank = vec![];
@@ -237,6 +303,8 @@ mod tests {
             let peak = data.iter().map(|x| x.abs()).fold(0., f32::max);
             if cue == Cue::Nug {
                 assert!((0.04..0.08).contains(&peak));
+            } else if matches!(cue, Cue::DieReady | Cue::MissileReady) {
+                assert!((0.1..0.13).contains(&peak));
             } else {
                 assert!(peak > 0.1);
             }

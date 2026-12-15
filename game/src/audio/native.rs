@@ -15,12 +15,15 @@ const MUSIC: u64 = 2;
 const EFFECTS: u64 = 4;
 const CLEAR: u64 = 8;
 const VOICES: usize = 16;
-const PENDING: usize = 15;
-const _: () = assert!(Cue::ALL.len() <= 15);
+const FLAG_BITS: usize = 4;
+const CUE_BITS: usize = 5;
+const CUE_MASK: u64 = (1 << CUE_BITS) - 1;
+const PENDING: usize = (u64::BITS as usize - FLAG_BITS) / CUE_BITS;
+const _: () = assert!(Cue::ALL.len() <= CUE_MASK as usize);
 
 // One atomic word keeps the flags and the pending sounds consistent even
 // when several display updates fit in one device buffer. The low four bits
-// are the controls. Each higher group of four holds one cue ID plus one.
+// are the controls. Each five-bit slot holds a cue ID plus one, or zero if empty.
 #[derive(Default)]
 struct Controls {
     packet: AtomicU64,
@@ -43,15 +46,15 @@ impl Controls {
             // Cancel old sounds across pause, resume or effects mute, then
             // admit this update's cues (including the last hit on death).
             let reset = (old ^ flags) & (PLAYING | EFFECTS) != 0;
-            let mut queue = if reset { 0 } else { old >> 4 };
+            let mut queue = if reset { 0 } else { old >> FLAG_BITS };
             if flags & EFFECTS != 0 {
                 // On overflow the oldest cue falls off the high end.
                 for &cue in &cues[cues.len().saturating_sub(PENDING)..] {
-                    queue = (queue << 4) | (cue as u64 + 1);
+                    queue = (queue << CUE_BITS) | (cue as u64 + 1);
                 }
             }
             let clear = if reset { CLEAR } else { old & CLEAR };
-            let next = (queue << 4) | flags | clear;
+            let next = (queue << FLAG_BITS) | flags | clear;
             match self
                 .packet
                 .compare_exchange_weak(old, next, Relaxed, Relaxed)
@@ -226,8 +229,9 @@ impl Track {
         if packet & CLEAR != 0 {
             self.voices.clear();
         }
-        for slot in (1..=PENDING).rev() {
-            let id = ((packet >> (slot * 4)) & 15) as usize;
+        for slot in (0..PENDING).rev() {
+            let shift = FLAG_BITS + slot * CUE_BITS;
+            let id = ((packet >> shift) & CUE_MASK) as usize;
             if id != 0 {
                 if self.voices.len() == VOICES {
                     self.voices.remove(0);
@@ -409,10 +413,25 @@ mod tests {
     }
 
     #[test]
+    fn full_queue_preserves_order_and_high_cue_ids() {
+        let controls = Controls::default();
+        let mut track = Track::new(vec![0.], RATE, RATE);
+        for &cue in &Cue::ALL {
+            controls.publish(PLAYING | EFFECTS, &[cue]);
+        }
+        track.trigger(controls.take());
+        assert_eq!(track.voices.len(), PENDING);
+        let kept = &Cue::ALL[Cue::ALL.len() - PENDING..];
+        for (voice, &cue) in track.voices.iter().zip(kept) {
+            assert_eq!(voice.cue, cue as usize);
+        }
+    }
+
+    #[test]
     fn dense_bursts_keep_the_newest_voices_and_limit_the_sum() {
         let controls = Controls::default();
         let mut track = Track::new(vec![0.], RATE, RATE);
-        controls.publish(PLAYING | EFFECTS, &[Cue::Jump; 2]);
+        controls.publish(PLAYING | EFFECTS, &[Cue::Jump; VOICES - PENDING + 1]);
         track.render(&mut [0_f32], 1, controls.take());
         controls.publish(PLAYING | EFFECTS, &[Cue::Star; 40]);
         controls.publish(PLAYING | EFFECTS, &[Cue::Hurt]);

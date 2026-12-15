@@ -99,5 +99,14 @@
       "Try F11 for full screen in the desktop app.",
       "Inspect art at actual size in the art book."
     ]
+  },
+  {
+    "version": "0.1.9",
+    "title": "In a swing",
+    "lines": [
+      "Tap J to strike, I for up, K for down in midair.",
+      "Bounce off an enemy with a downward strike.",
+      "Watch both spells recharge as you fight."
+    ]
   }
 ]

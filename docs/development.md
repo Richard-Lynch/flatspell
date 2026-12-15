@@ -97,7 +97,8 @@ See [gameplay](gameplay.md) to expose another value or change a default.
 | `make test-remote` | Changing live stats during a replay, transcript in `logs/remote-test.log` |
 | `make test-web` | Real input and rendered pixels in Chrome, see [browser checks](browser-test.md) |
 | `make test-gallery` | All exported animations and controls in offline Chrome |
-| `make preview` | Refresh the menu, gameplay, opening and dialogue images from the desktop smoke runs |
+| `make preview` | Refresh the menu, gameplay, melee, opening and dialogue images from the desktop smoke runs |
+| `make preview-web` | Copy the two WebGL strikes from the latest passing `make test-web` |
 
 The desktop test renders to a texture and advances four fixed ticks per
 frame. This lets it run without a visible window, so use `make run` for

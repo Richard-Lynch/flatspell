@@ -1,5 +1,6 @@
 //! Native visual replays for make test-native and make test-app.
 pub mod fidelity;
+pub mod melee;
 pub mod opening;
 pub mod talk;
 

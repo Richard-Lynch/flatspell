@@ -161,3 +161,61 @@ fn reject_truncation_excess_data_and_edits_to_otherwise_valid_progress() {
     file["version"] = json!(999);
     assert!(Game::from_save(&file.to_string()).is_err());
 }
+
+#[test]
+fn a_contact_tick_preserves_the_swing_hit_and_both_spell_clocks() {
+    use flatspell::{Direction, Effect, GameEvent};
+    let mut game = Game::new();
+    game.player.x = game.enemies[0].x - 24.;
+    let cast = Input {
+        attack: true,
+        ..Input::default()
+    };
+    game.step(cast);
+    game.step(Input {
+        switch: true,
+        melee: Some(Direction::Forward),
+        ..cast
+    });
+    assert_eq!(game.hits, 1);
+    assert!(game.impacts.iter().any(|i| i.kind == Effect::Strike));
+    assert!(game.player.cooldown > 0 && game.player.reserve_cooldown > 0);
+    let mut restored = resume(&game);
+    for _ in 0..=game.player.cooldown {
+        let mut expected = Vec::new();
+        let mut actual = Vec::new();
+        game.step_with_events(cast, |event| expected.push(event));
+        restored.step_with_events(cast, |event| actual.push(event));
+        assert_eq!(actual, expected);
+        assert!(
+            !actual
+                .iter()
+                .any(|e| matches!(e, GameEvent::Strike | GameEvent::Swing(_)))
+        );
+    }
+    assert_eq!(game.save_json().unwrap(), restored.save_json().unwrap());
+}
+
+#[test]
+fn two_charged_shots_per_hero_can_overlap_and_resume() {
+    use flatspell::{CAST_TICKS, CHARGED_TICKS, RELEASE_TICK};
+    let mut game = Game::new();
+    let chest = game
+        .pickups
+        .iter()
+        .find(|item| item.kind == PickupKind::Chest)
+        .unwrap();
+    game.player.x = chest.x;
+    game.player.y = chest.y - 12.;
+    let windup = CAST_TICKS - RELEASE_TICK + 1;
+    for tick in 0..CHARGED_TICKS + 2 * windup {
+        game.step(Input {
+            attack: true,
+            switch: tick == windup || tick == CHARGED_TICKS || tick == CHARGED_TICKS + windup,
+            ..Input::default()
+        });
+    }
+    assert_eq!(game.projectiles.len(), 4);
+    assert!(game.projectiles.iter().all(|q| q.powered));
+    resume(&game);
+}

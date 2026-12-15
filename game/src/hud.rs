@@ -43,6 +43,7 @@ pub fn draw(f: &mut Frame, a: &Art, s: &Session, stats: &Stats) {
         );
     }
 
+    spells(f, a, g);
     powers(f, a, g);
     room_strip(f, a, g);
 
@@ -171,6 +172,59 @@ fn room_strip(f: &mut Frame, a: &Art, g: &Game) {
     f.tile(a, prop::DISC, x, 239.7, 4., 4.).color = MINT;
 }
 
+fn charge(remaining: u16, duration: u16) -> f32 {
+    if remaining == 0 {
+        1.
+    } else {
+        1. - f32::from(remaining) / f32::from(duration.max(remaining))
+    }
+}
+
+fn spells(f: &mut Frame, a: &Art, g: &Game) {
+    let p = &g.player;
+    let icons = [prop::DIE, prop::FLOWER];
+    let colours = [GOLD, MINT];
+    f.tile(a, prop::PILL, 70., 224., 121., 19.);
+    // The shorter meter tracks the other hero even while they follow.
+    for (hero, remaining, total, x, w, size) in [
+        (g.active, p.cooldown, p.cooldown_total, 32., 41., 16.),
+        (
+            g.active ^ 1,
+            p.reserve_cooldown,
+            p.reserve_cooldown_total,
+            113.,
+            11.,
+            12.,
+        ),
+    ] {
+        let tint = colours[hero];
+        let value = charge(remaining, total);
+        let icon = f.tile(a, icons[hero], x - size * 0.58, 224., size, size);
+        if remaining > 0 {
+            icon.color = Color::srgb(0.74, 0.72, 0.84);
+        }
+        f.rect(vec2(x, 222.), vec2(w, 4.), Color::srgb(0.36, 0.26, 0.42));
+        if value > 0. {
+            f.rect(vec2(x, 222.), vec2(w * value, 4.), tint);
+        }
+        if hero == g.active {
+            let text = if remaining == 0 {
+                "Ready".to_owned()
+            } else {
+                let tenths = (u32::from(remaining) * 10).div_ceil(TICKS_PER_SECOND);
+                format!("{}.{}s", tenths / 10, tenths % 10)
+            };
+            f.text(
+                text,
+                86.5,
+                224.5,
+                8.,
+                if remaining == 0 { tint } else { CREAM },
+            );
+        }
+    }
+}
+
 fn powers(f: &mut Frame, a: &Art, g: &Game) {
     let spell = if g.active == 0 {
         magic::ROLL
@@ -183,12 +237,12 @@ fn powers(f: &mut Frame, a: &Art, g: &Game) {
             continue;
         }
         let seconds = u32::from(ticks).div_ceil(TICKS_PER_SECOND);
-        f.tile(a, prop::BADGE, x, 224., 49., 18.);
-        f.tile(a, icon.frame(g.tick), x - 11., 224., 14., 14.);
+        f.tile(a, prop::BADGE, x, 204., 49., 18.);
+        f.tile(a, icon.frame(g.tick), x - 11., 204., 14., 14.);
         f.text(
             format!("{seconds}s"),
             x + 7.,
-            224.3,
+            204.3,
             8.8,
             if seconds <= 3 { GOLD } else { MINT },
         );
@@ -203,14 +257,15 @@ fn controls(f: &mut Frame, a: &Art, pad: bool, active: usize) {
         ("E", "B", "Upcast")
     };
     for (centre, (key, button, action)) in [
-        (34., ("A  D", "Stick", "Move")),
-        (89., ("W", "A", "Jump")),
-        (151., ("S", "Down", "Duck / Slide")),
-        (221., ("Space", "X", "Cast")),
-        (282., special),
-        (338., ("Q", "Y", "Swap")),
-        (387., ("T", "LB", "Talk")),
-        (444., ("P", "Start", "Pause")),
+        (31., ("A  D", "Stick", "Move")),
+        (80., ("W", "A", "Jump")),
+        (129., ("S", "Down", "Slide")),
+        (184., ("Space", "X", "Cast")),
+        (243., ("J I K", "RB", "Strike")),
+        (304., special),
+        (353., ("Q", "Y", "Swap")),
+        (399., ("T", "LB", "Talk")),
+        (447., ("P", "Start", "Pause")),
     ] {
         let key = if pad { button } else { key };
         let width = (key.len() as f32 * 4.3 + 8.).max(13.);
@@ -218,5 +273,19 @@ fn controls(f: &mut Frame, a: &Art, pad: bool, active: usize) {
         f.tile(a, prop::KEY, key_x, 15., width, 13.);
         f.text(key, key_x, 15.75, 7.7, INK);
         f.text(action, centre + 2. + width * 0.5, 15.6, 8.5, CREAM);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn hud_tracks_the_actual_recharge_including_legacy_saves() {
+        assert_eq!(charge(0, 0), 1.);
+        for duration in [26, flatspell::SPELL_TICKS, flatspell::CHARGED_TICKS] {
+            assert_eq!(charge(duration, duration), 0.);
+            assert_eq!(charge(duration / 2, duration), 0.5);
+            assert!(charge(1, duration) < 1.);
+        }
     }
 }

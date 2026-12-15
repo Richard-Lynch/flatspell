@@ -1,6 +1,6 @@
 use crate::{
-    Chest, DT, DropNug, EnemyKind, EnemySpawn, Impact, Pickup, PickupKind, Player, Projectile,
-    ROOM_COUNT, Room, STARS_PER_ROOM, Spell, Tuning, level::ENEMY_HALF_WIDTH,
+    Chest, DT, Direction, DropNug, EnemyKind, EnemySpawn, Impact, Pickup, PickupKind, Player,
+    Projectile, ROOM_COUNT, Room, STARS_PER_ROOM, Spell, Tuning, level::ENEMY_HALF_WIDTH,
 };
 
 /// Facts emitted by one fixed tick. They never enter saves or replay input.
@@ -8,6 +8,10 @@ use crate::{
 pub enum GameEvent {
     Jump,
     Cast(Spell),
+    /// A hero finished charging, even if the other hero is leading.
+    Ready(usize),
+    Swing(usize),
+    Strike,
     Slam,
     Spring,
     Pickup(PickupKind),
@@ -28,6 +32,8 @@ pub struct Input {
     pub attack: bool,
     /// Iulia's alternate cast, straight up.
     pub upcast: bool,
+    /// A fresh press only. The client supplies the direction at that instant.
+    pub melee: Option<Direction>,
     /// Held on the ground. A new press in the air can initiate a dive.
     pub crouch: bool,
     /// Pressed this tick.
@@ -207,13 +213,18 @@ impl Game {
         });
         if input.switch {
             self.active ^= 1;
+            self.player.switch_leader();
             emit(GameEvent::Swap);
         }
+        self.player.recharge(self.active, &mut emit);
         if self
             .player
             .advance(input, &self.room, self.tuning, self.active)
         {
             emit(GameEvent::Jump);
+        }
+        if self.player.swing.is_some_and(|s| s.age == 0) {
+            emit(GameEvent::Swing(self.active));
         }
         if self.player.bounced {
             emit(GameEvent::Spring);
@@ -230,7 +241,11 @@ impl Game {
             self.unlocked_at = Some(self.tick);
             emit(GameEvent::Unlock);
         }
-        self.fight(|spell| emit(GameEvent::Cast(spell)));
+        if self.player.attack == crate::CAST_TICKS {
+            // A chest picked up on this very tick powers the cast.
+            self.player.begin_recharge(self.power_ticks > 0);
+        }
+        self.fight(&mut emit);
         self.resolve_danger();
         if self.player.hurt == crate::IMMUNITY_TICKS {
             emit(GameEvent::Hurt);
@@ -254,7 +269,7 @@ impl Game {
     }
 
     fn resolve_danger(&mut self) {
-        // Resolve spell hits before applying contact damage.
+        // Resolve attacks before applying contact damage.
         for enemy in &self.enemies {
             if self.player.touches(
                 enemy.x - ENEMY_HALF_WIDTH,

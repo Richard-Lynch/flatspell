@@ -45,7 +45,7 @@ and suspends its clock on pause or when the tab is hidden. Retrying and changing
 
 ## Sound effects
 
-Run `make soundtrack` to export the theme, the 13 short clips below and
+Run `make soundtrack` to export the theme, the 18 short clips below and
 `data/audio/effects.wav`, a listening reel in table order. Each name maps
 to its own WAV in the same folder. `gameplay.wav` mixes the first 12 seconds
 of the F8 route with the score, using the exact tick times and a short fade
@@ -69,6 +69,11 @@ The last number in each recipe sets the peak level for that cue.
 | unlock.wav | Collect the last star | Lock clicks, then a chord |
 | swap.wav | Change leader | Crossing whistles |
 | buddy.wav | Brush Buddy joins | A pair of squeaks |
+| paint.wav | Richie sweeps orange paint | A brush stroke and two drops |
+| ribbon.wav | Iulia swings her mint ribbon | A swish with a high glass flourish |
+| strike.wav | A sweep connects | A short wooden pop |
+| dieready.wav | Richie's die recharges | Two soft wooden notes |
+| missileready.wav | Iulia's spell recharges | The same notes one octave higher on glass |
 
 All clips and the score are original Flatspell project assets. They use
 no external recordings, samples or instruments. There is no separate
@@ -76,14 +81,16 @@ audio licence. See the [asset notes](../game/assets/README.md#audio).
 
 The [simulation](../game/src/sim.rs) reports actions as they happen. A
 jump that cannot take off is silent. Holding cast gives one sound per
-released projectile. The final star triggers both a bell and a delayed
+released projectile. You can hear the sweep even if it misses. Listen for
+the extra pop on contact and a quiet rising pair of notes when a spell
+is ready again. The final star triggers both a bell and a delayed
 unlock chord. Waiting in the doorway or restoring a save adds no events.
 The sprites, damage flash, star count and open door also show the result
 when effects are off.
 
 Each display update gathers events from all its fixed ticks. Both clients
 mix up to 16 voices with the theme and soften loud peaks. At saturation
-the oldest voice gives way. The native audio thread accepts the newest 15
+the oldest voice gives way. The native audio thread accepts the newest 12
 pending cues per callback without a lock. Muting effects clears pending
 and playing cues. Pausing stops the current effects, but a hit that ends
 a run can finish ringing as the score stops. Sounds from a blocked
@@ -96,7 +103,7 @@ browser context are discarded so they cannot pile up on the next click.
   channels without a device.
 - `make test-audio-device` takes about 35 seconds on a desktop with an
   output device. It checks the real callback across pause, retry, a room
-  change, mute, a simulated stream loss, reopening and a loop. It then checks all 13 effects
+  change, mute, a simulated stream loss, reopening and a loop. It then checks all 18 effects
   with music off. The last step of each callback replaces the
   signal with silence before sending it to the speakers.
 - `make test-web` checks the actual gain output in Chrome, a frozen pause

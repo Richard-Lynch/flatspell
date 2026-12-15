@@ -1,6 +1,7 @@
 // One atlas. The first row wraps the stage meshes, the rest is sprite art.
 // Each tile has a 64 by 64 drawing grid. The game stretches panels on purpose.
 import { atlas, propNames } from './layout.mjs';
+import { dieIcon, flowerIcon } from './melee.mjs';
 
 const ink = '#241930';
 const honey = '#ffce77';
@@ -108,6 +109,7 @@ export function props() {
     rect(0,0,64,64,'url(#shade)'),
     disc(32,32,28,'#ffffff'),
     path('M32 1L63 31L32 63L1 31Z',honey)+path('M32 9L55 31L32 55L9 31Z','#c16c67')+sparkle(32,31,19,cream),
+    dieIcon, flowerIcon,
   ];
   if (tiles.length !== propNames.length) throw Error('Name each prop in layout.mjs');
   const sheet = atlas.sheets.find(s => s.file==='props.png');

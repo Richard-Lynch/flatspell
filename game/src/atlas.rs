@@ -52,6 +52,27 @@ pub type Panel = &'static [&'static [u8]];
 
 include!(concat!(env!("OUT_DIR"), "/atlas.rs"));
 
+// All three contacts must start together and resolve within the simulation
+// swing. Sheet layout and per-drawing holds can still vary independently.
+const _: () = {
+    let clips = [
+        actor::SWING[0],
+        actor::SWING[1],
+        actor::SWING_UP[0],
+        actor::SWING_UP[1],
+        actor::SWING_DOWN[0],
+        actor::SWING_DOWN[1],
+        melee::EMBER,
+        melee::PETAL,
+        melee::HIT,
+    ];
+    let mut i = 0;
+    while i < clips.len() {
+        assert!(!clips[i].looping && clips[i].duration == flatspell::SWING_TICKS as u64);
+        i += 1;
+    }
+};
+
 #[cfg(test)]
 mod tests {
     use super::*;

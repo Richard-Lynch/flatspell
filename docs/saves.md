@@ -2,7 +2,9 @@
 
 Choose **New game** to begin. **Continue** resumes the campaign at its
 last saved tick, including the leader, items, hearts, Buddy, enemies and
-spells in flight. A defeat returns you to the last door when you continue.
+spells in flight, the current swing and each hero's spell timer. When
+loading a save from before v0.1.9, the leader finishes any existing spell
+timer and the follower starts ready. A defeat returns you to the last door when you continue.
 Finishing the apartment changes Continue to **View ending**.
 
 The game saves the first Bedroom checkpoint before the [opening](story.md).

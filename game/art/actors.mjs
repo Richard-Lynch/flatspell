@@ -3,6 +3,7 @@ import { atlas } from './layout.mjs';
 import { brushBuddy } from './buddy.mjs';
 import { sample } from './motion.mjs';
 import { magic } from './magic.mjs';
+import { melee, swingPose } from './melee.mjs';
 import { objectArt } from './objects.mjs';
 const ink = '#251532';
 const cream = '#fffae4';
@@ -254,14 +255,17 @@ for (const actor of atlas.actors) {
     keys.forEach((key,i) => {
       frames.set(key, () => {
         if (actor.role === 'effect') {
-          const picture = actor.id==='magic' ? magic(name,i,keys.length) : objectArt(actor.id,name,i,keys.length);
+          const picture = actor.id==='melee' ? melee(name,i)
+            : actor.id==='magic' ? magic(name,i,keys.length) : objectArt(actor.id,name,i,keys.length);
           return group('translate(-24 0) scale(.75)',picture);
         }
         if (actor.id === 'wisp') return wisp(i/keys.length);
         if (actor.id === 'bunny') return dust(i);
         if (actor.id === 'moth') return moth(i);
         if (actor.id === 'brush-buddy') return brushBuddy(name,i,keys.length);
-        const pose = player({richie,iulia}[actor.id], sample(name,i,keys.length,actor.id));
+        const joints = name.startsWith('swing') ? swingPose(name,i,actor.id)
+          : sample(name,i,keys.length,actor.id);
+        const pose = player({richie,iulia}[actor.id], joints);
         // Keep the trailing hair and extended shoe inside this frame even at full speed.
         return name==='slide' ? group('translate(1.1 0) scale(.84 1)',pose) : pose;
       });

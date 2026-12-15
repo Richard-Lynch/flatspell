@@ -28,7 +28,12 @@ The gameplay checks start at 1200 × 675 and the compact menu checks use
    pause and resume, switch between still shots and animation, toggle audio
    and hold jump and cast through the handoff. Inspect `logs/web-intro-*.png`
    and `logs/web-bedroom.png` and confirm a live WebGL 2 context.
-2. Send D, W, S, Space, Q, E and P to move, jump, duck, cast, switch to Iulia, aim up and pause.
+2. In the Kitchen, verify both recharge sounds from the output of the mixer.
+   Tap J for [Richie's strike](web-strike.png) and I for [Iulia's rising
+   arc](web-strike-up.png). Check the orange and mint pixels against an
+   idle frame near the spawn. Run `make preview-web` after a passing test
+   to refresh the lossless captures.
+   Send D, W, S, Space, Q, E and P to move, jump, duck, cast, switch to Iulia, aim up and pause.
    Each key waits for a fresh acknowledgement in the game console. Hold Q through the swap and check that only one change of leader occurs.
 3. Reload the campaign, cancel New game, make a backup, export a JSON file and
    test malformed, oversized and invalid UTF-8 imports. Confirm import of a

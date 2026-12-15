@@ -128,10 +128,12 @@ impl Game {
         if file.version != VERSION {
             return Err("Unsupported save version".into());
         }
-        let s = file.state;
+        let mut s = file.state;
         if checksum(&(file.version, file.layout, &s))? != file.checksum {
             return Err("Damaged save".into());
         }
+        // Verify the original payload before supplying the missing recharge length.
+        s.player.restore_legacy_timer();
         if s.room >= ROOM_COUNT {
             return Err("Unknown room".into());
         }
@@ -229,7 +231,8 @@ impl Game {
         {
             return Err("Invalid enemies".into());
         }
-        if self.projectiles.len() > 3
+        // Two heroes can each release twice within a projectile's 57 ticks.
+        if self.projectiles.len() > 4
             || self.projectiles.iter().any(|q| !q.valid_for_save(room))
             || self.impacts.len() > 256
             || self.impacts.iter().any(|i| !i.valid_for_save(room))
@@ -340,6 +343,78 @@ mod tests {
         rejects(|s| s.projectiles[0].age = u16::MAX);
         rejects(|s| s.projectiles[0].trail[0].0 = -1.);
         rejects(|s| s.impacts = vec![Impact::at(Effect::Slam, 10., 36., 12.); 257]);
+    }
+
+    #[test]
+    fn a_legacy_windup_finishes_with_the_original_shared_counter() {
+        let mut g = Game::new();
+        g.step(Input {
+            attack: true,
+            ..Input::default()
+        });
+        let mut old: Save = serde_json::from_str(&g.save_json().unwrap()).unwrap();
+        old.state.player.cooldown = 26;
+        old.state.player.cooldown_total = 0;
+        old.checksum = checksum(&(old.version, old.layout, &old.state)).unwrap();
+        let json = serde_json::to_string(&old).unwrap();
+        for key in ["cooldown_total", "reserve_cooldown", "swing"] {
+            assert!(
+                !json.contains(key),
+                "Unexpected field in legacy fixture: {key}"
+            );
+        }
+        let mut restored = Game::from_save(&json).unwrap();
+        assert_eq!(
+            (restored.player.cooldown, restored.player.cooldown_total),
+            (26, 26)
+        );
+        assert_eq!(restored.player.reserve_cooldown, 0);
+        assert!(restored.player.swing.is_none());
+        for _ in crate::RELEASE_TICK..crate::CAST_TICKS {
+            restored.step(Input::default());
+        }
+        assert_eq!(restored.projectiles.len(), 1);
+        restored.step(Input {
+            switch: true,
+            ..Input::default()
+        });
+        assert_eq!(restored.player.reserve_cooldown_total, 26);
+        assert!(Game::from_save(&restored.save_json().unwrap()).is_ok());
+    }
+
+    #[test]
+    fn reject_invalid_recharges_and_strikes_even_with_valid_checksums() {
+        use crate::{Direction, SWING_TICKS, Swing};
+        rejects(|s| s.player.cooldown = u16::MAX);
+        rejects(|s| s.player.cooldown_total = 0);
+        rejects(|s| s.player.cooldown_total = u16::MAX);
+        rejects(|s| s.player.reserve_cooldown = 5);
+        rejects(|s| s.player.reserve_cooldown_total = crate::SPELL_TICKS);
+        rejects(|s| s.player.attack = crate::CAST_TICKS);
+        rejects(|s| s.projectiles = vec![s.projectiles[0]; 5]);
+        let swing = Swing {
+            direction: Direction::Forward,
+            age: 0,
+            facing: 1.,
+        };
+        rejects(|s| {
+            s.player.swing = Some(Swing {
+                age: SWING_TICKS,
+                ..swing
+            })
+        });
+        rejects(|s| {
+            s.player.swing = Some(Swing {
+                facing: 0.,
+                ..swing
+            })
+        });
+        rejects(|s| {
+            s.player.swing = Some(Swing {
+                direction: Direction::Down,
+                ..swing
+            })
+        });
     }
 
     #[test]

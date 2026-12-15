@@ -124,6 +124,7 @@ pub fn input(game: &Game) -> Input {
         jump,
         jump_held: jump || p.vy > 0.,
         attack: casts.iter().any(near),
+        melee: None,
         switch: game.tick == 120,
         crouch: slides
             .iter()

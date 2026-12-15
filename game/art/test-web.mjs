@@ -279,13 +279,62 @@ async function exercise(page, log, hiDpi) {
     assert.equal(events.length, 1, 'Expected one ' + cue + ' cue');
     log('Effect ' + JSON.stringify(events[0]));
   }
+  // The two arcs last just 200 ms. Tap while Chrome composites, then
+  // require fresh orange or mint pixels in the actual strike region. Read
+  // the spawn from the level so moving the entrance preserves the check.
+  async function strike(key, marker, cue, name, up) {
+    const {spawn, floor} = JSON.parse(await readFile(new URL('../levels/kitchen.json', import.meta.url)));
+    const box = await canvas.boundingBox();
+    const idle = PNG.sync.read(await page.screenshot({ clip: box }));
+    await checkEffect(cue, () => press(key, marker));
+    for (let attempt = 0; attempt < 8; attempt++) {
+      await press(key, marker);
+      let capturing = true;
+      const tapping = (async () => {
+        while (capturing) {
+          await page.keyboard.press(key);
+          await delay(55);
+        }
+      })();
+      let png;
+      try {
+        png = await page.screenshot({ clip: box, timeout: 10_000 });
+      } finally {
+        capturing = false;
+        await tapping;
+      }
+      const {width, height, data} = PNG.sync.read(png);
+      const unit = width / 480;
+      let count = 0;
+      for (let y = 0; y < height; y++) {
+        const dy = (height-y)/unit - floor;
+        if (up ? dy < 36 || dy > 53 : dy < 0 || dy > 26) continue;
+        for (let x = Math.floor((spawn+(up?-14:18))*unit); x < (spawn+(up?14:38))*unit; x++) {
+          const i = (y*width+x)*4;
+          const r = data[i], g = data[i+1], b = data[i+2];
+          if (up ? g > 180 && b > 105 && r < g-55 : r > 215 && r > g+22 && b < 125) {
+            if (Math.abs(r-idle.data[i])+Math.abs(g-idle.data[i+1])+Math.abs(b-idle.data[i+2]) > 70) count++;
+          }
+        }
+      }
+      if (count > 12*unit*unit) {
+        await writeFile(join(logs, 'web-'+name+'.png'), png);
+        log(name+' strike painted '+count+' matching pixels');
+        return;
+      }
+    }
+    throw new Error('Missing arc for '+marker);
+  }
   await checkEffect('Jump', null, 'KeyW');
-  await checkEffect('Die', () => press('Space', 'attack'));
+  await checkEffect('DieReady', () => checkEffect('Die', () => press('Space', 'attack')));
+  await press('KeyR','room=Kitchen');
+  await strike('KeyJ','melee=Richie direction=Forward','Paint','strike',false);
   await press('KeyR','room=Kitchen');
   await checkEffect('Hurt', null, 'KeyD');
   await press('KeyR','room=Kitchen');
   await checkEffect('Swap', () => press('KeyQ','active=Iulia'));
-  await checkEffect('Missile', () => press('KeyE','upcast'));
+  await checkEffect('MissileReady', () => checkEffect('Missile', () => press('KeyE','upcast')));
+  await strike('KeyI','melee=Iulia direction=Up','Ribbon','strike-up',true);
   await sound('muted');
   await press('KeyM', 'audio music=true effects=true');
   await sound('playing');
@@ -628,7 +677,7 @@ try {
     await browser.close();
     browser = page = undefined;
   }
-  console.log('Chrome passed WebGL 2, HiDPI Lite, loop and audio controls, intro, dialogue, release notes at both sizes, menus, room switching, reload, backup, transfers, controls and three-room replay. See logs/web-*.png');
+  console.log('Chrome passed WebGL 2, HiDPI Lite, directional melee, recharge, loop and audio controls, intro, dialogue, release notes at both sizes, menus, room switching, reload, backup, transfers, controls and three-room replay. See logs/web-*.png');
 } catch (reason) {
   log(reason.stack || String(reason));
   console.error(transcript.slice(-30).join('\n'));

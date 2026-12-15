@@ -22,6 +22,8 @@ pub struct Stats {
     hp: u8,
     immunity_ticks: u16,
     cooldown_ticks: u16,
+    reserve_ticks: u16,
+    swing_ticks: u8,
     stars: usize,
     buddy: bool,
     hits: u32,
@@ -102,6 +104,8 @@ fn record(s: Res<Session>, timing: Res<DiagnosticsStore>, mut stats: ResMut<Stat
     stats.hp = p.hp;
     stats.immunity_ticks = p.hurt;
     stats.cooldown_ticks = p.cooldown;
+    stats.reserve_ticks = p.reserve_cooldown;
+    stats.swing_ticks = p.swing.map_or(0, |s| flatspell::SWING_TICKS - s.age);
     stats.stars = g.stars;
     stats.buddy = g.buddy;
     stats.hits = g.hits;
@@ -143,6 +147,9 @@ pub fn outlines(frame: &mut Frame, s: &Session) {
     let g = &s.game;
     let p = g.player;
     bounds(p.x - PLAYER_WIDTH / 2., p.y, PLAYER_WIDTH, p.height(), icy);
+    if let Some((x, y, hw, hh)) = p.strike_bounds() {
+        bounds(x - hw, y - hh, hw * 2., hh * 2., gold);
+    }
     for shot in &g.projectiles {
         let r = flatspell::SHOT_RADIUS;
         bounds(shot.x - r, shot.y - r, 2. * r, 2. * r, icy);
@@ -271,10 +278,12 @@ mod desktop {
                 ));
                 ui.label("Remaining ticks");
                 ui.monospace(format!(
-                    "Cast {}   Cooldown {}   Shield {}\nPower {}   Magnet {}",
+                    "Cast {}   Swing {}   Shield {}\nRecharge {}   Partner {}\nPower {}   Magnet {}",
                     stats.cast_ticks,
-                    stats.cooldown_ticks,
+                    stats.swing_ticks,
                     stats.immunity_ticks,
+                    stats.cooldown_ticks,
+                    stats.reserve_ticks,
                     stats.power_ticks,
                     stats.magnet_ticks,
                 ));
@@ -306,10 +315,13 @@ pub fn compact(f: &mut Frame, a: &crate::stage::Art, stats: &Stats) {
             if stats.buddy { "yes" } else { "no" }
         ),
         format!(
-            "Cooldown {}    Shield {}",
-            stats.cooldown_ticks, stats.immunity_ticks
+            "Spells {} / {}    Shield {}",
+            stats.cooldown_ticks, stats.reserve_ticks, stats.immunity_ticks
         ),
-        format!("Cast {}    Shots {}", stats.cast_ticks, stats.projectiles),
+        format!(
+            "Cast {}   Swing {}   Shots {}",
+            stats.cast_ticks, stats.swing_ticks, stats.projectiles
+        ),
         format!(
             "Nugs {}    Drops {}    Chests {}",
             stats.nugs, stats.drops, stats.chests

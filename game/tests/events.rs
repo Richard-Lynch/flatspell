@@ -3,7 +3,7 @@ mod route;
 
 use flatspell::{
     Game, GameEvent, Hazard, HazardKind, Input, LOCKOUT_TICKS, Pickup, PickupKind, RELEASE_TICK,
-    ROOM_COUNT, STARS_PER_ROOM, Spell, Status,
+    ROOM_COUNT, SPELL_TICKS, STARS_PER_ROOM, Spell, Status,
 };
 
 fn tick(game: &mut Game, input: Input) -> Vec<GameEvent> {
@@ -56,16 +56,18 @@ fn a_cancelled_cast_is_silent_and_holding_fires_once_per_release() {
     };
     assert_eq!(tick(&mut g, switch), [GameEvent::Swap]);
     let mut releases = 0;
-    for _ in 0..60 {
+    let mut ready = Vec::new();
+    for _ in 0..2 * SPELL_TICKS {
         let events = tick(&mut g, attack);
         if g.player.attack == RELEASE_TICK {
             assert_eq!(events, [GameEvent::Cast(Spell::Missile)]);
             releases += 1;
         } else {
-            assert!(events.is_empty());
+            ready.extend(events);
         }
     }
     assert_eq!(releases, 2);
+    assert_eq!(ready, [GameEvent::Ready(0), GameEvent::Ready(1)]);
 }
 
 #[test]

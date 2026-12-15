@@ -15,8 +15,8 @@ the first jump. Hold D and jump with W to land on the stack of books.
 
 Collect the three stars in each room, then walk through the glowing door on
 the right. Follow the nuggets to find good jumping spots. Only the leader
-collides with the world. Richie and Iulia share hearts, loot and a spell
-cooldown, so you can change lead even during a jump.
+collides with the world. Richie and Iulia share hearts and loot. Their spells
+recharge separately, including while the other hero leads.
 
 | Key | Action |
 | --- | --- |
@@ -25,6 +25,9 @@ cooldown, so you can change lead even during a jump.
 | **S** or **↓** | Duck or crawl. Press while running to slide under an electric arc. Press in mid-air as Richie to slam down |
 | **Space** | Cast a die as Richie or a forward missile as Iulia. Hold to repeat |
 | **E** | Cast Iulia's missile straight up |
+| **J** | Strike forward in the direction you face |
+| **I** | Strike above your head |
+| **K** | Strike down while airborne. On the ground this strikes forward |
 | **T** | Start a conversation |
 | **Q** | Switch the leader once per press, including mid-jump |
 | **M** or **N** | Toggle [music or effects](audio.md) independently |
@@ -36,7 +39,25 @@ keeps the same leader until you release it and press again.
 
 On a controller, use the left stick or D-pad for movement and ducking. The
 four face buttons jump (bottom), cast (left), switch (top) and cast upwards
-(right). Start pauses play.
+(right). Start pauses play. Tap the right bumper to strike forward, or aim the
+right stick up or down as you tap it. Keep steering with the left stick.
+
+## Fight between casts
+
+Try holding Space, then tapping J while the die is still in the air.
+[Richie sweeps an orange arc](strike.png). Tap Q and I to try
+[Iulia's rising ribbon](strike-up.png), then jump and press K just above an
+enemy. A [downward hit](strike-down.png) bounces you clear. A forward hit
+pushes you back slightly. Pressing S in the air still starts Richie's slam.
+
+Each tap immediately restarts the 12-tick swing. Holding the button gives
+one strike. The first five ticks can hit. Press F4 to see the gold outline
+while contact is active. Turning after a tap preserves the swing direction.
+Changing leaders cancels the swing. Pausing freezes the swing and both timers.
+
+Read the long meter under the hearts for the current spell and the short
+one for your partner. The die is Richie's and the flower is Iulia's. A full
+meter means you can cast again. A pair of notes plays when a spell is ready.
 
 ## Talk to each other
 
@@ -170,7 +191,12 @@ Look at [combat.rs](../game/src/combat.rs). A cast starts with an 11-tick
 counter. When it counts down to `RELEASE_TICK`, the shot leaves the hand.
 Switching before release cancels that cast. After release, the projectile
 keeps its spell and power even after a switch or the chest timer expires.
-The next cast can begin 26 ticks after the previous one started.
+Each hero normally waits 54 ticks (0.9 seconds) between casts. A charged
+cast takes 32 ticks (about 0.53 seconds) to recharge. Both directions of
+Iulia's missile use the same meter. Opening a chest affects casts from
+that tick onward. A shot already winding up keeps its original power and
+timer. See [movement.rs](../game/src/movement.rs) for the two durations
+and [melee.rs](../game/src/melee.rs) for contact bounds and recoil.
 
 - Richie's die arcs under gravity, bounces and bursts on impact or expiry.
   Change `blast_radius` in the inspector to test the area of effect. A powered

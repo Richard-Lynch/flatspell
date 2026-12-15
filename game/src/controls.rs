@@ -9,12 +9,13 @@ use crate::{
     route,
 };
 use bevy::prelude::*;
-use flatspell::{Game, Input, Player, Status};
+use flatspell::{Direction, Game, Input, Player, Status};
 
 #[derive(Default)]
 struct Buttons {
     held: Input,
     guard: Guard,
+    swings: VecDeque<Direction>,
     tapped_cast: bool,
     tapped_down: bool,
     tapped_upcast: bool,
@@ -33,6 +34,7 @@ struct Guard {
 impl Buttons {
     fn take(&mut self) -> Input {
         let mut action = self.held;
+        action.melee = self.swings.pop_front();
         self.held.jump = false;
         self.held.switch = false;
         action.attack |= std::mem::take(&mut self.tapped_cast);
@@ -220,7 +222,8 @@ impl Session {
             || action.attack
             || action.switch
             || action.crouch
-            || action.upcast;
+            || action.upcast
+            || action.melee.is_some();
         let old = self.game.player;
         let buddy = self.game.buddy;
         let stars = self.game.stars;
@@ -258,6 +261,16 @@ impl Session {
             self.replay = false;
         }
         let p = self.game.player;
+        if let Some(swing) = p.swing.filter(|s| s.age == 0) {
+            info!(
+                "FLATSPELL melee={} direction={:?} recharge={} reserve={} tick={}",
+                NAMES[self.game.active],
+                swing.direction,
+                p.cooldown,
+                p.reserve_cooldown,
+                self.game.tick
+            );
+        }
         if action.switch {
             info!("FLATSPELL active={}", NAMES[self.game.active]);
         }
@@ -500,6 +513,26 @@ pub fn sample(
         cast_pressed,
     );
     buttons.held.switch |= keys.just_pressed(KeyQ) || tap(Pad::North);
+    // Aim at press time. More than one tap can arrive between fixed ticks.
+    for (key, direction) in [
+        (KeyJ, Direction::Forward),
+        (KeyI, Direction::Up),
+        (KeyK, Direction::Down),
+    ] {
+        if keys.just_pressed(key) {
+            buttons.swings.push_back(direction);
+        }
+    }
+    if tap(Pad::RightTrigger) {
+        let aim = pad.map_or(0., |p| p.right_stick().y);
+        buttons.swings.push_back(if aim > 0.55 {
+            Direction::Up
+        } else if aim < -0.55 {
+            Direction::Down
+        } else {
+            Direction::Forward
+        });
+    }
     buttons.held.crouch = allow(&mut buttons.guard.crouch, duck, down_pressed);
     buttons.held.upcast = allow(
         &mut buttons.guard.upcast,
@@ -848,6 +881,98 @@ mod tests {
     }
 
     #[test]
+    fn every_tap_is_consumed_even_between_ticks_and_pause_drops_pending_attacks() {
+        use KeyCode::*;
+        let mut app = talk_app(Session::default());
+        for key in [KeyJ, KeyI, KeyJ] {
+            let mut keys = app.world_mut().resource_mut::<ButtonInput<KeyCode>>();
+            keys.reset_all();
+            keys.press(key);
+            app.world_mut().run_schedule(PreUpdate);
+        }
+        app.world_mut()
+            .resource_mut::<ButtonInput<KeyCode>>()
+            .clear();
+        for direction in [Direction::Forward, Direction::Up, Direction::Forward] {
+            app.update();
+            let s = app.world().resource::<Session>();
+            let swing = s.game.player.swing.unwrap();
+            assert_eq!((swing.direction, swing.age), (direction, 0));
+            assert!(s.started);
+        }
+        app.update();
+        assert_eq!(
+            app.world()
+                .resource::<Session>()
+                .game
+                .player
+                .swing
+                .unwrap()
+                .age,
+            1
+        );
+        talk_press(&mut app, &[KeyP], &[]);
+        let frozen = app.world().resource::<Session>().game.save_json().unwrap();
+        talk_press(&mut app, &[KeyI], &[]);
+        for _ in 0..60 {
+            app.update();
+        }
+        assert_eq!(
+            app.world().resource::<Session>().game.save_json().unwrap(),
+            frozen
+        );
+        talk_press(&mut app, &[KeyP], &[]);
+        let p = app.world().resource::<Session>().game.player;
+        assert_eq!(p.swing.unwrap().age, 2);
+        assert_eq!(p.cooldown, 0);
+        talk_press(&mut app, &[KeyW, KeyK], &[]);
+        assert_eq!(
+            app.world()
+                .resource::<Session>()
+                .game
+                .player
+                .swing
+                .unwrap()
+                .direction,
+            Direction::Down
+        );
+    }
+
+    #[test]
+    fn right_bumper_aims_independently_of_movement_and_slam() {
+        use GamepadButton::*;
+        let mut app = talk_app(Session::default());
+        talk_press(&mut app, &[], &[South, West]);
+        for (y, expected) in [
+            (0.25, Direction::Forward),
+            (0.9, Direction::Up),
+            (-0.9, Direction::Down),
+        ] {
+            let mut pads = app.world_mut().query::<&mut Gamepad>();
+            pads.single_mut(app.world_mut())
+                .unwrap()
+                .analog_mut()
+                .set(GamepadAxis::RightStickY, y);
+            talk_press(&mut app, &[], &[DPadLeft, RightTrigger]);
+            let s = app.world().resource::<Session>();
+            let p = s.game.player;
+            assert_eq!(p.swing.unwrap().direction, expected);
+            assert!(p.cooldown > 0 && p.vx < 0. && p.vy > 0. && s.using_pad);
+            app.update();
+            assert_eq!(
+                app.world()
+                    .resource::<Session>()
+                    .game
+                    .player
+                    .swing
+                    .unwrap()
+                    .age,
+                1
+            );
+        }
+    }
+
+    #[test]
     fn q_switches_once_while_held_or_tapped_even_in_midair() {
         use KeyCode::*;
         let mut app = App::new();
@@ -1185,7 +1310,7 @@ mod tests {
         let mut app = talk_app(Session::default());
         app.world_mut().resource_mut::<Session>().game.active = 1;
         let mut keys = app.world_mut().resource_mut::<ButtonInput<KeyCode>>();
-        for key in [KeyW, Space, KeyE, KeyS, KeyQ] {
+        for key in [KeyW, Space, KeyE, KeyS, KeyQ, KeyI] {
             keys.press(key);
         }
         // Sample the taps on a display frame with no simulation tick.
@@ -1195,7 +1320,11 @@ mod tests {
             app.world().resource::<Session>().menu.page,
             Some(Page::Talk)
         );
-        talk_press(&mut app, &[Escape, KeyW, Space, KeyE, KeyS, KeyQ], &[]);
+        talk_press(
+            &mut app,
+            &[Escape, KeyW, Space, KeyE, KeyS, KeyQ, KeyK],
+            &[],
+        );
         for _ in 0..35 {
             let s = app.world().resource::<Session>();
             let p = s.game.player;

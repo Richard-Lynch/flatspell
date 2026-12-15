@@ -20,7 +20,8 @@ HOST_TARGETS += init setup rust-setup web-setup game-setup build run debug relea
   sim-test format-sim test lint lint-game format fix check game-check bump-deps \
   art art-actors art-rooms art-setup art-props art-check test-native test-web verify
 
-HOST_TARGETS += linux-setup preview test-gallery stats test-remote
+HOST_TARGETS += linux-setup preview preview-web test-gallery stats test-remote
+.PHONY: preview-web
 HOST_TARGETS += fidelity-native fidelity-web fidelity-compare
 .PHONY: fidelity-native fidelity-web fidelity-compare
 fidelity-compare: ## compare two capture sets and crop 1:1 details (BEFORE and AFTER labels)
@@ -122,6 +123,8 @@ test-native: build ## replay the level solution in the native client and capture
 	python3 game/tools/smoke.py native
 preview: test-native ## refresh the README screenshot from a passing playthrough
 	cd game/art && node preview.mjs
+preview-web: ## copy both validated melee screenshots after make test-web
+	cd game/art && node preview.mjs --web
 test-gallery: art-export ## check the offline sprite viewer in Chrome
 	cd game/art && node test-gallery.mjs
 test-web: web ## launch and exercise the WebGL build using Chrome

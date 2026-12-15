@@ -52,7 +52,7 @@ Space or Enter, skip with Escape, pause with P or use R for still shots.
 **Watch intro** lets you replay it without touching a campaign. **Continue**
 goes straight back into the game.
 
-**Controls** has separate music and effects switches. In a browser, press a key or click the game to enable audio. Hear [the original theme and all 13 effects](docs/audio.md) with `make soundtrack`.
+**Controls** has separate music and effects switches. In a browser, press a key or click the game to enable audio. Hear [the original theme and all 18 effects](docs/audio.md) with `make soundtrack`.
 
 **Save files** lets you back up, restore or transfer a run between the app
 and browser. See [saving and switching rooms](docs/saves.md). Press **F8**
@@ -64,6 +64,9 @@ to watch a full run, then again to take over. Both modes leave your save alone.
 | Jump | W or ↑ | South |
 | Crouch or slide while running | S or ↓ | Stick or D-pad down |
 | Cast a spell | Space, hold to repeat | West |
+| Strike forward | J | Right bumper |
+| Strike up | I | Right bumper + right stick up |
+| Strike down in the air | K | Right bumper + right stick down |
 | Switch leader | Q | North |
 | [Talk](docs/gameplay.md#talk-to-each-other) | T | Left bumper |
 | Richie’s fiery slam | S in midair | Down in midair |

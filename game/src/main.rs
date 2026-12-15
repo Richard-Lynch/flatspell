@@ -104,6 +104,8 @@ fn main() {
         .add_systems(Startup, smoke::target.after(stage::setup));
         if std::env::args().any(|arg| arg == "--talk") {
             smoke::talk::install(&mut app);
+        } else if std::env::args().any(|arg| arg == "--melee") {
+            smoke::melee::install(&mut app);
         } else if std::env::args().any(|arg| arg == "--opening") {
             smoke::opening::install(&mut app);
         } else {
