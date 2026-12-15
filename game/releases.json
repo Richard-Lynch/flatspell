@@ -127,5 +127,15 @@
       "The gallery updates with each installation.",
       "Temporary links still open just the game."
     ]
+  },
+  {
+    "version": "0.1.12",
+    "title": "A save on this computer",
+    "lines": [
+      "Open Save files in the local browser game.",
+      "Pick Local server to share a run across browsers.",
+      "Review a save or its backup before loading it.",
+      "The temporary game link saves in your browser."
+    ]
   }
 ]

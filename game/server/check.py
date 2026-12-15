@@ -14,15 +14,21 @@ from time import monotonic, sleep
 from uuid import uuid4
 
 import artbook
+import test_slots
 from deploy import (DATA, HOST, PORT, TYPES, current, git, require, version_dir, web_files,
                     write_atomic)
 
 
 @contextmanager
-def host(live):
+def host(live, private):
+    # The test server never installs over a running host's validator.
+    checker = Path(private) / "validate_save"
+    if not checker.exists():
+        shutil.copy2(DATA / "sim/debug/examples/validate_save", checker)
     # Reserve an unused loopback port before starting Uvicorn.
     env = dict(os.environ, FLATSPELL_LIVE=str(live), PYTHONPATH="game/tools:game/server",
-               PYTHONDONTWRITEBYTECODE="1")
+               PYTHONDONTWRITEBYTECODE="1", FLATSPELL_PRIVATE=str(private),
+               FLATSPELL_VALIDATOR=str(checker))
     with socket() as listener:
         listener.bind((HOST, 0))
         fd = listener.fileno()
@@ -56,10 +62,12 @@ def host(live):
 
 
 @contextmanager
-def container(live):
+def container(live, private):
     name = "flatspell-test-" + uuid4().hex[:12]
     env = dict(os.environ, FLATSPELL_LIVE=str(live), FLATSPELL_PORT="0", FLATSPELL_IMAGE="test",
-               FLATSPELL_UID=str(os.getuid()), FLATSPELL_GID=str(os.getgid()),
+               FLATSPELL_PRIVATE=str(private),
+               FLATSPELL_UID=os.environ.get('FLATSPELL_UID', str(os.getuid())),
+               FLATSPELL_GID=os.environ.get('FLATSPELL_GID', str(os.getgid())),
                FLATSPELL_SUBNET=os.environ.get("FLATSPELL_TEST_SUBNET", "10.253.253.16/28"))
     prefix = ["docker", "compose", "--project-name", name, "-f", "game/server/compose.yml"]
 
@@ -90,7 +98,7 @@ def probe(port, release):
 
     try:
         info = json.loads(request("/api/health")[1])
-        require(info["commit"] == release["commit"] and info["art_files"] == len(release["art"]),
+        require(info["storage"] and info["commit"] == release["commit"] and info["art_files"] == len(release["art"]),
                 "Unexpected release on loopback")
         for group, prefix in [("web", "/"), ("art", "/art/")]:
             files = release[group]
@@ -119,9 +127,12 @@ def probe(port, release):
 
 
 def test(start):
-    with TemporaryDirectory(dir=DATA) as tmp:
+    test_slots.check_storage()
+    initial = test_slots.storage.SEED.read_bytes()
+    with TemporaryDirectory(dir=DATA) as tmp, TemporaryDirectory(dir=DATA) as private:
         live = Path(tmp)
-        release = {"commit": git("rev-parse", "HEAD"), "web": web_files(DATA / "site"),
+        release = {"version": json.loads(Path("game/releases.json").read_text())[-1]["version"],
+                   "commit": git("rev-parse", "HEAD"), "web": web_files(DATA / "site"),
                    "art": artbook.inventory(DATA / "art")}
         folder = version_dir(live, release)
         folder.mkdir()
@@ -130,12 +141,21 @@ def test(start):
         artbook.stage(DATA / "art", folder / "art", release["art"])
         (folder / "art/extra.png").write_bytes(b"unpublished")
         write_atomic(live / "current.json", release)
-        with start(live) as port:
+        with start(live, private) as port:
             probe(port, release)
             env = dict(os.environ, FLATSPELL_TEST_ORIGIN=f"http://{HOST}:{port}",
                        FLATSPELL_TEST_COMMIT=release["commit"])
             subprocess.run(["node", "game/art/test-gallery.mjs"], env=env, check=True)
             subprocess.run(["make", "smoke-web"], env=env, check=True)
+            before = test_slots.probe_slot(port, Path("logs/from-native.json").read_bytes(),
+                                           Path("logs/from-browser.json").read_bytes())
+        test_slots.interrupt_writer(private)
+        with start(live, private) as port:
+            test_slots.verify_restart(port, before)
+            test_slots.check_recovery(port, private, before)
+            env.update(FLATSPELL_TEST_ORIGIN=f"http://{HOST}:{port}")
+            subprocess.run(["node", "game/art/test-slot.mjs"], env=env, check=True)
+            require(initial == test_slots.storage.SEED.read_bytes(), "Changed the committed starter")
             # Test tamper rejection and a release switch without restarting the server.
             index = folder / "art/index.html"
             original = index.read_bytes()
@@ -161,6 +181,9 @@ def test(start):
                 # Swap the pointer while both complete releases are still readable.
                 write_atomic(live / "current.json", changed)
                 probe(port, changed)
+                write_atomic(live / "current.json", {**changed, "version": "999.0.0"})
+                test_slots.degraded(port)
+                write_atomic(live / "current.json", changed)
                 require(current(live)[1] == new and index.read_bytes() == original,
                         "Server missed release switch or changed the previous book")
                 write_atomic(live / "current.json", release)
@@ -170,6 +193,14 @@ def test(start):
                 print("Rejected unpublished and modified files. Game and art book switched and rolled back together.", flush=True)
             finally:
                 conn.close()
+        # A private copy with a newer schema must be preserved, even during startup.
+        unknown = Path(private) / "flatspell.sqlite3"
+        with test_slots.storage.database(unknown) as db, db:
+            db.execute("PRAGMA user_version=99")
+        snapshot = unknown.read_bytes()
+        with start(live, private) as port:
+            test_slots.degraded(port)
+        require(unknown.read_bytes() == snapshot, "Modified the unsupported database")
 
 
 if __name__ == "__main__":

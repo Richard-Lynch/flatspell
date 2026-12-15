@@ -34,6 +34,8 @@ pub enum Action {
     Effects,
     Controls,
     Files,
+    #[cfg(target_arch = "wasm32")]
+    Server,
     BackUp,
     Restore,
     Import,
@@ -65,6 +67,8 @@ impl Action {
             Self::Music => "Music",
             Self::Effects => "Effects",
             Self::Files => "Save files",
+            #[cfg(target_arch = "wasm32")]
+            Self::Server => "Local server",
             Self::BackUp => "Make backup",
             Self::Restore => "Restore backup",
             Self::Import => "Import file",
@@ -225,8 +229,16 @@ impl Menu {
                 if self.slot.backup.is_some() {
                     actions.push(Restore);
                 }
-                actions.extend([Import, Back]);
+                actions.push(Import);
                 column(&actions, 240., 166., 146., 21., 24.);
+                let y = 166. - 24. * actions.len() as f32;
+                #[cfg(target_arch = "wasm32")]
+                if crate::web_save::has_server() {
+                    items.push(Button::new(Server, 178., y, 119., 21.));
+                    items.push(Button::new(Back, 302., y, 119., 21.));
+                    return items;
+                }
+                items.push(Button::new(Back, 240., y, 146., 21.));
             }
             Page::Rooms => {
                 let stride = 430. / ROOM_COUNT as f32;
@@ -487,6 +499,19 @@ impl Session {
             Music | Effects => self.audio.toggle(action == Music),
             Files => self.menu.open(Page::Files),
             Export => slot.transfer_out(),
+            #[cfg(target_arch = "wasm32")]
+            Server => {
+                let snapshot = slot.current.as_ref().map(Game::save_json).transpose();
+                if snapshot.is_err()
+                    || crate::web_save::server_slot(
+                        snapshot.ok().flatten(),
+                        flatspell::MAX_SAVE_BYTES,
+                    )
+                    .is_err()
+                {
+                    slot.notice = "Cannot open the local slot. Try again.";
+                }
+            }
             Import => {
                 slot.request_import();
                 if slot.pending.is_some() {

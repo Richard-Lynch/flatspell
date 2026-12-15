@@ -35,6 +35,31 @@
                                          cursor: pointer }
     button { background: #ffe1ac; margin-top: 1.25rem }
     dialog :focus-visible { outline: 3px solid #fff; outline-offset: 4px }
+    #local-save { width: min(31rem, 94vw); max-height: 92dvh; padding: clamp(1rem, 3vmin, 1.55rem);
+      border-radius: 1.3rem; background: linear-gradient(150deg, #3b244e, #271937 85%); line-height: 1.35 }
+    #local-save h2 { display: flex; align-items: center; gap: .52rem; color: #ffdf97;
+      font: 850 1.65rem/1.15 ui-rounded, system-ui; letter-spacing: -.025em }
+    #local-save h2::before { content: "✦"; color: #84f9dc; font-size: 1.15em }
+    #server-help { margin: .5rem 0 1rem; font-size: .91rem; color: #ecdff3 }
+    .server-list { margin: 0; border: 1px solid #6e506c; background: #1f142f; border-radius: .85rem }
+    .server-list div { display: flex; justify-content: space-between; padding: .76em .92em; gap: .35em; flex-wrap: wrap }
+    .server-list div + div { border-top: 1px solid #523b5b }
+    .server-list div:first-child { color: #84f9dc }
+    .server-list dt { font-weight: 720 }
+    .server-list dd { margin: 0; font-size: .94rem; font-variant-numeric: tabular-nums }
+    #server-status { min-height: 2.8em; font-size: .94rem; margin: .86rem 0; color: #ffdf97 }
+    .server-actions { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem }
+    .server-actions button { margin: 0; border-radius: 2rem; padding: .66em .5em;
+      font-size: clamp(.88rem, 3.5vw, 1rem); box-shadow: 0 .18em #160d23 }
+    .server-actions button:enabled:hover { filter: brightness(1.1) }
+    .server-actions button:disabled { opacity: .5; cursor: default }
+    #server-confirm { background: #ffaf92 }
+    #server-store { background: #84f9dc }
+    #server-close { color: #ffe1ac; background: #573c61 }
+    @media (max-width: 420px) {
+      .server-list div { flex-direction: column; padding: .56rem .84rem; gap: .08rem }
+      .server-list dd { font-size: .88rem }
+    }
   </style>
 </head>
 <body>
@@ -67,6 +92,23 @@
     <input id="save-file" type="file" accept=".json,application/json" aria-label="Choose a Flatspell save">
     <form method="dialog"><button>Cancel</button></form>
   </dialog>
+  <dialog id="local-save" aria-labelledby="server-title" aria-describedby="server-help">
+    <h2 id="server-title">Local server</h2>
+    <p id="server-help">Share a run between browsers on this computer. Autosaves stay in your browser.</p>
+    <dl class="server-list">
+      <div><dt>This browser</dt><dd id="server-mine"></dd></div>
+      <div><dt>Server save</dt><dd id="server-current"></dd></div>
+      <div><dt>Server backup</dt><dd id="server-backup"></dd></div>
+    </dl>
+    <p id="server-status" role="status" aria-live="polite">Checking the server…</p>
+    <div class="server-actions">
+      <button id="server-load" disabled>Load save</button>
+      <button id="server-restore" disabled>Load backup</button>
+      <button id="server-confirm" hidden disabled>Confirm replace</button>
+      <button id="server-store" disabled>Save to server</button>
+      <button id="server-close" autofocus>Back</button>
+    </div>
+  </dialog>
   <script type="module">
     const canvas = document.querySelector('#game');
     const dialog = document.querySelector('#choose-save');
@@ -82,6 +124,169 @@
     input.oncancel = finishPicker;
     dialog.onclose = () => canvas.focus();
 
+    // Only the local FastAPI service advertises the shared slot. The same
+    // four-file export works offline and the public game never queries the API.
+    const local = document.querySelector('#local-save');
+    const available = location.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(location.hostname) &&
+      performance.getEntriesByType('navigation')[0]?.serverTiming?.some(t => t.name === 'flatspell-save');
+    let busy = false;
+
+    function serverSlot(json, limit) {
+      if (!available || reading || selected !== null || busy) throw new Error('Server unavailable');
+      const element = id => document.querySelector('#server-' + id);
+      const status = element('status');
+      const current = element('current');
+      const load = element('load');
+      const restore = element('restore');
+      const store = element('store');
+      const confirm = element('confirm');
+      const controller = new AbortController();
+      function disable() {
+        load.disabled = restore.disabled = store.disabled = confirm.disabled = true;
+        confirm.hidden = true;
+        restore.hidden = false;
+      }
+      function close() {
+        if (local.open) local.close();
+      }
+      local.onclose = () => {
+        controller.abort();
+        canvas.focus();
+        // Let the closing key/click finish before accepting menu input.
+        requestAnimationFrame(() => requestAnimationFrame(() => { busy = false; }));
+      };
+      element('close').onclick = close;
+      local.onkeydown = e => {
+        if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault();
+      };
+      disable();
+      function describe(data) {
+        if (!data) return 'Empty';
+        const {room, nugs, tick} = JSON.parse(data).state;
+        const seconds = Math.floor(tick / 60);
+        const time = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+        return `Room ${room+1}  ·  ${nugs} nug${nugs === 1 ? "" : "s"}  ·  ${time}`;
+      }
+      element('mine').textContent = describe(json);
+      current.textContent = element('backup').textContent = '…';
+      status.textContent = 'Checking the server…';
+      store.textContent = 'Save to server';
+      local.showModal();
+      busy = true;
+      // A held launch button must be released before activating a choice.
+      let held = true;
+      function padFrame() {
+        if (!local.open || controller.signal.aborted) return;
+        const pad = Array.from(navigator.getGamepads?.() ?? []).find(p => p?.mapping === 'standard');
+        if (pad) {
+          const down = n => pad.buttons[n]?.pressed;
+          const axis = (pad.axes[0] || 0) + (pad.axes[1] || 0);
+          const dir = down(12) || down(14) || axis < -.65 ? -1 : down(13) || down(15) || axis > .65 ? 1 : 0;
+          const pressed = !!(dir || down(0) || down(1));
+          if (pressed && !held) {
+            const choices = Array.from(local.querySelectorAll('button:enabled'));
+            const selected = choices.indexOf(document.activeElement);
+            if (down(1)) close();
+            else if (dir) choices[(Math.max(0,selected)+dir+choices.length)%choices.length]?.focus();
+            else if (down(0)) choices[selected]?.click();
+          }
+          held = pressed;
+        }
+        requestAnimationFrame(padFrame);
+      }
+      requestAnimationFrame(padFrame);
+
+      async function request(path = '', options = {}) {
+        const res = await fetch('/api/save' + path, {
+          mode:'same-origin', cache:'no-store', redirect:'error',
+          signal:AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]),
+          ...options,
+          headers:{'X-Flatspell-Request':'local', ...options.headers},
+        });
+        if (res.status === 412) throw new Error('stale');
+        if (res.status === 422) throw new Error('damaged');
+        if (!res.ok) throw new Error('failed');
+        return res;
+      }
+      async function entry(path) {
+        const res = await request(path);
+        if (res.status === 204) return null;
+        const tag = res.headers.get('ETag');
+        if (!tag || Number(res.headers.get('Content-Length')) > limit) throw new Error('failed');
+        const data = await res.text();
+        if (new TextEncoder().encode(data).byteLength > limit) throw new Error('failed');
+        return {tag, data};
+      }
+      function failure(error) {
+        if (controller.signal.aborted) return;
+        disable();
+        current.textContent = element('backup').textContent = 'Unavailable';
+        status.textContent = error.message === 'stale'
+          ? 'Another browser saved first. Reopen to review its progress.'
+          : 'Could not check the server slot. Your browser save is unchanged. Reopen to try again.';
+      }
+      function prepare(button, entry) {
+        button.disabled = !entry;
+        button.onclick = () => {
+          if (!entry || controller.signal.aborted) return;
+          selected = entry.data;
+          close();
+        };
+      }
+      async function refresh() {
+        // Check the current revision on both sides of the backup read. If a
+        // second tab saved in between, these rows never belonged together.
+        const [run] = await Promise.allSettled([entry('')]);
+        const [backup] = await Promise.allSettled([entry('/backup')]);
+        const saved = run.value, previous = backup.value;
+        const unreadable = run.status === 'rejected', badBackup = backup.status === 'rejected';
+        if (unreadable && badBackup) throw run.reason;
+        if (!unreadable && !badBackup && (await entry(''))?.tag !== saved?.tag) throw new Error('stale');
+        if (controller.signal.aborted) return;
+        current.textContent = unreadable ? 'Unavailable' : describe(saved?.data);
+        element('backup').textContent = badBackup ? 'Unavailable' : describe(previous?.data);
+        prepare(load, saved);
+        prepare(restore, previous);
+        store.disabled = !json || unreadable || badBackup || saved?.data === json;
+        store.textContent = saved ? 'Replace save…' : 'Save to server';
+        status.textContent = json && saved?.data === json
+          ? 'Your run is already saved here.'
+          : json ? 'Loading a save asks for confirmation in the game.' : 'Start or import a run to save it here.';
+        if (unreadable || badBackup) {
+          status.textContent = unreadable
+            ? (previous ? 'The current save could not be read. You can still load its backup.' : 'Could not read the current save.')
+            : 'The backup could not be read. The current save is unchanged.';
+          return null;
+        }
+        store.onclick = !saved ? upload : () => {
+          status.textContent = 'The server save will become your backup. The older backup will be lost.';
+          load.disabled = restore.disabled = store.disabled = true;
+          restore.hidden = true;
+          confirm.disabled = confirm.hidden = false;
+          confirm.onclick = upload;
+          element('close').focus();
+        };
+        async function upload() {
+          disable();
+          status.textContent = 'Saving…';
+          try {
+            const condition = saved ? {'If-Match': saved.tag} : {'If-None-Match': '*'};
+            const result = await request('', {method:'PUT', headers:{'Content-Type':'application/json', ...condition}, body:json});
+            if (controller.signal.aborted) return;
+            const expected = result.headers.get('ETag');
+            const latest = await refresh();
+            if (!controller.signal.aborted) status.textContent = !latest || !expected
+              ? 'Could not verify the server save. Reopen to check.'
+              : expected === latest ? 'Saved to the local server.' : 'Another browser saved again. Review the updated slot.';
+          } catch (error) {
+            failure(error);
+          }
+        }
+        return saved?.tag;
+      }
+      refresh().catch(failure);
+    }
+
     // Keep browser APIs here. Rust owns save validation and confirmation.
     globalThis.flatspellQuality = () => new URLSearchParams(location.search).get('quality') ?? 'auto';
     globalThis.flatspellReducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -94,6 +299,9 @@
       return !!localBook;
     };
     globalThis.flatspellSave = {
+      hasServer: () => available,
+      serverOpen: () => busy || dialog.open,
+      serverSlot,
       readAudio: () => localStorage.getItem('flatspell.audio.v1'),
       writeAudio: text => localStorage.setItem('flatspell.audio.v1', text),
       load(backup, limit) {

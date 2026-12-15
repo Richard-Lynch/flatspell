@@ -185,7 +185,9 @@ async function exercise(page, log, hiDpi) {
   }
   const origin = process.env.FLATSPELL_TEST_ORIGIN || `http://127.0.0.1:${server.address().port}`;
   await page.route('**/*', route => {
-    if (new URL(route.request().url()).origin === origin) return route.continue();
+    const destination = new URL(route.request().url());
+    if (destination.pathname.startsWith('/api/save')) fail('Unexpected save request during ordinary play');
+    if (destination.origin === origin) return route.continue();
     return route.abort('blockedbyclient');
   });
   await page.routeWebSocket('**/*', socket => socket.close());
@@ -198,6 +200,7 @@ async function exercise(page, log, hiDpi) {
     log('Confirmed game served by ' + origin + ' at ' + process.env.FLATSPELL_TEST_COMMIT);
   }
   await expect('ready');
+  assert.equal(await page.evaluate(() => flatspellSave.hasServer()), !!process.env.FLATSPELL_TEST_ORIGIN);
   if (hiDpi) {
     assert(markers.some(m => /FLATSPELL quality=Lite max_dimension=\d+/.test(m)), 'Lite profile missing');
     await page.locator('#notice').waitFor({ state: 'detached', timeout: 20_000 });
